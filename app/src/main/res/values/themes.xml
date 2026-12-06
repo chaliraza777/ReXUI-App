@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_bg">#111827</color>
-    <style name="Theme.RX" parent="Theme.AppCompat.DayNight.DarkActionBar">
-        <item name="colorPrimary">#1677FF</item>
-        <item name="colorPrimaryDark">#0F4FB8</item>
-        <item name="colorAccent">#1677FF</item>
+    <color name="bg">#0E1117</color>
+    <color name="ic_bg">#1F6FEB</color>
+    <style name="Theme.RX" parent="Theme.AppCompat">
+        <item name="colorPrimary">#161B24</item>
+        <item name="colorPrimaryDark">#0E1117</item>
+        <item name="colorAccent">#4C8DFF</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">#0E1117</item>
+        <item name="android:navigationBarColor">#0E1117</item>
+    </style>
+    <style name="Theme.RX.Splash">
+        <item name="android:windowBackground">@drawable/splash</item>
     </style>
 </resources>

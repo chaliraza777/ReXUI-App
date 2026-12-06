@@ -20,7 +20,9 @@ object Net {
     class Msg(m: String) : Exception(m)
     class PinError : Exception("certificate changed")
 
-    class Res(val code: Int, val body: String, val ms: Long, val pin: String, val pinned: Boolean)
+    class Res(val code: Int, val body: String, val ms: Long, val pin: String, val pinned: Boolean, val sid: String = "")
+
+    class Stats(val users: Int, val online: Int, val cpu: Int, val ram: Int, val today: Double)
 
     fun sha256(der: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(der).joinToString(":") { "%02X".format(it) }
@@ -62,7 +64,7 @@ object Net {
         override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
     }
 
-    fun req(url: String, pin: String, method: String = "GET", json: String? = null, timeout: Int = 8000, tofu: Boolean = false): Res {
+    fun req(url: String, pin: String, method: String = "GET", json: String? = null, timeout: Int = 8000, tofu: Boolean = false, cookie: String? = null): Res {
         val tm = Tm(pin, tofu)
         val t0 = System.currentTimeMillis()
         val c = URL(url).openConnection() as HttpURLConnection
@@ -78,6 +80,7 @@ object Net {
         c.instanceFollowRedirects = false
         c.requestMethod = method
         c.setRequestProperty("User-Agent", "ReXUI-App")
+        if (!cookie.isNullOrEmpty()) c.setRequestProperty("Cookie", cookie)
         try {
             if (json != null) {
                 c.doOutput = true
@@ -88,13 +91,38 @@ object Net {
             val code = c.responseCode
             val st = if (code >= 400) c.errorStream else c.inputStream
             val body = st?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
-            return Res(code, body, System.currentTimeMillis() - t0, tm.seen, tm.pinned)
+            val sid = (c.getHeaderField("Set-Cookie") ?: "").substringBefore(';').let { if (it.startsWith("sid=")) it else "" }
+            return Res(code, body, System.currentTimeMillis() - t0, tm.seen, tm.pinned, sid)
         } catch (e: SSLException) {
             if (tm.bad && pin.isNotEmpty()) throw PinError()
             throw e
         } finally {
             c.disconnect()
         }
+    }
+
+    /** Panel numbers with the panel's own session cookie; null when not logged in. */
+    fun stats(url: String, pin: String, cookie: String?): Stats? {
+        if (cookie.isNullOrEmpty()) return null
+        val r = req(url + "api/state", pin, timeout = 12000, cookie = cookie)
+        if (r.code != 200) return null
+        val j = JSONObject(r.body)
+        val ram = j.optJSONArray("ram")
+        val ramP = if (ram != null && ram.length() == 2 && ram.optDouble(1) > 0) (ram.optDouble(0) * 100 / ram.optDouble(1)).toInt() else 0
+        val days = j.optJSONObject("stats")?.optJSONArray("days")
+        val last = if (days != null && days.length() > 0) days.optJSONArray(days.length() - 1) else null
+        val today = if (last != null) last.optDouble(1) + last.optDouble(2) else 0.0
+        return Stats(j.optJSONArray("users")?.length() ?: 0, j.optJSONArray("online")?.length() ?: 0,
+            j.optDouble("cpu").toInt(), ramP, today)
+    }
+
+    /** Log in like the panel's login page. Returns "sid=..." or "" (2FA on), throws Msg on a wrong password. */
+    fun login(url: String, pin: String, user: String, pass: String): String {
+        val r = req(url + "api/login", pin, "POST", JSONObject().put("u", user).put("p", pass).toString(), 15000)
+        if (r.code == 200) return r.sid
+        val j = try { JSONObject(r.body) } catch (e: Exception) { JSONObject() }
+        if (j.optInt("need2fa") == 1 && j.optInt("needcap") != 1) return ""
+        throw Msg(j.optString("e", "HTTP " + r.code))
     }
 
     /** Country code and "city · provider" of a host, from its IP. */

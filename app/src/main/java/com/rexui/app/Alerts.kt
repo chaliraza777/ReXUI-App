@@ -1,0 +1,84 @@
+package com.rexui.app
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+
+/** Checks every server about every 15 minutes and notifies when one goes offline or comes back. */
+object Alerts {
+    private const val CH = "alerts"
+    private const val WORK = "check"
+
+    fun schedule(c: Context) {
+        val req = PeriodicWorkRequest.Builder(CheckWorker::class.java, 15, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, req)
+    }
+
+    fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork(WORK) }
+
+    fun allowed(c: Context) = Build.VERSION.SDK_INT < 33 ||
+        c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun show(c: Context, s: Server, up: Boolean) {
+        if (!allowed(c)) return
+        val nm = c.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(CH, c.getString(R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH))
+        val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(c, CH)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(Net.flag(s.cc) + " " + c.getString(if (up) R.string.alert_on else R.string.alert_off, s.name))
+            .setContentText(c.getString(if (up) R.string.alert_on_body else R.string.alert_off_body))
+            .setColor(if (up) C.green else C.red)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(s.id.hashCode(), n)
+    }
+}
+
+class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
+    override fun doWork(): Result {
+        val c = applicationContext
+        if (!Store.alertsOn(c)) return Result.success()
+        val list = Store.load(c)
+        if (list.isEmpty()) return Result.success()
+        // If the phone itself has no internet, do not blame the servers.
+        val net = try { Net.req("https://connectivitycheck.gstatic.com/generate_204", "", timeout = 8000).code == 204 } catch (e: Exception) { false }
+        if (!net) return Result.success()
+        val down = Store.down(c).toMutableSet()
+        down.retainAll(list.map { it.id }.toSet())
+        for (s in list) {
+            var up = alive(s)
+            if (!up) { Thread.sleep(5000); up = alive(s) }
+            if (!up && s.id !in down) { down.add(s.id); Alerts.show(c, s, false) }
+            else if (up && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
+        }
+        Store.setDown(c, down)
+        return Result.success()
+    }
+
+    private fun alive(s: Server) = try {
+        Net.req(s.url, s.pin, timeout = 10000).code in 200..499
+    } catch (e: Net.PinError) {
+        true
+    } catch (e: Exception) {
+        false
+    }
+}

@@ -4,7 +4,11 @@ Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all 
 
 - Add a server with its **panel link, username and password**. The app checks the link and the login first.
 - Flag, city and provider of each server are found by themselves.
-- Online / offline and ping for every server.
+- Server cards in the panel's dark style: online / offline, ping, **users, online now, CPU, RAM and today's traffic**. Pull down to refresh.
+- **Offline alerts:** a notification when a server stops answering, and again when it is back (checked about every 15 minutes).
+- **Updates:** the app tells you when a new version is out.
+- **Export / import** the server list in a password-protected file, to move to a new phone.
+- Long press a server: edit, copy the panel link, open in browser, move up, remove.
 - The panel opens inside the app and logs in by itself (2FA and captcha still work).
 - Downloads (backups, configs, QR codes), share and copy work inside the app.
 - Self-signed panel certificates are saved when you add the server. If the certificate changes later, the app asks first.

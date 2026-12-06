@@ -99,6 +99,14 @@ object Store {
         save(ctx, l)
     }
 
+    fun alertsOn(ctx: Context) = prefs(ctx).getBoolean("alerts", true)
+    fun setAlerts(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("alerts", on).apply()
+    fun down(ctx: Context): Set<String> = HashSet(prefs(ctx).getStringSet("down", emptySet()) ?: emptySet())
+    fun setDown(ctx: Context, s: Set<String>) = prefs(ctx).edit().putStringSet("down", HashSet(s)).apply()
+    fun getLong(ctx: Context, k: String) = prefs(ctx).getLong(k, 0L)
+    fun setLong(ctx: Context, k: String, v: Long) = prefs(ctx).edit().putLong(k, v).apply()
+    fun flag(ctx: Context, k: String) = prefs(ctx).getBoolean(k, false)
+    fun setFlag(ctx: Context, k: String) = prefs(ctx).edit().putBoolean(k, true).apply()
     fun lockOn(ctx: Context) = prefs(ctx).getBoolean("lock", false)
     fun setLock(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("lock", on).apply()
 }
