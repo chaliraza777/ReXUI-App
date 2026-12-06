@@ -25,6 +25,9 @@
             android:name=".PanelActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <activity android:name=".UsersActivity" android:exported="false" />
+        <activity android:name=".AddUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ShareActivity" android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.rexui.app.files"

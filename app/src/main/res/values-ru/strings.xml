@@ -66,4 +66,55 @@
     <string name="copy_link">Копировать ссылку панели</string>
     <string name="open_browser">Открыть в браузере</string>
     <string name="working">Выполняется…</string>
+    <string name="users_title">Пользователи</string>
+    <string name="search_users">Поиск пользователей на всех серверах</string>
+    <string name="f_all">Все</string>
+    <string name="f_expiring">Истекают</string>
+    <string name="f_low">Мало трафика</string>
+    <string name="f_disabled">Отключены</string>
+    <string name="all_servers">Все серверы</string>
+    <string name="no_users">Здесь нет пользователей</string>
+    <string name="add_user">Добавить пользователя</string>
+    <string name="share_qr">Поделиться и QR</string>
+    <string name="add_30">+30 дней</string>
+    <string name="add_10gb">+10 ГБ</string>
+    <string name="enable">Включить</string>
+    <string name="disable">Отключить</string>
+    <string name="del_user_q">Удалить пользователя %1$s? Это нельзя отменить.</string>
+    <string name="open_panel">Открыть панель</string>
+    <string name="done_ok">Готово</string>
+    <string name="expired">Истёк</string>
+    <string name="no_data_left">Трафик закончился</string>
+    <string name="first_use">%1$d дней с первого подключения</string>
+    <string name="never_exp">Без срока</string>
+    <string name="ends_today">Заканчивается сегодня</string>
+    <string name="days_left">Осталось дней: %1$d</string>
+    <string name="unlimited">Безлимит</string>
+    <string name="server">Сервер</string>
+    <string name="user_type">Тип пользователя</string>
+    <string name="inbounds">Входы</string>
+    <string name="template">Шаблон</string>
+    <string name="days_0">Дни (0 = без срока)</string>
+    <string name="gb_0">ГБ (0 = безлимит)</string>
+    <string name="devices_0">Устройства (0 = любое)</string>
+    <string name="start_first">Начать отсчёт с первого подключения</string>
+    <string name="make_user">Создать пользователя</string>
+    <string name="n_days">%1$d дней</string>
+    <string name="err_name">Имя: буквы, цифры, _ . - (до 32, не только цифры)</string>
+    <string name="err_ibs">Отметьте хотя бы один вход</string>
+    <string name="user_ready">%1$s готов</string>
+    <string name="qr_page">Сканируйте, чтобы открыть страницу пользователя</string>
+    <string name="expires">Истекает</string>
+    <string name="data">Трафик</string>
+    <string name="host">Хост</string>
+    <string name="ports">Порты</string>
+    <string name="share">Поделиться</string>
+    <string name="share_qr_img">Поделиться QR</string>
+    <string name="open_page">Открыть страницу пользователя</string>
+    <string name="share_file">Поделиться файлом %1$s</string>
+    <string name="add_user_here">Добавить пользователя здесь</string>
+    <string name="users_here">Пользователи этого сервера</string>
+    <string name="expiry_reminder">Ежедневное напоминание о сроках</string>
+    <string name="exp_title">Истекают через 3 дня: %1$d</string>
+    <string name="exp_body">Почти закончился трафик: %1$d. Нажмите, чтобы посмотреть.</string>
 </resources>

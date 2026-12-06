@@ -99,6 +99,8 @@ object Store {
         save(ctx, l)
     }
 
+    fun expiryOn(ctx: Context) = prefs(ctx).getBoolean("expiry", true)
+    fun setExpiry(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("expiry", on).apply()
     fun alertsOn(ctx: Context) = prefs(ctx).getBoolean("alerts", true)
     fun setAlerts(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("alerts", on).apply()
     fun down(ctx: Context): Set<String> = HashSet(prefs(ctx).getStringSet("down", emptySet()) ?: emptySet())

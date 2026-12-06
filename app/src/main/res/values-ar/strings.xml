@@ -66,4 +66,55 @@
     <string name="copy_link">نسخ رابط اللوحة</string>
     <string name="open_browser">فتح في المتصفح</string>
     <string name="working">جارٍ التنفيذ…</string>
+    <string name="users_title">المستخدمون</string>
+    <string name="search_users">ابحث عن المستخدمين في كل الخوادم</string>
+    <string name="f_all">الكل</string>
+    <string name="f_expiring">قارب على الانتهاء</string>
+    <string name="f_low">بيانات قليلة</string>
+    <string name="f_disabled">معطّل</string>
+    <string name="all_servers">كل الخوادم</string>
+    <string name="no_users">لا يوجد مستخدمون هنا</string>
+    <string name="add_user">إضافة مستخدم</string>
+    <string name="share_qr">مشاركة و QR</string>
+    <string name="add_30">+30 يومًا</string>
+    <string name="add_10gb">+10 GB</string>
+    <string name="enable">تفعيل</string>
+    <string name="disable">تعطيل</string>
+    <string name="del_user_q">حذف المستخدم %1$s؟ لا يمكن التراجع.</string>
+    <string name="open_panel">فتح اللوحة</string>
+    <string name="done_ok">تم</string>
+    <string name="expired">منتهٍ</string>
+    <string name="no_data_left">نفدت البيانات</string>
+    <string name="first_use">%1$d يومًا من أول اتصال</string>
+    <string name="never_exp">بلا انتهاء</string>
+    <string name="ends_today">ينتهي اليوم</string>
+    <string name="days_left">متبقٍ %1$d يومًا</string>
+    <string name="unlimited">غير محدود</string>
+    <string name="server">الخادم</string>
+    <string name="user_type">نوع المستخدم</string>
+    <string name="inbounds">الواردات</string>
+    <string name="template">قالب</string>
+    <string name="days_0">الأيام (0 = بلا انتهاء)</string>
+    <string name="gb_0">GB (0 = غير محدود)</string>
+    <string name="devices_0">الأجهزة (0 = أي عدد)</string>
+    <string name="start_first">ابدأ الأيام من أول اتصال</string>
+    <string name="make_user">إنشاء المستخدم</string>
+    <string name="n_days">%1$d يومًا</string>
+    <string name="err_name">اسم المستخدم: حروف وأرقام و _ . - (حتى 32، ليس أرقامًا فقط)</string>
+    <string name="err_ibs">حدّد واردًا واحدًا على الأقل</string>
+    <string name="user_ready">%1$s جاهز</string>
+    <string name="qr_page">امسح لفتح صفحة المستخدم</string>
+    <string name="expires">ينتهي</string>
+    <string name="data">البيانات</string>
+    <string name="host">المضيف</string>
+    <string name="ports">المنافذ</string>
+    <string name="share">مشاركة</string>
+    <string name="share_qr_img">مشاركة صورة QR</string>
+    <string name="open_page">فتح صفحة المستخدم</string>
+    <string name="share_file">مشاركة ملف %1$s</string>
+    <string name="add_user_here">إضافة مستخدم هنا</string>
+    <string name="users_here">مستخدمو هذا الخادم</string>
+    <string name="expiry_reminder">تذكير يومي بالانتهاء</string>
+    <string name="exp_title">%1$d مستخدمين ينتهون خلال 3 أيام</string>
+    <string name="exp_body">%1$d قاربت بياناتهم على النفاد. اضغط لرؤيتهم.</string>
 </resources>

@@ -67,4 +67,55 @@
     <string name="copy_link">Copy panel link</string>
     <string name="open_browser">Open in browser</string>
     <string name="working">Working…</string>
+    <string name="users_title">Users</string>
+    <string name="search_users">Search users on all servers</string>
+    <string name="f_all">All</string>
+    <string name="f_expiring">Expiring</string>
+    <string name="f_low">Low data</string>
+    <string name="f_disabled">Disabled</string>
+    <string name="all_servers">All servers</string>
+    <string name="no_users">No users here</string>
+    <string name="add_user">Add user</string>
+    <string name="share_qr">Share and QR</string>
+    <string name="add_30">+30 days</string>
+    <string name="add_10gb">+10 GB</string>
+    <string name="enable">Enable</string>
+    <string name="disable">Disable</string>
+    <string name="del_user_q">Delete user %1$s? This cannot be undone.</string>
+    <string name="open_panel">Open panel</string>
+    <string name="done_ok">Done</string>
+    <string name="expired">Expired</string>
+    <string name="no_data_left">No data left</string>
+    <string name="first_use">%1$d days from first connect</string>
+    <string name="never_exp">Never expires</string>
+    <string name="ends_today">Ends today</string>
+    <string name="days_left">%1$d days left</string>
+    <string name="unlimited">Unlimited</string>
+    <string name="server">Server</string>
+    <string name="user_type">User type</string>
+    <string name="inbounds">Inbounds</string>
+    <string name="template">Template</string>
+    <string name="days_0">Days (0 = never)</string>
+    <string name="gb_0">GB (0 = unlimited)</string>
+    <string name="devices_0">Devices (0 = any)</string>
+    <string name="start_first">Start the days on the first connect</string>
+    <string name="make_user">Make user</string>
+    <string name="n_days">%1$d days</string>
+    <string name="err_name">Username: letters, numbers, _ . - (max 32, not only numbers)</string>
+    <string name="err_ibs">Tick at least one inbound</string>
+    <string name="user_ready">%1$s is ready</string>
+    <string name="qr_page">Scan to open the user\'s page</string>
+    <string name="expires">Expires</string>
+    <string name="data">Data</string>
+    <string name="host">Host</string>
+    <string name="ports">Ports</string>
+    <string name="share">Share</string>
+    <string name="share_qr_img">Share QR image</string>
+    <string name="open_page">Open user page</string>
+    <string name="share_file">Share %1$s file</string>
+    <string name="add_user_here">Add user here</string>
+    <string name="users_here">Users on this server</string>
+    <string name="expiry_reminder">Daily expiry reminder</string>
+    <string name="exp_title">%1$d users expire in 3 days</string>
+    <string name="exp_body">%1$d almost out of data. Tap to see them.</string>
 </resources>

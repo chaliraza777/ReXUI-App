@@ -66,4 +66,55 @@
     <string name="copy_link">复制面板链接</string>
     <string name="open_browser">在浏览器中打开</string>
     <string name="working">处理中…</string>
+    <string name="users_title">用户</string>
+    <string name="search_users">在所有服务器中搜索用户</string>
+    <string name="f_all">全部</string>
+    <string name="f_expiring">即将到期</string>
+    <string name="f_low">流量不足</string>
+    <string name="f_disabled">已停用</string>
+    <string name="all_servers">所有服务器</string>
+    <string name="no_users">这里没有用户</string>
+    <string name="add_user">添加用户</string>
+    <string name="share_qr">分享和二维码</string>
+    <string name="add_30">+30 天</string>
+    <string name="add_10gb">+10 GB</string>
+    <string name="enable">启用</string>
+    <string name="disable">停用</string>
+    <string name="del_user_q">删除用户 %1$s？此操作无法撤销。</string>
+    <string name="open_panel">打开面板</string>
+    <string name="done_ok">完成</string>
+    <string name="expired">已到期</string>
+    <string name="no_data_left">流量已用完</string>
+    <string name="first_use">首次连接起 %1$d 天</string>
+    <string name="never_exp">永不过期</string>
+    <string name="ends_today">今天到期</string>
+    <string name="days_left">剩余 %1$d 天</string>
+    <string name="unlimited">不限</string>
+    <string name="server">服务器</string>
+    <string name="user_type">用户类型</string>
+    <string name="inbounds">入站</string>
+    <string name="template">模板</string>
+    <string name="days_0">天数（0 = 永不过期）</string>
+    <string name="gb_0">GB（0 = 不限）</string>
+    <string name="devices_0">设备数（0 = 不限）</string>
+    <string name="start_first">从首次连接开始计算天数</string>
+    <string name="make_user">创建用户</string>
+    <string name="n_days">%1$d 天</string>
+    <string name="err_name">用户名：字母、数字、_ . -（最多 32 个，不能全是数字）</string>
+    <string name="err_ibs">请至少勾选一个入站</string>
+    <string name="user_ready">%1$s 已就绪</string>
+    <string name="qr_page">扫码打开用户页面</string>
+    <string name="expires">到期</string>
+    <string name="data">流量</string>
+    <string name="host">主机</string>
+    <string name="ports">端口</string>
+    <string name="share">分享</string>
+    <string name="share_qr_img">分享二维码图片</string>
+    <string name="open_page">打开用户页面</string>
+    <string name="share_file">分享 %1$s 文件</string>
+    <string name="add_user_here">在此添加用户</string>
+    <string name="users_here">此服务器的用户</string>
+    <string name="expiry_reminder">每日到期提醒</string>
+    <string name="exp_title">%1$d 个用户将在 3 天内到期</string>
+    <string name="exp_body">%1$d 个用户流量快用完了。点击查看。</string>
 </resources>

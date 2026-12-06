@@ -1,0 +1,44 @@
+package com.rexui.app
+
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/** One panel user, as the panel's user list gives it. */
+class PUser(val s: Server, o: JSONObject) {
+    val name: String = o.optString("name")
+    val kind: String = o.optString("kind", "both")
+    val exp: String = o.optString("exp", "never")
+    val fdays: Int = o.optInt("fdays")
+    val lim: Double = o.optDouble("lim", 0.0).let { if (it.isNaN()) 0.0 else it }
+    val used: Double = o.optDouble("used", 0.0).let { if (it.isNaN()) 0.0 else it }
+    val on: Int = o.optInt("on")
+    val st: String = o.optString("st")
+    val today: Double = o.optDouble("today", 0.0).let { if (it.isNaN()) 0.0 else it }
+
+    /** Days left, null = no end date. */
+    val days: Int? = if (exp == "never" || fdays > 0) null else try {
+        ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(exp)).toInt()
+    } catch (e: Exception) { null }
+
+    val usedPart: Double get() = if (lim > 0) used / (lim * GIB) else 0.0
+    val expiring: Boolean get() = (days != null && days <= 3) || st == "expired"
+    val lowData: Boolean get() = lim > 0 && usedPart >= 0.9
+    val disabled: Boolean get() = st == "disabled"
+
+    companion object {
+        val KINDS = listOf("both", "v2ray", "ssh", "ovpn", "hy2", "wg", "dns")
+        fun kindName(k: String) = when (k) {
+            "both" -> "SSH + V2Ray"
+            "v2ray" -> "V2Ray"
+            "ssh" -> "SSH"
+            "ovpn" -> "OpenVPN"
+            "hy2" -> "UDP Custom"
+            "wg" -> "WireGuard"
+            "dns" -> "DNS + V2Ray"
+            else -> k
+        }
+        fun hasX(k: String) = k == "both" || k == "v2ray"
+        fun hasPw(k: String) = k == "both" || k == "ssh" || k == "ovpn" || k == "hy2"
+    }
+}

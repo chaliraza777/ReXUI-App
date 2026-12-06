@@ -32,6 +32,38 @@ object Alerts {
 
     fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork(WORK) }
 
+    /** Once a day around 9:00: how many users expire in 3 days or are almost out of data. */
+    fun scheduleExpiry(c: Context) {
+        val now = java.time.LocalDateTime.now()
+        var at = now.toLocalDate().atTime(9, 0)
+        if (!at.isAfter(now)) at = at.plusDays(1)
+        val wait = java.time.Duration.between(now, at).toMinutes()
+        val req = PeriodicWorkRequest.Builder(ExpiryWorker::class.java, 24, TimeUnit.HOURS)
+            .setInitialDelay(wait, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork("expiry", ExistingPeriodicWorkPolicy.KEEP, req)
+    }
+
+    fun cancelExpiry(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("expiry") }
+
+    fun expiry(c: Context, soon: Int, low: Int) {
+        if (!allowed(c)) return
+        val nm = c.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel("expiry", c.getString(R.string.expiry_reminder), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = Intent(c, UsersActivity::class.java).putExtra("filter", if (soon > 0) "expiring" else "low")
+        val pi = PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = Notification.Builder(c, "expiry")
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(c.getString(R.string.exp_title, soon))
+            .setContentText(c.getString(R.string.exp_body, low))
+            .setColor(C.amber)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(777, n)
+    }
+
     fun allowed(c: Context) = Build.VERSION.SDK_INT < 33 ||
         c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
@@ -80,5 +112,28 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         true
     } catch (e: Exception) {
         false
+    }
+}
+
+class ExpiryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
+    override fun doWork(): Result {
+        val c = applicationContext
+        if (!Store.expiryOn(c)) return Result.success()
+        var soon = 0
+        var low = 0
+        for (s in Store.load(c)) {
+            try {
+                val a = Api.json(s, "api/state").optJSONArray("users") ?: continue
+                for (i in 0 until a.length()) {
+                    val u = PUser(s, a.optJSONObject(i) ?: continue)
+                    if (u.disabled) continue
+                    val d = u.days
+                    if (d != null && d in 0..3) soon++
+                    if (u.lowData) low++
+                }
+            } catch (e: Exception) { }
+        }
+        if (soon + low > 0) Alerts.expiry(c, soon, low)
+        return Result.success()
     }
 }

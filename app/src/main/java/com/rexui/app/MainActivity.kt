@@ -78,16 +78,18 @@ class MainActivity : AppCompatActivity() {
         mid.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         root.addView(mid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val add = Button(this)
-        add.setText(R.string.add_server)
-        add.setTextColor(Color.WHITE)
-        add.isAllCaps = false
-        add.textSize = 16f
-        add.background = box(C.accent, dp(12).toFloat())
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.setPadding(dp(16), dp(4), dp(16), dp(16))
+        val users = button("👥 " + getString(R.string.users_title), false)
+        users.setOnClickListener { startActivity(Intent(this, UsersActivity::class.java)) }
+        val add = button("+ " + getString(R.string.add_server), true)
         add.setOnClickListener { edit(null) }
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
-        lp.setMargins(dp(16), dp(4), dp(16), dp(16))
-        root.addView(add, lp)
+        val ul = LinearLayout.LayoutParams(0, dp(52), 1f)
+        ul.marginEnd = dp(8)
+        bar.addView(users, ul)
+        bar.addView(add, LinearLayout.LayoutParams(0, dp(52), 1f))
+        root.addView(bar)
         setContentView(root)
 
         lv.setOnItemClickListener { _, _, i, _ ->
@@ -96,6 +98,7 @@ class MainActivity : AppCompatActivity() {
         lv.setOnItemLongClickListener { _, _, i, _ -> menu(i); true }
 
         if (Store.alertsOn(this)) Alerts.schedule(this)
+        if (Store.expiryOn(this)) Alerts.scheduleExpiry(this)
     }
 
     private fun emptyView(): View {
@@ -188,10 +191,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun menu(i: Int) {
         val s = list[i]
-        val items = arrayOf(getString(R.string.edit), getString(R.string.copy_link), getString(R.string.open_browser),
-            getString(R.string.move_up), getString(R.string.delete))
+        val items = arrayOf(getString(R.string.add_user_here), getString(R.string.users_here), getString(R.string.edit),
+            getString(R.string.copy_link), getString(R.string.open_browser), getString(R.string.move_up), getString(R.string.delete))
         AlertDialog.Builder(this).setTitle(Net.flag(s.cc) + " " + s.name).setItems(items) { _, w ->
-            when (w) {
+            when (w - 2) {
+                -2 -> startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id))
+                -1 -> startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id))
                 0 -> edit(s)
                 1 -> {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -425,6 +430,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, 1, 0, R.string.refresh)
         menu.add(0, 2, 1, R.string.alerts).setCheckable(true).setChecked(Store.alertsOn(this))
+        menu.add(0, 7, 2, R.string.expiry_reminder).setCheckable(true).setChecked(Store.expiryOn(this))
         menu.add(0, 3, 2, R.string.app_lock).setCheckable(true).setChecked(Store.lockOn(this))
         menu.add(0, 4, 3, R.string.export)
         menu.add(0, 5, 4, R.string.import_)
@@ -450,6 +456,15 @@ class MainActivity : AppCompatActivity() {
                 Store.setLock(this, on)
                 item.isChecked = on
                 if (on) Lock.markUnlocked()
+            }
+            7 -> {
+                val on = !item.isChecked
+                Store.setExpiry(this, on)
+                item.isChecked = on
+                if (on) {
+                    Alerts.scheduleExpiry(this)
+                    if (Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9)
+                } else Alerts.cancelExpiry(this)
             }
             4 -> exportStart()
             5 -> importStart()

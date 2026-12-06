@@ -5,6 +5,10 @@ Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all 
 - Add a server with its **panel link, username and password**. The app checks the link and the login first.
 - Flag, city and provider of each server are found by themselves.
 - Server cards in the panel's dark style: online / offline, ping, **users, online now, CPU, RAM and today's traffic**. Pull down to refresh.
+- **Users of all servers in one place:** search, filters (expiring, low data, online, disabled), **+30 days, +10 GB**, enable / disable, delete.
+- **Add a user of any type** from the app: V2Ray, SSH, SSH + V2Ray, OpenVPN, UDP Custom, WireGuard, DNS + V2Ray. Pick the server, the inbounds and a template (30 days · 50 GB …).
+- **Share a user** in one tap: his page link + QR, password, SSH host and ports, WireGuard / OpenVPN file, straight to WhatsApp.
+- **Daily expiry reminder** at 9:00: users that end in 3 days or are almost out of data.
 - **Offline alerts:** a notification when a server stops answering, and again when it is back (checked about every 15 minutes).
 - **Updates:** the app tells you when a new version is out.
 - **Export / import** the server list in a password-protected file, to move to a new phone.

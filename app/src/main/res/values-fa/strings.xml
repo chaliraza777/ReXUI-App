@@ -66,4 +66,55 @@
     <string name="copy_link">کپی لینک پنل</string>
     <string name="open_browser">باز کردن در مرورگر</string>
     <string name="working">در حال انجام…</string>
+    <string name="users_title">کاربران</string>
+    <string name="search_users">جستجوی کاربران در همه سرورها</string>
+    <string name="f_all">همه</string>
+    <string name="f_expiring">رو به انقضا</string>
+    <string name="f_low">حجم کم</string>
+    <string name="f_disabled">غیرفعال</string>
+    <string name="all_servers">همه سرورها</string>
+    <string name="no_users">کاربری اینجا نیست</string>
+    <string name="add_user">افزودن کاربر</string>
+    <string name="share_qr">اشتراک و QR</string>
+    <string name="add_30">+۳۰ روز</string>
+    <string name="add_10gb">+۱۰ گیگ</string>
+    <string name="enable">فعال کردن</string>
+    <string name="disable">غیرفعال کردن</string>
+    <string name="del_user_q">کاربر %1$s حذف شود؟ قابل بازگشت نیست.</string>
+    <string name="open_panel">باز کردن پنل</string>
+    <string name="done_ok">انجام شد</string>
+    <string name="expired">منقضی شده</string>
+    <string name="no_data_left">حجم تمام شده</string>
+    <string name="first_use">%1$d روز از اولین اتصال</string>
+    <string name="never_exp">بدون انقضا</string>
+    <string name="ends_today">امروز تمام می‌شود</string>
+    <string name="days_left">%1$d روز مانده</string>
+    <string name="unlimited">نامحدود</string>
+    <string name="server">سرور</string>
+    <string name="user_type">نوع کاربر</string>
+    <string name="inbounds">اینباندها</string>
+    <string name="template">الگو</string>
+    <string name="days_0">روز (۰ = بدون انقضا)</string>
+    <string name="gb_0">گیگ (۰ = نامحدود)</string>
+    <string name="devices_0">دستگاه (۰ = هر تعداد)</string>
+    <string name="start_first">شروع روزها از اولین اتصال</string>
+    <string name="make_user">ساخت کاربر</string>
+    <string name="n_days">%1$d روز</string>
+    <string name="err_name">نام کاربری: حروف، اعداد، _ . - (حداکثر ۳۲، نه فقط عدد)</string>
+    <string name="err_ibs">حداقل یک اینباند را تیک بزنید</string>
+    <string name="user_ready">%1$s آماده است</string>
+    <string name="qr_page">برای باز کردن صفحه کاربر اسکن کنید</string>
+    <string name="expires">انقضا</string>
+    <string name="data">حجم</string>
+    <string name="host">هاست</string>
+    <string name="ports">پورت‌ها</string>
+    <string name="share">اشتراک‌گذاری</string>
+    <string name="share_qr_img">اشتراک تصویر QR</string>
+    <string name="open_page">باز کردن صفحه کاربر</string>
+    <string name="share_file">اشتراک فایل %1$s</string>
+    <string name="add_user_here">افزودن کاربر اینجا</string>
+    <string name="users_here">کاربران این سرور</string>
+    <string name="expiry_reminder">یادآور روزانه انقضا</string>
+    <string name="exp_title">%1$d کاربر تا ۳ روز دیگر منقضی می‌شوند</string>
+    <string name="exp_body">%1$d کاربر حجمشان رو به اتمام است. برای دیدن بزنید.</string>
 </resources>
