@@ -154,11 +154,18 @@ class UsersActivity : AppCompatActivity() {
         }.show()
     }
 
-    private fun load() {
+    private val live = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() { if (!swipe.isRefreshing) load(true); live.postDelayed(this, 3000) }
+    }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
+    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
+
+    private fun load(quiet: Boolean = false) {
         servers = Store.load(this)
         drawChips()
         if (servers.isEmpty()) { all = listOf(); apply(); return }
-        swipe.isRefreshing = true
+        if (!quiet) swipe.isRefreshing = true
         val got = Collections.synchronizedList(mutableListOf<PUser>())
         val notes = Collections.synchronizedList(mutableListOf<String>())
         val left = AtomicInteger(servers.size)
@@ -230,24 +237,19 @@ class UsersActivity : AppCompatActivity() {
 
     // ---- actions ----
     private fun actions(u: PUser) {
-        val items = mutableListOf(getString(R.string.share_qr), getString(R.string.add_30))
-        if (u.lim > 0) items.add(getString(R.string.add_10gb))
-        items.add(getString(if (u.disabled) R.string.enable else R.string.disable))
-        items.add(getString(R.string.delete))
-        items.add(getString(R.string.open_panel))
-        AlertDialog.Builder(this).setTitle(u.name + "  ·  " + Net.flag(u.s.cc) + " " + u.s.name)
-            .setItems(items.toTypedArray()) { _, w ->
-                when (items[w]) {
-                    getString(R.string.share_qr) -> startActivity(Intent(this, ShareActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name))
-                    getString(R.string.add_30) -> edit(u, 30, 0.0)
-                    getString(R.string.add_10gb) -> edit(u, 0, 10.0)
-                    getString(R.string.enable), getString(R.string.disable) -> run(u, "api/user/toggle", JSONObject().put("name", u.name).put("reason", ""))
-                    getString(R.string.delete) -> AlertDialog.Builder(this).setMessage(getString(R.string.del_user_q, u.name))
-                        .setPositiveButton(R.string.delete) { _, _ -> run(u, "api/user/del", JSONObject().put("name", u.name)) }
-                        .setNegativeButton(R.string.cancel, null).show()
-                    getString(R.string.open_panel) -> startActivity(Intent(this, PanelActivity::class.java).putExtra("id", u.s.id))
-                }
-            }.show()
+        sheet(u.name, Net.flag(u.s.cc) + " " + u.s.name + "  ·  " + PUser.kindName(u.kind), listOfNotNull(
+            SheetItem("▦", getString(R.string.share_qr), C.accent) { startActivity(Intent(this, ShareActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) },
+            SheetItem("✎", getString(R.string.edit_user)) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) },
+            SheetItem("📅", getString(R.string.add_30)) { edit(u, 30, 0.0) },
+            if (u.lim > 0) SheetItem("📦", getString(R.string.add_10gb)) { edit(u, 0, 10.0) } else null,
+            if (u.on > 0) SheetItem("⏏", getString(R.string.kick), C.amber) { run(u, "api/user/kick", JSONObject().put("name", u.name)) } else null,
+            SheetItem(if (u.disabled) "▶" else "⏸", getString(if (u.disabled) R.string.enable else R.string.disable)) { run(u, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) },
+            SheetItem("🗑", getString(R.string.delete), C.red) {
+                AlertDialog.Builder(this).setMessage(getString(R.string.del_user_q, u.name))
+                    .setPositiveButton(R.string.delete) { _, _ -> run(u, "api/user/del", JSONObject().put("name", u.name)) }
+                    .setNegativeButton(R.string.cancel, null).show()
+            },
+        ))
     }
 
     /** Add days and / or GB, keeping everything else of the user as it is. */

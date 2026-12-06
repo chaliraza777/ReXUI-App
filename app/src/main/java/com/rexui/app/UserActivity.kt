@@ -40,7 +40,7 @@ class UserActivity : AppCompatActivity() {
                     }
                 } catch (e: Exception) { }
             }
-            live.postDelayed(this, 3000)
+            live.postDelayed(this, 2000)
         }
     }
 
@@ -65,7 +65,7 @@ class UserActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); Lock.check(this) { load() } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
     override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
-    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 1500) }
+    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 800) }
 
     private fun setLive(t: TextView, on: Int, down: Double, up: Double, today: Double, total: Double) {
         t.text = (if (on > 0) "● " + getString(R.string.online) + "   ↓ " + speed(down) + "   ↑ " + speed(up) + "\n" else "○ " + getString(R.string.offline_user) + "\n") +

@@ -145,4 +145,14 @@
     <string name="speed_running">正在测试服务器速度…大约 20 秒。</string>
     <string name="ping">延迟</string>
     <string name="f_fast">当前最快</string>
+    <string name="speed_title">服务器速度</string>
+    <string name="test_all">测试所有服务器</string>
+    <string name="testing">测试中…大约 20 秒</string>
+    <string name="last_test">上次测试</string>
+    <string name="never_tested">尚未测试</string>
+    <string name="now_speed">当前</string>
+    <string name="just_now">刚刚</string>
+    <string name="ago_m">%1$d 分钟前</string>
+    <string name="ago_h">%1$d 小时前</string>
+    <string name="ago_d">%1$d 天前</string>
 </resources>

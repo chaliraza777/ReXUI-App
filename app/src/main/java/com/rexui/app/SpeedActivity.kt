@@ -1,0 +1,198 @@
+package com.rexui.app
+
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/** All servers ranked by speed: ping, live traffic, last speed test, and a button to test them all. */
+class SpeedActivity : AppCompatActivity() {
+    private class Row(val s: Server) {
+        var ping: Long? = null
+        var rx = 0.0
+        var tx = 0.0
+        var down = 0.0
+        var up = 0.0
+        var tping = -1.0
+        var t = 0L
+        var testing = false
+        var err = ""
+        var off = false
+    }
+
+    private val pool = Executors.newFixedThreadPool(6)
+    private var rows = listOf<Row>()
+    private lateinit var lv: ListView
+    private lateinit var go: Button
+    private val ad = Ad()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setTitle(R.string.speed_title)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        lv = ListView(this)
+        lv.adapter = ad
+        lv.divider = ColorDrawable(Color.TRANSPARENT)
+        lv.dividerHeight = dp(8)
+        lv.setPadding(dp(12), dp(12), dp(12), dp(8))
+        lv.clipToPadding = false
+        lv.setSelector(android.R.color.transparent)
+        lv.setOnItemClickListener { _, _, i, _ -> test(listOf(sorted()[i])) }
+        root.addView(lv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        go = button("⚡ " + getString(R.string.test_all), true)
+        go.setOnClickListener { test(rows) }
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54))
+        lp.setMargins(dp(16), dp(4), dp(16), dp(16))
+        root.addView(go, lp)
+        setContentView(root)
+        rows = Store.load(this).map { Row(it) }
+        for (r in rows) refresh(r)
+    }
+
+    override fun onStart() { super.onStart(); Lock.onStart() }
+    override fun onStop() { super.onStop(); Lock.onStop() }
+    override fun onResume() { super.onResume(); Lock.check(this) { } }
+    override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == android.R.id.home) { finish(); return true }
+        return super.onOptionsItemSelected(item)
+    }
+
+    /** Fastest first: by the last test's download, then by ping; offline at the end. */
+    private fun sorted() = rows.sortedWith(compareBy<Row> { it.off }.thenByDescending { it.down }.thenBy { it.ping ?: 99999 })
+
+    private fun take(r: Row, sp: JSONObject?) {
+        if (sp == null || !sp.has("t") || sp.optInt("run") == 1) return
+        r.t = sp.optLong("t")
+        r.err = sp.optString("err")
+        r.down = sp.optDouble("down", 0.0).let { if (it.isNaN()) 0.0 else it }
+        r.up = sp.optDouble("up", 0.0).let { if (it.isNaN()) 0.0 else it }
+        r.tping = if (sp.isNull("ping")) -1.0 else sp.optDouble("ping", -1.0)
+    }
+
+    private fun refresh(r: Row) {
+        pool.execute {
+            val p = Net.ping(r.s.url)
+            val j = try { Api.json(r.s, "api/state") } catch (e: Exception) { null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                r.ping = p
+                r.off = p == null && j == null
+                if (j != null) { r.rx = j.optDouble("rx", 0.0); r.tx = j.optDouble("tx", 0.0); take(r, j.optJSONObject("tools")?.optJSONObject("speed")) }
+                ad.notifyDataSetChanged()
+            }
+        }
+    }
+
+    private fun test(list: List<Row>) {
+        for (r in list) {
+            if (r.testing || r.off) continue
+            r.testing = true
+            pool.execute {
+                try {
+                    try { Api.json(r.s, "api/speedtest", JSONObject()) } catch (e: Net.Msg) { if (e.message?.contains("already") != true) throw e }
+                    for (i in 0 until 45) {
+                        Thread.sleep(2000)
+                        val j = Api.json(r.s, "api/state")
+                        val sp = j.optJSONObject("tools")?.optJSONObject("speed")
+                        runOnUiThread { r.rx = j.optDouble("rx", 0.0); r.tx = j.optDouble("tx", 0.0); ad.notifyDataSetChanged() }
+                        if (sp != null && sp.optInt("run") == 0 && sp.has("t")) { runOnUiThread { take(r, sp) }; break }
+                    }
+                } catch (e: Net.Msg) { runOnUiThread { r.err = e.message ?: "" } } catch (e: Exception) { runOnUiThread { r.err = getString(R.string.offline) } }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    r.testing = false
+                    ad.notifyDataSetChanged()
+                }
+            }
+        }
+        ad.notifyDataSetChanged()
+    }
+
+    private fun mbps(bps: Double) = String.format(Locale.US, "%.0f", bps * 8 / 1_000_000)
+
+    private fun ago(t: Long): String {
+        val m = ((System.currentTimeMillis() / 1000 - t) / 60).toInt()
+        return when {
+            m < 1 -> getString(R.string.just_now)
+            m < 60 -> getString(R.string.ago_m, m)
+            m < 1440 -> getString(R.string.ago_h, m / 60)
+            else -> getString(R.string.ago_d, m / 1440)
+        }
+    }
+
+    inner class Ad : BaseAdapter() {
+        override fun getCount() = rows.size
+        override fun getItem(position: Int): Any = sorted()[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val r = sorted()[position]
+            val c = this@SpeedActivity
+            val card = LinearLayout(c)
+            card.orientation = LinearLayout.VERTICAL
+            card.background = box(C.card, dp(14).toFloat(), if (position == 0 && r.down > 0) C.green else C.line, if (position == 0 && r.down > 0) 2 else 1)
+            card.setPadding(dp(14), dp(12), dp(14), dp(12))
+
+            val top = LinearLayout(c)
+            top.orientation = LinearLayout.HORIZONTAL
+            top.gravity = Gravity.CENTER_VERTICAL
+            val rank = label("#" + (position + 1), 14f, if (position < 3) Color.BLACK else C.text, true)
+            rank.gravity = Gravity.CENTER
+            rank.background = box(when (position) { 0 -> 0xFFF0B44C.toInt(); 1 -> 0xFFB8C0CC.toInt(); 2 -> 0xFFC98B5B.toInt(); else -> C.card2 }, dp(10).toFloat())
+            top.addView(rank, LinearLayout.LayoutParams(dp(40), dp(32)))
+            val nm = label(Net.flag(r.s.cc) + "  " + r.s.name, 16f, C.text, true)
+            nm.setPadding(dp(10), 0, dp(6), 0)
+            top.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val pg = r.ping
+            top.addView(label(if (r.off) getString(R.string.offline) else if (pg == null) "…" else "$pg ms", 13f,
+                if (r.off) C.red else if (pg != null && pg < 100) C.green else if (pg != null && pg < 200) C.amber else C.muted))
+            card.addView(top)
+
+            val big = LinearLayout(c)
+            big.orientation = LinearLayout.HORIZONTAL
+            big.setPadding(0, dp(12), 0, 0)
+            fun cell(k: String, v: String, unit: String) {
+                val m = LinearLayout(c)
+                m.orientation = LinearLayout.VERTICAL
+                m.gravity = Gravity.CENTER_HORIZONTAL
+                m.background = box(C.card2, dp(10).toFloat())
+                m.setPadding(dp(4), dp(8), dp(4), dp(8))
+                m.addView(label(v, 20f, C.text, true))
+                m.addView(label(unit, 11f, C.muted))
+                m.addView(label(k, 11f, C.muted))
+                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                lp.setMargins(dp(3), 0, dp(3), 0)
+                big.addView(m, lp)
+            }
+            val has = r.t > 0 && r.err.isEmpty()
+            cell("↓ " + getString(R.string.download_s), if (has) mbps(r.down) else "–", "Mbps")
+            cell("↑ " + getString(R.string.upload_s), if (has) mbps(r.up) else "–", "Mbps")
+            cell(getString(R.string.ping), if (has && r.tping >= 0) r.tping.toInt().toString() else "–", "ms")
+            card.addView(big)
+
+            val st: TextView = when {
+                r.testing -> label("⏳ " + getString(R.string.testing), 12f, C.amber)
+                r.err.isNotEmpty() -> label(r.err, 12f, C.red)
+                r.t > 0 -> label(getString(R.string.last_test) + ": " + ago(r.t) + "   ·   " + getString(R.string.now_speed) + " ↓ " + speed(r.rx) + "  ↑ " + speed(r.tx), 12f, C.muted)
+                else -> label(getString(R.string.never_tested) + "   ·   " + getString(R.string.now_speed) + " ↓ " + speed(r.rx) + "  ↑ " + speed(r.tx), 12f, C.muted)
+            }
+            st.setPadding(dp(2), dp(10), 0, 0)
+            card.addView(st)
+            return card
+        }
+    }
+}

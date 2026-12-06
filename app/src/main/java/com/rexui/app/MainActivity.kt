@@ -149,11 +149,11 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
-            live.postDelayed(this, 5000)
+            live.postDelayed(this, 3000)
         }
     }
     override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
-    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 5000) }
+    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
 
     private fun reload(check: Boolean) {
         list = Store.load(this)
@@ -216,31 +216,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun menu(i: Int) {
         val s = list[i]
-        val items = arrayOf(getString(R.string.add_user_here), getString(R.string.users_here), getString(R.string.speed_test),
-            getString(R.string.restart_xray), getString(R.string.edit),
-            getString(R.string.copy_link), getString(R.string.open_browser), getString(R.string.move_up), getString(R.string.delete))
-        AlertDialog.Builder(this).setTitle(Net.flag(s.cc) + " " + s.name).setItems(items) { _, w ->
-            when (w - 4) {
-                -4 -> startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id))
-                -3 -> startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id))
-                -2 -> speedTest(s)
-                -1 -> AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
+        val h = host(s.url)
+        sheet(Net.flag(s.cc) + "  " + s.name, if (s.loc.isEmpty()) h else "$h · ${s.loc}", listOf(
+            SheetItem("＋", getString(R.string.add_user_here), C.accent) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
+            SheetItem("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id)) },
+            SheetItem("⚡", getString(R.string.speed_test)) { speedTest(s) },
+            SheetItem("↻", getString(R.string.restart_xray), C.amber) {
+                AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
                     .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
-                0 -> edit(s)
-                1 -> {
-                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("ReXUI", s.url))
-                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
-                }
-                2 -> try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url))) } catch (e: Exception) { }
-                3 -> if (i > 0) { list.add(i - 1, list.removeAt(i)); Store.save(this, list); reload(false) }
-                4 -> AlertDialog.Builder(this).setMessage(getString(R.string.delete_q, s.name))
-                    .setPositiveButton(R.string.delete) { _, _ ->
-                        list.removeAll { it.id == s.id }; Store.save(this, list); st.remove(s.id); reload(false)
-                    }
+            },
+            SheetItem("✎", getString(R.string.edit)) { edit(s) },
+            SheetItem("⧉", getString(R.string.copy_link)) {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("ReXUI", s.url))
+                if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+            },
+            SheetItem("🌐", getString(R.string.open_browser)) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url))) } catch (e: Exception) { } },
+            SheetItem("↑", getString(R.string.move_up)) { if (i > 0) { list.add(i - 1, list.removeAt(i)); Store.save(this, list); reload(false) } },
+            SheetItem("🗑", getString(R.string.delete), C.red) {
+                AlertDialog.Builder(this).setMessage(getString(R.string.delete_q, s.name))
+                    .setPositiveButton(R.string.delete) { _, _ -> list.removeAll { it.id == s.id }; Store.save(this, list); st.remove(s.id); reload(false) }
                     .setNegativeButton(R.string.cancel, null).show()
-            }
-        }.show()
+            },
+        ))
     }
 
     private fun restartXray(s: Server) {
@@ -493,6 +491,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---- Menu ----
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, 8, 0, "⚡").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(0, 1, 0, R.string.refresh)
         menu.add(0, 2, 1, R.string.alerts).setCheckable(true).setChecked(Store.alertsOn(this))
         menu.add(0, 7, 2, R.string.expiry_reminder).setCheckable(true).setChecked(Store.expiryOn(this))
@@ -506,6 +505,7 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             1 -> reload(true)
+            8 -> startActivity(Intent(this, SpeedActivity::class.java))
             2 -> {
                 val on = !item.isChecked
                 Store.setAlerts(this, on)
