@@ -14,10 +14,6 @@ Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all 
 
 Needs Android 8 or newer. Works with every ReXUI version, no change on the server.
 
-## Build (GitHub Actions, no PC needed)
+## Download
 
-Every push to `main` (or **Actions → Build APK → Run workflow**) builds the app. The APK is in **Releases**.
-
-The first build makes a signing key: open that run, download **signing-key**, copy the text inside `SIGNING_KEY.txt`, and save it in **Settings → Secrets and variables → Actions → New repository secret** with the name `SIGNING_KEY`. Then delete that run and run **Build APK** again.
-
-Keep the `SIGNING_KEY` secret: every update must be signed with the same key, or Android will not install it over the old app.
+Get the latest APK from **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**, open it on the phone and install.
