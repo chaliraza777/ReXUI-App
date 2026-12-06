@@ -117,4 +117,20 @@
     <string name="expiry_reminder">每日到期提醒</string>
     <string name="exp_title">%1$d 个用户将在 3 天内到期</string>
     <string name="exp_body">%1$d 个用户流量快用完了。点击查看。</string>
+    <string name="trial">试用</string>
+    <string name="hours_left">剩余 %1$d 小时</string>
+    <string name="usage_30">最近 30 天</string>
+    <string name="devices">设备</string>
+    <string name="connected">当前连接</string>
+    <string name="none">无</string>
+    <string name="note">备注</string>
+    <string name="kick">踢下线</string>
+    <string name="reset_usage">重置流量</string>
+    <string name="reset_q">将 %1$s 的流量重置为 0？</string>
+    <string name="edit_user">编辑用户</string>
+    <string name="save">保存</string>
+    <string name="add_days">增加天数</string>
+    <string name="set_days">从今天设置</string>
+    <string name="days_from_today">从今天起的天数</string>
+    <string name="days_to_add">增加的天数（0 = 不变）</string>
 </resources>

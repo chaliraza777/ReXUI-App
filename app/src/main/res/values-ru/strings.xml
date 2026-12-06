@@ -117,4 +117,20 @@
     <string name="expiry_reminder">Ежедневное напоминание о сроках</string>
     <string name="exp_title">Истекают через 3 дня: %1$d</string>
     <string name="exp_body">Почти закончился трафик: %1$d. Нажмите, чтобы посмотреть.</string>
+    <string name="trial">Пробный</string>
+    <string name="hours_left">Осталось часов: %1$d</string>
+    <string name="usage_30">Последние 30 дней</string>
+    <string name="devices">Устройства</string>
+    <string name="connected">Подключены сейчас</string>
+    <string name="none">Нет</string>
+    <string name="note">Заметка</string>
+    <string name="kick">Отключить</string>
+    <string name="reset_usage">Сбросить трафик</string>
+    <string name="reset_q">Сбросить трафик %1$s до 0?</string>
+    <string name="edit_user">Изменить пользователя</string>
+    <string name="save">Сохранить</string>
+    <string name="add_days">Добавить дни</string>
+    <string name="set_days">Задать от сегодня</string>
+    <string name="days_from_today">Дней от сегодня</string>
+    <string name="days_to_add">Добавить дней (0 = без изменений)</string>
 </resources>

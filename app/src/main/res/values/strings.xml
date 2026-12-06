@@ -118,4 +118,20 @@
     <string name="expiry_reminder">Daily expiry reminder</string>
     <string name="exp_title">%1$d users expire in 3 days</string>
     <string name="exp_body">%1$d almost out of data. Tap to see them.</string>
+    <string name="trial">Trial</string>
+    <string name="hours_left">%1$d hours left</string>
+    <string name="usage_30">Last 30 days</string>
+    <string name="devices">Devices</string>
+    <string name="connected">Connected now</string>
+    <string name="none">None</string>
+    <string name="note">Note</string>
+    <string name="kick">Kick</string>
+    <string name="reset_usage">Reset data</string>
+    <string name="reset_q">Reset the data usage of %1$s to 0?</string>
+    <string name="edit_user">Edit user</string>
+    <string name="save">Save</string>
+    <string name="add_days">Add days</string>
+    <string name="set_days">Set from today</string>
+    <string name="days_from_today">Days from today</string>
+    <string name="days_to_add">Days to add (0 = no change)</string>
 </resources>

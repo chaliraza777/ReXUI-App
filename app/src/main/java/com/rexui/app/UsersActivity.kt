@@ -81,7 +81,8 @@ class UsersActivity : AppCompatActivity() {
         lv.setPadding(0, dp(4), 0, dp(8))
         lv.clipToPadding = false
         lv.setSelector(android.R.color.transparent)
-        lv.setOnItemClickListener { _, _, i, _ -> actions(shown[i]) }
+        lv.setOnItemClickListener { _, _, i, _ -> startActivity(Intent(this, UserActivity::class.java).putExtra("server", shown[i].s.id).putExtra("name", shown[i].name)) }
+        lv.setOnItemLongClickListener { _, _, i, _ -> actions(shown[i]); true }
         swipe = SwipeRefreshLayout(this)
         swipe.setColorSchemeColors(C.accent)
         swipe.setProgressBackgroundColorSchemeColor(C.card2)
@@ -101,9 +102,16 @@ class UsersActivity : AppCompatActivity() {
             if (srv != null) i.putExtra("server", srv)
             startActivity(i)
         }
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
-        lp.setMargins(dp(4), dp(4), dp(4), dp(14))
-        root.addView(add, lp)
+        val trial = button("⏱ " + getString(R.string.trial), false)
+        trial.setOnClickListener { trialStart() }
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.setPadding(dp(4), dp(4), dp(4), dp(14))
+        val tl = LinearLayout.LayoutParams(0, dp(52), 1f)
+        tl.marginEnd = dp(8)
+        bar.addView(trial, tl)
+        bar.addView(add, LinearLayout.LayoutParams(0, dp(52), 1.4f))
+        root.addView(bar)
         setContentView(root)
         drawChips()
     }
@@ -191,6 +199,34 @@ class UsersActivity : AppCompatActivity() {
         ad.notifyDataSetChanged()
     }
 
+    // ---- trial (the panel's own trial: 24 hours, 2 GB, deleted by itself at the end) ----
+    private fun trialStart() {
+        val list = Store.load(this)
+        if (list.isEmpty()) return
+        val one = list.firstOrNull { it.id == srv }
+        if (one != null || list.size == 1) trialType(one ?: list[0])
+        else AlertDialog.Builder(this).setTitle(R.string.server)
+            .setItems(list.map { Net.flag(it.cc) + " " + it.name }.toTypedArray()) { _, w -> trialType(list[w]) }.show()
+    }
+
+    private fun trialType(s: Server) {
+        val ks = PUser.KINDS
+        AlertDialog.Builder(this).setTitle(getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name)
+            .setItems(ks.map { PUser.kindName(it) }.toTypedArray()) { _, w ->
+                Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+                pool.execute {
+                    var name = ""
+                    val err = try { name = Api.json(s, "api/trial", JSONObject().put("kind", ks[w])).optString("name"); null }
+                        catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
+                        else startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", name).putExtra("new", true))
+                    }
+                }
+            }.show()
+    }
+
     // ---- actions ----
     private fun actions(u: PUser) {
         val items = mutableListOf(getString(R.string.share_qr), getString(R.string.add_30))
@@ -261,6 +297,14 @@ class UsersActivity : AppCompatActivity() {
             n.setPadding(dp(8), 0, dp(6), 0)
             n.maxLines = 1
             top.addView(n, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (u.trial) {
+                val tg = label(getString(R.string.trial), 10f, C.amber)
+                tg.background = box(C.card2, dp(8).toFloat(), C.amber, 1)
+                tg.setPadding(dp(6), dp(1), dp(6), dp(1))
+                val tl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                tl.marginEnd = dp(6)
+                top.addView(tg, tl)
+            }
             top.addView(label(Net.flag(u.s.cc) + " " + u.s.name, 12f, C.muted))
             card.addView(top)
 
@@ -268,6 +312,7 @@ class UsersActivity : AppCompatActivity() {
                 u.disabled -> getString(R.string.f_disabled) to C.muted
                 u.st == "expired" || (u.days != null && u.days < 0) -> getString(R.string.expired) to C.red
                 u.st == "limit" -> getString(R.string.no_data_left) to C.red
+                u.trial && u.expts > 0 -> getString(R.string.hours_left, maxOf(0, ((u.expts - System.currentTimeMillis() / 1000.0) / 3600).toInt())) to C.amber
                 u.fdays > 0 -> getString(R.string.first_use, u.fdays) to C.muted
                 u.days == null -> getString(R.string.never_exp) to C.muted
                 u.days == 0 -> getString(R.string.ends_today) to C.amber

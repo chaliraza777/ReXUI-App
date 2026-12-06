@@ -117,4 +117,20 @@
     <string name="expiry_reminder">یادآور روزانه انقضا</string>
     <string name="exp_title">%1$d کاربر تا ۳ روز دیگر منقضی می‌شوند</string>
     <string name="exp_body">%1$d کاربر حجمشان رو به اتمام است. برای دیدن بزنید.</string>
+    <string name="trial">آزمایشی</string>
+    <string name="hours_left">%1$d ساعت مانده</string>
+    <string name="usage_30">۳۰ روز گذشته</string>
+    <string name="devices">دستگاه‌ها</string>
+    <string name="connected">متصل الان</string>
+    <string name="none">هیچ</string>
+    <string name="note">یادداشت</string>
+    <string name="kick">قطع اتصال</string>
+    <string name="reset_usage">صفر کردن حجم</string>
+    <string name="reset_q">مصرف حجم %1$s صفر شود؟</string>
+    <string name="edit_user">ویرایش کاربر</string>
+    <string name="save">ذخیره</string>
+    <string name="add_days">افزودن روز</string>
+    <string name="set_days">تنظیم از امروز</string>
+    <string name="days_from_today">روز از امروز</string>
+    <string name="days_to_add">روز برای افزودن (۰ = بدون تغییر)</string>
 </resources>

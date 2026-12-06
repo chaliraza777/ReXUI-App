@@ -117,4 +117,20 @@
     <string name="expiry_reminder">تذكير يومي بالانتهاء</string>
     <string name="exp_title">%1$d مستخدمين ينتهون خلال 3 أيام</string>
     <string name="exp_body">%1$d قاربت بياناتهم على النفاد. اضغط لرؤيتهم.</string>
+    <string name="trial">تجريبي</string>
+    <string name="hours_left">متبقٍ %1$d ساعة</string>
+    <string name="usage_30">آخر 30 يومًا</string>
+    <string name="devices">الأجهزة</string>
+    <string name="connected">المتصل الآن</string>
+    <string name="none">لا شيء</string>
+    <string name="note">ملاحظة</string>
+    <string name="kick">فصل</string>
+    <string name="reset_usage">تصفير البيانات</string>
+    <string name="reset_q">تصفير استهلاك %1$s إلى 0؟</string>
+    <string name="edit_user">تعديل المستخدم</string>
+    <string name="save">حفظ</string>
+    <string name="add_days">إضافة أيام</string>
+    <string name="set_days">تعيين من اليوم</string>
+    <string name="days_from_today">أيام من اليوم</string>
+    <string name="days_to_add">أيام للإضافة (0 = بلا تغيير)</string>
 </resources>

@@ -28,6 +28,8 @@
         <activity android:name=".UsersActivity" android:exported="false" />
         <activity android:name=".AddUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ShareActivity" android:exported="false" />
+        <activity android:name=".UserActivity" android:exported="false" />
+        <activity android:name=".EditUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.rexui.app.files"
