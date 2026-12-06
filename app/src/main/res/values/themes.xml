@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_bg">#111827</color>
+    <style name="Theme.RX" parent="Theme.AppCompat.DayNight.DarkActionBar">
+        <item name="colorPrimary">#1677FF</item>
+        <item name="colorPrimaryDark">#0F4FB8</item>
+        <item name="colorAccent">#1677FF</item>
+    </style>
+</resources>

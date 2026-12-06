@@ -1,0 +1,277 @@
+package com.rexui.app
+
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.net.http.SslCertificate
+import android.net.http.SslError
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
+import android.view.Menu
+import android.view.MenuItem
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.SslErrorHandler
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+import java.net.URLConnection
+
+class PanelActivity : AppCompatActivity() {
+    private lateinit var wv: WebView
+    private lateinit var s: Server
+    private var tried = false
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+    private val pend = mutableListOf<SslErrorHandler>()
+    private var asking = false
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val sv = Store.get(this, intent.getStringExtra("id") ?: "")
+        if (sv == null) { finish(); return }
+        s = sv
+        title = Net.flag(s.cc) + "  " + s.name
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        wv = WebView(this)
+        setContentView(wv)
+        val st = wv.settings
+        st.javaScriptEnabled = true
+        st.domStorageEnabled = true
+        st.setSupportMultipleWindows(false)
+        st.allowFileAccess = false
+        CookieManager.getInstance().setAcceptCookie(true)
+        wv.addJavascriptInterface(Bridge(), "RxApp")
+
+        wv.webViewClient = object : WebViewClient() {
+            override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                val fp = certFp(error.certificate)
+                if (fp != null && s.pin.isNotEmpty() && fp == s.pin) { handler.proceed(); return }
+                pend.add(handler)
+                if (asking) return
+                asking = true
+                AlertDialog.Builder(this@PanelActivity)
+                    .setTitle(R.string.cert_title)
+                    .setMessage(getString(R.string.cert_msg) + "\n\nSHA-256:\n" + (fp ?: "?"))
+                    .setCancelable(false)
+                    .setPositiveButton(R.string.trust) { _, _ ->
+                        if (fp != null) { s.pin = fp; Store.put(this@PanelActivity, s) }
+                        pend.forEach { it.proceed() }; pend.clear(); asking = false
+                    }
+                    .setNegativeButton(R.string.cancel) { _, _ ->
+                        pend.forEach { it.cancel() }; pend.clear(); asking = false; finish()
+                    }
+                    .show()
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val u = request.url
+                if (same(u)) return false
+                try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) { }
+                return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                view.evaluateJavascript(HELPERS, null)
+                if ((url ?: "").startsWith(s.url)) {
+                    view.evaluateJavascript(
+                        "rxLogin(" + JSONObject.quote(s.user) + "," + JSONObject.quote(s.pass) + "," + (!tried) + ")", null
+                    )
+                    tried = true
+                }
+            }
+        }
+
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try {
+                    startActivityForResult(params.createIntent(), 7)
+                    true
+                } catch (e: Exception) {
+                    fileCb = null
+                    false
+                }
+            }
+        }
+
+        wv.setDownloadListener { url, _, cd, mime, _ ->
+            val n = URLUtil.guessFileName(url, cd, mime)
+            wv.evaluateJavascript("rxDl(" + JSONObject.quote(url) + "," + JSONObject.quote(n) + ")", null)
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (wv.canGoBack()) wv.goBack() else finish()
+            }
+        })
+
+        if (savedInstanceState != null) wv.restoreState(savedInstanceState) else wv.loadUrl(s.url)
+    }
+
+    private fun same(u: Uri): Boolean {
+        val b = Uri.parse(s.url)
+        return u.scheme == b.scheme && u.host == b.host && u.port == b.port
+    }
+
+    private fun certFp(c: SslCertificate?): String? {
+        if (c == null) return null
+        if (Build.VERSION.SDK_INT >= 29) {
+            c.x509Certificate?.let { return Net.sha256(it.encoded) }
+        }
+        val b = SslCertificate.saveState(c).getByteArray("x509-certificate") ?: return null
+        return Net.sha256(b)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 7) {
+            fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            fileCb = null
+        }
+    }
+
+    override fun onStart() { super.onStart(); Lock.onStart() }
+    override fun onStop() { super.onStop(); Lock.onStop() }
+    override fun onResume() { super.onResume(); Lock.check(this) { } }
+    override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::wv.isInitialized) wv.saveState(outState)
+    }
+
+    override fun onDestroy() {
+        if (::wv.isInitialized) wv.destroy()
+        super.onDestroy()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, 1, 0, R.string.refresh)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            android.R.id.home -> { finish(); return true }
+            1 -> { wv.reload(); return true }
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
+    private fun cleanName(n: String) = n.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "download" }
+
+    private fun saveFile(name0: String, mime0: String, b64: String) {
+        val name = cleanName(name0)
+        val mime = mime0.ifEmpty { URLConnection.guessContentTypeFromName(name) ?: "application/octet-stream" }
+        try {
+            val data = Base64.decode(b64, Base64.DEFAULT)
+            if (Build.VERSION.SDK_INT >= 29) {
+                val v = ContentValues()
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ReXUI")
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw Exception("insert")
+                contentResolver.openOutputStream(uri)?.use { it.write(data) } ?: throw Exception("open")
+                Toast.makeText(this, getString(R.string.saved_to, name), Toast.LENGTH_LONG).show()
+            } else {
+                shareBytes(name, mime, data, "")
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun shareBytes(name: String, mime: String, data: ByteArray, text: String) {
+        val dir = File(cacheDir, "share")
+        dir.mkdirs()
+        val f = File(dir, cleanName(name))
+        f.writeBytes(data)
+        val uri = FileProvider.getUriForFile(this, "com.rexui.app.files", f)
+        val i = Intent(Intent.ACTION_SEND)
+            .setType(mime.ifEmpty { "application/octet-stream" })
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (text.isNotEmpty()) i.putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(i, null))
+    }
+
+    /** Called from the panel page (JavaScript). Only the panel's own pages are loaded in this WebView. */
+    inner class Bridge {
+        @JavascriptInterface
+        fun save(name: String, mime: String, b64: String) { runOnUiThread { saveFile(name, mime, b64) } }
+
+        @JavascriptInterface
+        fun shareText(t: String) {
+            runOnUiThread {
+                try {
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
+                } catch (e: Exception) { }
+            }
+        }
+
+        @JavascriptInterface
+        fun shareFile(name: String, mime: String, b64: String, text: String) {
+            runOnUiThread {
+                try { shareBytes(name, mime, Base64.decode(b64, Base64.DEFAULT), text) } catch (e: Exception) { }
+            }
+        }
+
+        @JavascriptInterface
+        fun copy(t: String) {
+            runOnUiThread {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("ReXUI", t))
+                if (Build.VERSION.SDK_INT < 33) Toast.makeText(this@PanelActivity, R.string.copied, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    companion object {
+        /** Downloads (blob/data links), share and copy for the panel page, and the auto login. */
+        private val HELPERS = """
+(function(){
+if(window.__rx)return;window.__rx=1;
+var M={};var oc=URL.createObjectURL;
+URL.createObjectURL=function(b){var u=oc.call(URL,b);try{M[u]=b}catch(e){}return u};
+function save(b,n){var f=new FileReader();f.onload=function(){RxApp.save(n||'download',b.type||'',String(f.result).split(',')[1]||'')};f.readAsDataURL(b)}
+function get(h,n){if(M[h]){save(M[h],n);return}fetch(h,{credentials:'include'}).then(function(r){return r.blob()}).then(function(b){save(b,n)}).catch(function(){RxApp.save(n,'','')})}
+window.rxDl=get;
+function isDl(a){var h=a&&a.href||'';return a&&a.hasAttribute&&a.hasAttribute('download')&&(h.indexOf('blob:')==0||h.indexOf('data:')==0)}
+var ac=HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click=function(){if(isDl(this)){get(this.href,this.getAttribute('download')||'download');return}return ac.call(this)};
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[download]');if(isDl(a)){e.preventDefault();e.stopPropagation();get(a.href,a.getAttribute('download')||'download')}},true);
+navigator.share=function(d){return new Promise(function(ok,no){try{d=d||{};if(d.files&&d.files.length){var f=d.files[0],r=new FileReader();r.onload=function(){RxApp.shareFile(f.name||'file',f.type||'',String(r.result).split(',')[1]||'',d.text||'');ok()};r.readAsDataURL(f)}else{RxApp.shareText(d.text||d.url||'');ok()}}catch(e){no(e)}})};
+navigator.canShare=function(){return true};
+try{if(!navigator.clipboard)Object.defineProperty(navigator,'clipboard',{value:{}});navigator.clipboard.writeText=function(t){RxApp.copy(String(t));return Promise.resolve()}}catch(e){}
+window.rxLogin=function(u,p,go){var n=0,t=setInterval(function(){n++;var f=document.getElementById('lf'),a=document.getElementById('app');
+if(a&&!a.hidden){clearInterval(t);return}
+if(f&&f.offsetParent!==null){clearInterval(t);var U=document.getElementById('lu'),P=document.getElementById('lp');
+if(U&&!U.value){U.value=u;U.dispatchEvent(new Event('input',{bubbles:true}))}
+if(P&&!P.value){P.value=p;P.dispatchEvent(new Event('input',{bubbles:true}))}
+if(go){if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true}))}}
+if(n>60)clearInterval(t)},250)};
+})();
+""".trimIndent()
+    }
+}

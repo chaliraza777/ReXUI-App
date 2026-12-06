@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_server">Добавить сервер</string>
+    <string name="edit_server">Изменить сервер</string>
+    <string name="refresh">Обновить</string>
+    <string name="app_lock">Блокировка приложения</string>
+    <string name="panel_link">Ссылка на панель</string>
+    <string name="username">Имя пользователя</string>
+    <string name="password">Пароль</string>
+    <string name="password_keep">Пароль (пусто = не менять)</string>
+    <string name="name_opt">Название (необязательно)</string>
+    <string name="check_save">Проверить и сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="checking">Проверка…</string>
+    <string name="online">Онлайн</string>
+    <string name="offline">Офлайн</string>
+    <string name="cert_changed">Сертификат изменился</string>
+    <string name="ms">%1$d мс</string>
+    <string name="empty">Серверов пока нет. Добавьте первую панель ReXUI по ссылке, имени пользователя и паролю.</string>
+    <string name="edit">Изменить</string>
+    <string name="move_up">Выше</string>
+    <string name="delete">Удалить</string>
+    <string name="delete_q">Удалить %1$s из приложения? На сервере ничего не изменится.</string>
+    <string name="err_link">Введите ссылку на панель (https://…)</string>
+    <string name="err_user">Введите имя пользователя и пароль</string>
+    <string name="err_notpanel">Это не панель ReXUI. Скопируйте полную ссылку на панель вместе с секретным путём в конце.</string>
+    <string name="err_conn">Не удалось подключиться: %1$s</string>
+    <string name="err_login">Не удалось войти: %1$s</string>
+    <string name="note_2fa">Включена 2FA: панель спросит код при открытии.</string>
+    <string name="saved_to">Сохранено в Download/ReXUI: %1$s</string>
+    <string name="copied">Скопировано</string>
+    <string name="unlock">Разблокировать ReXUI</string>
+    <string name="lock_none">Сначала установите блокировку экрана (PIN или отпечаток) на телефоне.</string>
+    <string name="cert_title">Сертификат изменился</string>
+    <string name="cert_msg">Сервер показывает другой сертификат, чем раньше. Продолжайте, только если вы переустановили сервер или сами сменили сертификат.</string>
+    <string name="trust">Продолжить</string>
+    <string name="hint_add">Ссылка, имя пользователя и пароль хранятся только на этом телефоне в зашифрованном виде.</string>
+    <string name="download_fail">Не удалось скачать</string>
+    <string name="saved">Сохранено</string>
+</resources>

@@ -1,0 +1,86 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the source zip (first upload only)
+        run: |
+          if [ -f ReXUI-App-src.zip ]; then
+            unzip -o -q ReXUI-App-src.zip
+            git rm -q ReXUI-App-src.zip
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add -A
+            git commit -q -m "Add the app source"
+            git push
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Signing key
+        env:
+          SK: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SK" ]; then
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/new.jks" -storetype PKCS12 -alias rexui -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=ReXUI App" 2>/dev/null
+            SK="$P|$(base64 -w0 "$RUNNER_TEMP/new.jks")"
+            mkdir -p "$RUNNER_TEMP/key" && printf '%s' "$SK" > "$RUNNER_TEMP/key/SIGNING_KEY.txt"
+            echo "NEWKEY=1" >> "$GITHUB_ENV"
+            echo "::warning::A new signing key was made. Download the 'signing-key' artifact and save its text as the SIGNING_KEY secret, then delete this run."
+          fi
+          P="${SK%%|*}"
+          echo "::add-mask::$P"
+          echo "${SK#*|}" | base64 -d > "$RUNNER_TEMP/rx.jks"
+          echo "RX_KS=$RUNNER_TEMP/rx.jks" >> "$GITHUB_ENV"
+          echo "RX_PW=$P" >> "$GITHUB_ENV"
+
+      - name: Save the new signing key
+        if: env.NEWKEY == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-key
+          path: ${{ runner.temp }}/key/SIGNING_KEY.txt
+          retention-days: 1
+
+      - name: Build
+        env:
+          RX_VC: ${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/*.apk "out/ReXUI-App-1.0.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReXUI-App-1.0.${{ github.run_number }}
+          path: out/*.apk
+
+      - name: Release
+        if: env.NEWKEY != '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: ReXUI App 1.0.${{ github.run_number }}
+          files: out/*.apk

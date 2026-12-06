@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_server">افزودن سرور</string>
+    <string name="edit_server">ویرایش سرور</string>
+    <string name="refresh">تازه‌سازی</string>
+    <string name="app_lock">قفل برنامه</string>
+    <string name="panel_link">لینک پنل</string>
+    <string name="username">نام کاربری</string>
+    <string name="password">رمز عبور</string>
+    <string name="password_keep">رمز عبور (خالی = بدون تغییر)</string>
+    <string name="name_opt">نام (اختیاری)</string>
+    <string name="check_save">بررسی و ذخیره</string>
+    <string name="cancel">لغو</string>
+    <string name="checking">در حال بررسی…</string>
+    <string name="online">آنلاین</string>
+    <string name="offline">آفلاین</string>
+    <string name="cert_changed">گواهی تغییر کرده</string>
+    <string name="ms">%1$d میلی‌ثانیه</string>
+    <string name="empty">هنوز سروری نیست. اولین پنل ReXUI را با لینک، نام کاربری و رمز عبورش اضافه کنید.</string>
+    <string name="edit">ویرایش</string>
+    <string name="move_up">بالا بردن</string>
+    <string name="delete">حذف</string>
+    <string name="delete_q">%1$s از برنامه حذف شود؟ چیزی روی سرور تغییر نمی‌کند.</string>
+    <string name="err_link">لینک پنل را وارد کنید (https://…)</string>
+    <string name="err_user">نام کاربری و رمز عبور را وارد کنید</string>
+    <string name="err_notpanel">این لینک پنل ReXUI نیست. لینک کامل پنل را همراه با مسیر مخفی انتهای آن کپی کنید.</string>
+    <string name="err_conn">اتصال برقرار نشد: %1$s</string>
+    <string name="err_login">ورود ناموفق: %1$s</string>
+    <string name="note_2fa">احراز دو مرحله‌ای روشن است: پنل هنگام باز شدن کد را می‌خواهد.</string>
+    <string name="saved_to">در Download/ReXUI ذخیره شد: %1$s</string>
+    <string name="copied">کپی شد</string>
+    <string name="unlock">باز کردن قفل ReXUI</string>
+    <string name="lock_none">ابتدا روی گوشی قفل صفحه (PIN یا اثر انگشت) تنظیم کنید.</string>
+    <string name="cert_title">گواهی تغییر کرده</string>
+    <string name="cert_msg">این سرور گواهی متفاوتی نسبت به قبل نشان می‌دهد. فقط اگر سرور را دوباره نصب کرده‌اید یا گواهی را خودتان عوض کرده‌اید ادامه دهید.</string>
+    <string name="trust">ادامه</string>
+    <string name="hint_add">لینک، نام کاربری و رمز عبور فقط روی همین گوشی و به‌صورت رمزگذاری‌شده ذخیره می‌شوند.</string>
+    <string name="download_fail">دانلود ناموفق بود</string>
+    <string name="saved">ذخیره شد</string>
+</resources>

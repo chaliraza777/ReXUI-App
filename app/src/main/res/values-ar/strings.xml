@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_server">إضافة خادم</string>
+    <string name="edit_server">تعديل الخادم</string>
+    <string name="refresh">تحديث</string>
+    <string name="app_lock">قفل التطبيق</string>
+    <string name="panel_link">رابط اللوحة</string>
+    <string name="username">اسم المستخدم</string>
+    <string name="password">كلمة المرور</string>
+    <string name="password_keep">كلمة المرور (فارغ = بدون تغيير)</string>
+    <string name="name_opt">الاسم (اختياري)</string>
+    <string name="check_save">تحقق واحفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="checking">جارٍ التحقق…</string>
+    <string name="online">متصل</string>
+    <string name="offline">غير متصل</string>
+    <string name="cert_changed">تغيّرت الشهادة</string>
+    <string name="ms">%1$d مللي ثانية</string>
+    <string name="empty">لا توجد خوادم بعد. أضف أول لوحة ReXUI برابطها واسم المستخدم وكلمة المرور.</string>
+    <string name="edit">تعديل</string>
+    <string name="move_up">نقل للأعلى</string>
+    <string name="delete">حذف</string>
+    <string name="delete_q">حذف %1$s من التطبيق؟ لن يتغير شيء على الخادم.</string>
+    <string name="err_link">أدخل رابط اللوحة (https://…)</string>
+    <string name="err_user">أدخل اسم المستخدم وكلمة المرور</string>
+    <string name="err_notpanel">هذا الرابط ليس لوحة ReXUI. انسخ رابط اللوحة كاملًا مع المسار السري في آخره.</string>
+    <string name="err_conn">تعذّر الاتصال: %1$s</string>
+    <string name="err_login">فشل تسجيل الدخول: %1$s</string>
+    <string name="note_2fa">المصادقة الثنائية مفعّلة: تطلب اللوحة الرمز عند فتحها.</string>
+    <string name="saved_to">حُفظ في Download/ReXUI: %1$s</string>
+    <string name="copied">تم النسخ</string>
+    <string name="unlock">افتح قفل ReXUI</string>
+    <string name="lock_none">اضبط قفل الشاشة (PIN أو بصمة) على الهاتف أولًا.</string>
+    <string name="cert_title">تغيّرت الشهادة</string>
+    <string name="cert_msg">يعرض هذا الخادم شهادة مختلفة عن السابق. تابع فقط إذا أعدت تثبيت الخادم أو غيّرت شهادته بنفسك.</string>
+    <string name="trust">متابعة</string>
+    <string name="hint_add">يُحفظ الرابط واسم المستخدم وكلمة المرور على هذا الهاتف فقط، مشفّرة.</string>
+    <string name="download_fail">فشل التنزيل</string>
+    <string name="saved">تم الحفظ</string>
+</resources>

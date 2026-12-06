@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_server">添加服务器</string>
+    <string name="edit_server">编辑服务器</string>
+    <string name="refresh">刷新</string>
+    <string name="app_lock">应用锁</string>
+    <string name="panel_link">面板链接</string>
+    <string name="username">用户名</string>
+    <string name="password">密码</string>
+    <string name="password_keep">密码（留空 = 不变）</string>
+    <string name="name_opt">名称（可选）</string>
+    <string name="check_save">检查并保存</string>
+    <string name="cancel">取消</string>
+    <string name="checking">正在检查…</string>
+    <string name="online">在线</string>
+    <string name="offline">离线</string>
+    <string name="cert_changed">证书已更改</string>
+    <string name="ms">%1$d 毫秒</string>
+    <string name="empty">还没有服务器。用面板链接、用户名和密码添加你的第一个 ReXUI 面板。</string>
+    <string name="edit">编辑</string>
+    <string name="move_up">上移</string>
+    <string name="delete">删除</string>
+    <string name="delete_q">从应用中删除 %1$s？服务器上不会有任何改变。</string>
+    <string name="err_link">请输入面板链接（https://…）</string>
+    <string name="err_user">请输入用户名和密码</string>
+    <string name="err_notpanel">这个链接不是 ReXUI 面板。请复制完整的面板链接，包括末尾的密钥路径。</string>
+    <string name="err_conn">无法连接：%1$s</string>
+    <string name="err_login">登录失败：%1$s</string>
+    <string name="note_2fa">已开启双重验证：打开面板时会要求输入验证码。</string>
+    <string name="saved_to">已保存到 Download/ReXUI：%1$s</string>
+    <string name="copied">已复制</string>
+    <string name="unlock">解锁 ReXUI</string>
+    <string name="lock_none">请先在手机上设置屏幕锁（PIN 或指纹）。</string>
+    <string name="cert_title">证书已更改</string>
+    <string name="cert_msg">这台服务器显示的证书与之前不同。只有在你重装了服务器或自己更换了证书时才继续。</string>
+    <string name="trust">继续</string>
+    <string name="hint_add">链接、用户名和密码只加密保存在这台手机上。</string>
+    <string name="download_fail">下载失败</string>
+    <string name="saved">已保存</string>
+</resources>

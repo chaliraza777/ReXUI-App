@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">ReXUI</string>
+    <string name="add_server">Add server</string>
+    <string name="edit_server">Edit server</string>
+    <string name="refresh">Refresh</string>
+    <string name="app_lock">App lock</string>
+    <string name="panel_link">Panel link</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="password_keep">Password (empty = keep)</string>
+    <string name="name_opt">Name (optional)</string>
+    <string name="check_save">Check and save</string>
+    <string name="cancel">Cancel</string>
+    <string name="checking">Checking…</string>
+    <string name="online">Online</string>
+    <string name="offline">Offline</string>
+    <string name="cert_changed">Certificate changed</string>
+    <string name="ms">%1$d ms</string>
+    <string name="empty">No servers yet. Add your first ReXUI panel with its link, username and password.</string>
+    <string name="edit">Edit</string>
+    <string name="move_up">Move up</string>
+    <string name="delete">Remove</string>
+    <string name="delete_q">Remove %1$s from the app? Nothing on the server is changed.</string>
+    <string name="err_link">Enter the panel link (https://…)</string>
+    <string name="err_user">Enter the username and password</string>
+    <string name="err_notpanel">This link is not a ReXUI panel. Copy the full panel link, with the secret path at the end.</string>
+    <string name="err_conn">Could not connect: %1$s</string>
+    <string name="err_login">Login failed: %1$s</string>
+    <string name="note_2fa">2FA is on: the panel asks for the code when you open it.</string>
+    <string name="saved_to">Saved to Download/ReXUI: %1$s</string>
+    <string name="copied">Copied</string>
+    <string name="unlock">Unlock ReXUI</string>
+    <string name="lock_none">Set a screen lock (PIN or fingerprint) on the phone first.</string>
+    <string name="cert_title">Certificate changed</string>
+    <string name="cert_msg">This server shows a different certificate than before. Continue only if you reinstalled the server or changed its certificate yourself.</string>
+    <string name="trust">Continue</string>
+    <string name="hint_add">The link, username and password are saved only on this phone, encrypted.</string>
+    <string name="download_fail">Download failed</string>
+    <string name="saved">Saved</string>
+</resources>
