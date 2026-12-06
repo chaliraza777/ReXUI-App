@@ -27,7 +27,8 @@ class PUser(val s: Server, o: JSONObject) {
     val disabled: Boolean get() = st == "disabled"
 
     companion object {
-        val KINDS = listOf("both", "v2ray", "ssh", "ovpn", "hy2", "wg", "dns")
+        /** Types offered when making a user (SSH + V2Ray is left out on purpose). */
+        val KINDS = listOf("v2ray", "ssh", "ovpn", "hy2", "wg", "dns")
         fun kindName(k: String) = when (k) {
             "both" -> "SSH + V2Ray"
             "v2ray" -> "V2Ray"

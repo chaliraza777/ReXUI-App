@@ -22,7 +22,7 @@ class AddUserActivity : AppCompatActivity() {
     private val pool = Executors.newSingleThreadExecutor()
     private var servers = listOf<Server>()
     private var srv: Server? = null
-    private var kind = "both"
+    private var kind = "v2ray"
     private var ibs = listOf<Pair<String, String>>()   // id, name
     private val picked = mutableSetOf<String>()
     private var ibLoading = false
@@ -37,6 +37,7 @@ class AddUserActivity : AppCompatActivity() {
     private lateinit var name: android.widget.EditText
     private lateinit var pw: android.widget.EditText
     private lateinit var pwBox: LinearLayout
+    private lateinit var pwHead: TextView
     private lateinit var days: android.widget.EditText
     private lateinit var gbs: android.widget.EditText
     private lateinit var dev: android.widget.EditText
@@ -77,7 +78,8 @@ class AddUserActivity : AppCompatActivity() {
 
         pwBox = LinearLayout(this)
         pwBox.orientation = LinearLayout.VERTICAL
-        pwBox.addView(head(R.string.password))
+        pwHead = head(R.string.password)
+        pwBox.addView(pwHead)
         val pr = LinearLayout(this)
         pr.orientation = LinearLayout.HORIZONTAL
         pw = input("", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, randPw())
@@ -173,6 +175,7 @@ class AddUserActivity : AppCompatActivity() {
             tplRow.addView(c)
         }
         ibBox.visibility = if (PUser.hasX(kind)) View.VISIBLE else View.GONE
+        pwBox.visibility = if (PUser.hasPw(kind)) View.VISIBLE else View.GONE
         dev.isEnabled = kind != "wg"
         if (kind == "wg") dev.setText("1")
         ibRow.removeAllViews()
@@ -220,12 +223,12 @@ class AddUserActivity : AppCompatActivity() {
         val n = name.text.toString().trim()
         if (!Regex("[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}").matches(n) || n.all { it.isDigit() }) { msg.text = getString(R.string.err_name); return }
         val p = pw.text.toString()
-        if (p.isEmpty()) { msg.text = getString(R.string.err_user); return }
+        if (PUser.hasPw(kind) && p.isEmpty()) { msg.text = getString(R.string.err_user); return }
         if (PUser.hasX(kind) && ibs.isNotEmpty() && picked.isEmpty()) { msg.text = getString(R.string.err_ibs); return }
         val d = days.text.toString().toIntOrNull() ?: 0
         val g = gbs.text.toString().toIntOrNull() ?: 0
         val dv = dev.text.toString().toIntOrNull() ?: 0
-        val b = JSONObject().put("name", n).put("kind", kind).put("pw", p).put("days", d).put("lim", g).put("dev", dv)
+        val b = JSONObject().put("name", n).put("kind", kind).put("pw", if (PUser.hasPw(kind)) p else "").put("days", d).put("lim", g).put("dev", dv)
             .put("rday", 0).put("first", first.isChecked && d > 0)
         if (PUser.hasX(kind) && ibs.isNotEmpty()) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
         make.isEnabled = false

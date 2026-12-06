@@ -120,6 +120,7 @@ class ShareActivity : AppCompatActivity() {
         pane = card
         row(getString(R.string.username), uname)
         if (PUser.hasPw(kind)) row(getString(R.string.password), d.optString("pw"))
+        if (PUser.hasX(kind) && d.optString("uuid").isNotEmpty()) row("UUID", d.optString("uuid"))
         row(getString(R.string.expires), exp)
         row(getString(R.string.data), data)
         val host = d.optString("whost").ifEmpty { d.optString("addr") }
