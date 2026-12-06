@@ -133,4 +133,9 @@
     <string name="set_days">Задать от сегодня</string>
     <string name="days_from_today">Дней от сегодня</string>
     <string name="days_to_add">Добавить дней (0 = без изменений)</string>
+    <string name="download_s">Загрузка</string>
+    <string name="upload_s">Отдача</string>
+    <string name="month">Этот месяц</string>
+    <string name="total">Всего</string>
+    <string name="offline_user">Не подключён</string>
 </resources>

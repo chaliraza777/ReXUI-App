@@ -22,6 +22,27 @@ class UserActivity : AppCompatActivity() {
     private lateinit var uname: String
     private lateinit var pane: LinearLayout
     private var d: JSONObject? = null
+    private var liveTv: TextView? = null
+    private var uh = ""
+    private val live = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            pool.execute {
+                try {
+                    val j = Api.json(s, "api/state" + (if (uh.isNotEmpty()) "?uh=$uh" else ""))
+                    uh = j.optString("uh")
+                    val a = j.optJSONArray("users")
+                    if (a != null) for (i in 0 until a.length()) {
+                        val o = a.optJSONObject(i) ?: continue
+                        if (o.optString("name") != uname) continue
+                        val u = PUser(s, o)
+                        runOnUiThread { liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) } }
+                    }
+                } catch (e: Exception) { }
+            }
+            live.postDelayed(this, 3000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +64,14 @@ class UserActivity : AppCompatActivity() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() { super.onResume(); Lock.check(this) { load() } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
+    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 1500) }
+
+    private fun setLive(t: TextView, on: Int, down: Double, up: Double, today: Double, total: Double) {
+        t.text = (if (on > 0) "● " + getString(R.string.online) + "   ↓ " + speed(down) + "   ↑ " + speed(up) + "\n" else "○ " + getString(R.string.offline_user) + "\n") +
+            getString(R.string.today) + " " + size(today) + "   ·   " + getString(R.string.total) + " " + size(total)
+        t.setTextColor(if (on > 0) C.green else C.muted)
+    }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
         return super.onOptionsItemSelected(item)
@@ -112,6 +141,13 @@ class UserActivity : AppCompatActivity() {
             lp.topMargin = dp(8)
             c1.addView(bar, lp)
         }
+        val lt = label("", 13f, C.muted)
+        lt.setPadding(0, dp(10), 0, 0)
+        c1.addView(lt)
+        liveTv = lt
+        val h0 = d.optJSONArray("hist")
+        val td0 = h0?.optJSONArray(h0.length() - 1)?.let { it.optDouble(1) + it.optDouble(2) } ?: 0.0
+        setLive(lt, (d.optJSONArray("ips")?.length() ?: 0) + (d.optJSONArray("sips")?.length() ?: 0) + d.optInt("ssh"), 0.0, 0.0, td0, used)
         val hist = d.optJSONArray("hist") ?: JSONArray()
         val vals = DoubleArray(hist.length()) { i -> hist.optJSONArray(i)?.let { it.optDouble(1) + it.optDouble(2) } ?: 0.0 }
         if (vals.isNotEmpty()) {

@@ -131,6 +131,30 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
 
+    // ---- live numbers: server speed and the rest every 5 seconds while this screen is open ----
+    private val live = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!swipe.isRefreshing) for (s in list) {
+                val x = st[s.id] ?: continue
+                if (x.stats == null) continue
+                val id = s.id; val url = s.url; val pin = s.pin
+                val ck = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
+                pool.execute {
+                    val n = try { Net.stats(url, pin, ck) } catch (e: Exception) { null }
+                    if (n != null) runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        st[id]?.stats = n
+                        ad.notifyDataSetChanged()
+                    }
+                }
+            }
+            live.postDelayed(this, 5000)
+        }
+    }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
+    override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 5000) }
+
     private fun reload(check: Boolean) {
         list = Store.load(this)
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
@@ -155,7 +179,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 val r = Net.req(url, pin, timeout = 6000)
                 if (r.code in 200..499) {
-                    res = St(getString(R.string.online) + " · " + getString(R.string.ms, r.ms.toInt()), C.green)
+                    val png = Net.ping(url) ?: r.ms
+                    res = St(getString(R.string.online) + " · " + getString(R.string.ms, png.toInt()), C.green)
                     res.stats = try { Net.stats(url, pin, cookie) } catch (e: Exception) { null }
                     if (res.stats == null && mayLogin) {
                         lastLogin[id] = System.currentTimeMillis()
@@ -540,7 +565,14 @@ class MainActivity : AppCompatActivity() {
                 metric(row, getString(R.string.cpu), "${stt.cpu}%")
                 metric(row, getString(R.string.ram), "${stt.ram}%")
                 card.addView(row)
-                val t = tv(getString(R.string.today) + " ⇅ " + bytes(stt.today), 12f, C.muted)
+                val sp = LinearLayout(this@MainActivity)
+                sp.orientation = LinearLayout.HORIZONTAL
+                sp.setPadding(0, dp(6), 0, 0)
+                metric(sp, "↓ " + getString(R.string.download_s), speed(stt.rx))
+                metric(sp, "↑ " + getString(R.string.upload_s), speed(stt.tx))
+                metric(sp, getString(R.string.month), size(stt.month))
+                card.addView(sp)
+                val t = tv(getString(R.string.today) + " ⇅ " + size(stt.today), 12f, C.muted)
                 t.setPadding(dp(3), dp(8), 0, 0)
                 card.addView(t)
             } else if (x != null && x.hint.isNotEmpty()) {

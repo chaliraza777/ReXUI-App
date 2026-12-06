@@ -133,4 +133,9 @@
     <string name="set_days">تعيين من اليوم</string>
     <string name="days_from_today">أيام من اليوم</string>
     <string name="days_to_add">أيام للإضافة (0 = بلا تغيير)</string>
+    <string name="download_s">تنزيل</string>
+    <string name="upload_s">رفع</string>
+    <string name="month">هذا الشهر</string>
+    <string name="total">الإجمالي</string>
+    <string name="offline_user">غير متصل</string>
 </resources>

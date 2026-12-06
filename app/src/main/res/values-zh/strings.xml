@@ -133,4 +133,9 @@
     <string name="set_days">从今天设置</string>
     <string name="days_from_today">从今天起的天数</string>
     <string name="days_to_add">增加的天数（0 = 不变）</string>
+    <string name="download_s">下载</string>
+    <string name="upload_s">上传</string>
+    <string name="month">本月</string>
+    <string name="total">总计</string>
+    <string name="offline_user">未连接</string>
 </resources>

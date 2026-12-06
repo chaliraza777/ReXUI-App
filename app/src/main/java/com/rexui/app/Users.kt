@@ -14,6 +14,8 @@ class PUser(val s: Server, o: JSONObject) {
     val used: Double = o.optDouble("used", 0.0).let { if (it.isNaN()) 0.0 else it }
     val on: Int = o.optInt("on")
     val st: String = o.optString("st")
+    val up: Double = o.optJSONArray("spd")?.optDouble(0) ?: 0.0
+    val down: Double = o.optJSONArray("spd")?.optDouble(1) ?: 0.0
     val trial: Boolean = o.optBoolean("trial")
     val expts: Double = o.optDouble("expts", 0.0).let { if (it.isNaN()) 0.0 else it }
     val today: Double = o.optDouble("today", 0.0).let { if (it.isNaN()) 0.0 else it }

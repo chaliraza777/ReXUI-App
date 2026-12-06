@@ -325,6 +325,11 @@ class UsersActivity : AppCompatActivity() {
             stl.setPadding(0, dp(6), 0, 0)
             card.addView(stl)
             card.addView(line)
+            if (u.on > 0 || u.today > 0) {
+                val lv2 = label((if (u.on > 0) "↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " else "") + getString(R.string.today) + " " + size(u.today), 12f, if (u.on > 0) C.green else C.muted)
+                lv2.setPadding(0, dp(3), 0, 0)
+                card.addView(lv2)
+            }
             if (u.lim > 0) {
                 val bar = LinearLayout(c)
                 bar.background = box(C.card2, dp(3).toFloat())

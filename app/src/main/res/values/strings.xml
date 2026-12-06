@@ -134,4 +134,9 @@
     <string name="set_days">Set from today</string>
     <string name="days_from_today">Days from today</string>
     <string name="days_to_add">Days to add (0 = no change)</string>
+    <string name="download_s">Download</string>
+    <string name="upload_s">Upload</string>
+    <string name="month">This month</string>
+    <string name="total">Total</string>
+    <string name="offline_user">Not connected</string>
 </resources>

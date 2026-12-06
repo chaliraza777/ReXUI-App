@@ -109,3 +109,21 @@ class FlowRow(ctx: Context) : android.view.ViewGroup(ctx) {
         }
     }
 }
+
+/** Speed like the panel shows it: B/s, KB/s, MB/s (1024 based). */
+fun speed(bps: Double): String {
+    val u = arrayOf("B", "KB", "MB", "GB")
+    var v = maxOf(0.0, bps)
+    var i = 0
+    while (v >= 1024 && i < 3) { v /= 1024; i++ }
+    return String.format(Locale.US, if (i > 0 && v < 10) "%.1f %s/s" else "%.0f %s/s", v, u[i])
+}
+
+/** Data size like the panel: 1024 based. */
+fun size(b: Double): String {
+    val u = arrayOf("B", "KB", "MB", "GB", "TB")
+    var v = maxOf(0.0, b)
+    var i = 0
+    while (v >= 1024 && i < 4) { v /= 1024; i++ }
+    return String.format(Locale.US, if (i > 0 && v < 10) "%.2f %s" else "%.1f %s", v, u[i])
+}

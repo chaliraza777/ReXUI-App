@@ -60,6 +60,7 @@ class PanelActivity : AppCompatActivity() {
         st.allowFileAccess = false
         CookieManager.getInstance().setAcceptCookie(true)
         wv.addJavascriptInterface(Bridge(), "RxApp")
+        applyDesktop()
 
         wv.webViewClient = object : WebViewClient() {
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -91,6 +92,8 @@ class PanelActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 view.evaluateJavascript(HELPERS, null)
+                if (Store.flag(this@PanelActivity, "desktop")) view.evaluateJavascript(
+                    "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=1280'})()", null)
                 if ((url ?: "").startsWith(s.url)) {
                     view.evaluateJavascript(
                         "rxLogin(" + JSONObject.quote(s.user) + "," + JSONObject.quote(s.pass) + "," + (!tried) + ")", null
@@ -167,14 +170,31 @@ class PanelActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, 1, 0, R.string.refresh)
+        menu.add(0, 2, 0, if (Store.flag(this, "desktop")) "📱" else "🖥").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.add(0, 1, 1, "↻").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         return true
+    }
+
+    /** Desktop mode: wide page like on a computer, zoom with two fingers. */
+    private fun applyDesktop() {
+        val on = Store.flag(this, "desktop")
+        val st = wv.settings
+        st.userAgentString = if (on) "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" else null
+        st.useWideViewPort = on
+        st.loadWithOverviewMode = on
+        st.setSupportZoom(on)
+        st.builtInZoomControls = on
+        st.displayZoomControls = false
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> { finish(); return true }
             1 -> { wv.reload(); return true }
+            2 -> {
+                Store.setFlagTo(this, "desktop", !Store.flag(this, "desktop"))
+                applyDesktop(); invalidateOptionsMenu(); wv.reload(); return true
+            }
         }
         return super.onOptionsItemSelected(item)
     }

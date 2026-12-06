@@ -133,4 +133,9 @@
     <string name="set_days">تنظیم از امروز</string>
     <string name="days_from_today">روز از امروز</string>
     <string name="days_to_add">روز برای افزودن (۰ = بدون تغییر)</string>
+    <string name="download_s">دانلود</string>
+    <string name="upload_s">آپلود</string>
+    <string name="month">این ماه</string>
+    <string name="total">کل</string>
+    <string name="offline_user">متصل نیست</string>
 </resources>

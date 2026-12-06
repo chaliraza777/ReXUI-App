@@ -22,7 +22,34 @@ object Net {
 
     class Res(val code: Int, val body: String, val ms: Long, val pin: String, val pinned: Boolean, val sid: String = "")
 
-    class Stats(val users: Int, val online: Int, val cpu: Int, val ram: Int, val today: Double)
+    class Stats(val users: Int, val online: Int, val cpu: Int, val ram: Int, val today: Double,
+                val month: Double, val rx: Double, val tx: Double)
+
+    /** users count per panel, so later calls can skip the big user list (?uh=). */
+    private val userCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Int>>()
+
+    /** Real ping: time of a TCP connect to the panel port (best of 2), DNS not counted. */
+    fun ping(url: String): Long? {
+        return try {
+            val u = URL(url)
+            val port = if (u.port > 0) u.port else u.defaultPort
+            val addr = InetAddress.getByName(u.host)
+            var best: Long? = null
+            for (i in 0..1) {
+                try {
+                    val so = java.net.Socket()
+                    val t0 = System.nanoTime()
+                    so.connect(java.net.InetSocketAddress(addr, port), 4000)
+                    val ms = (System.nanoTime() - t0) / 1_000_000
+                    so.close()
+                    if (best == null || ms < best) best = ms
+                } catch (e: Exception) { }
+            }
+            best
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     fun sha256(der: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(der).joinToString(":") { "%02X".format(it) }
@@ -104,16 +131,23 @@ object Net {
     /** Panel numbers with the panel's own session cookie; null when not logged in. */
     fun stats(url: String, pin: String, cookie: String?): Stats? {
         if (cookie.isNullOrEmpty()) return null
-        val r = req(url + "api/state", pin, timeout = 12000, cookie = cookie)
+        val cached = userCache[url]
+        val r = req(url + "api/state" + (if (cached != null) "?uh=" + cached.first else ""), pin, timeout = 12000, cookie = cookie)
         if (r.code != 200) return null
         val j = JSONObject(r.body)
+        val ua = j.optJSONArray("users")
+        val users = if (ua != null) ua.length() else cached?.second ?: 0
+        if (j.optString("uh").isNotEmpty()) userCache[url] = j.optString("uh") to users
         val ram = j.optJSONArray("ram")
         val ramP = if (ram != null && ram.length() == 2 && ram.optDouble(1) > 0) (ram.optDouble(0) * 100 / ram.optDouble(1)).toInt() else 0
         val days = j.optJSONObject("stats")?.optJSONArray("days")
         val last = if (days != null && days.length() > 0) days.optJSONArray(days.length() - 1) else null
         val today = if (last != null) last.optDouble(1) + last.optDouble(2) else 0.0
-        return Stats(j.optJSONArray("users")?.length() ?: 0, j.optJSONArray("online")?.length() ?: 0,
-            j.optDouble("cpu").toInt(), ramP, today)
+        val months = j.optJSONObject("stats")?.optJSONArray("months")
+        val lm = if (months != null && months.length() > 0) months.optJSONArray(months.length() - 1) else null
+        val month = if (lm != null) lm.optDouble(1) + lm.optDouble(2) else 0.0
+        return Stats(users, j.optJSONArray("online")?.length() ?: 0, j.optDouble("cpu").toInt(), ramP, today,
+            month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0))
     }
 
     /** Log in like the panel's login page. Returns "sid=..." or "" (2FA on), throws Msg on a wrong password. */

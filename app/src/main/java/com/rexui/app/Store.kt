@@ -109,6 +109,7 @@ object Store {
     fun setLong(ctx: Context, k: String, v: Long) = prefs(ctx).edit().putLong(k, v).apply()
     fun flag(ctx: Context, k: String) = prefs(ctx).getBoolean(k, false)
     fun setFlag(ctx: Context, k: String) = prefs(ctx).edit().putBoolean(k, true).apply()
+    fun setFlagTo(ctx: Context, k: String, v: Boolean) = prefs(ctx).edit().putBoolean(k, v).apply()
     fun lockOn(ctx: Context) = prefs(ctx).getBoolean("lock", false)
     fun setLock(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("lock", on).apply()
 }
