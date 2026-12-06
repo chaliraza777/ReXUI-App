@@ -138,4 +138,11 @@
     <string name="month">Этот месяц</string>
     <string name="total">Всего</string>
     <string name="offline_user">Не подключён</string>
+    <string name="speed_test">Тест скорости</string>
+    <string name="restart_xray">Перезапустить Xray</string>
+    <string name="restart_q">Перезапустить Xray на %1$s? Пользователи V2Ray отключатся на несколько секунд.</string>
+    <string name="xray_restarted">Xray перезапущен</string>
+    <string name="speed_running">Проверяем скорость сервера… около 20 секунд.</string>
+    <string name="ping">Пинг</string>
+    <string name="f_fast">Самые быстрые сейчас</string>
 </resources>

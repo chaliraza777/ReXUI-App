@@ -138,4 +138,11 @@
     <string name="month">هذا الشهر</string>
     <string name="total">الإجمالي</string>
     <string name="offline_user">غير متصل</string>
+    <string name="speed_test">اختبار السرعة</string>
+    <string name="restart_xray">إعادة تشغيل Xray</string>
+    <string name="restart_q">إعادة تشغيل Xray على %1$s؟ سينقطع مستخدمو V2Ray لبضع ثوانٍ.</string>
+    <string name="xray_restarted">تمت إعادة تشغيل Xray</string>
+    <string name="speed_running">جارٍ اختبار سرعة الخادم… نحو 20 ثانية.</string>
+    <string name="ping">البينغ</string>
+    <string name="f_fast">الأسرع الآن</string>
 </resources>

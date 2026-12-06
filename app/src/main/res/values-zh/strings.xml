@@ -138,4 +138,11 @@
     <string name="month">本月</string>
     <string name="total">总计</string>
     <string name="offline_user">未连接</string>
+    <string name="speed_test">测速</string>
+    <string name="restart_xray">重启 Xray</string>
+    <string name="restart_q">重启 %1$s 上的 Xray？V2Ray 用户会断开几秒钟。</string>
+    <string name="xray_restarted">Xray 已重启</string>
+    <string name="speed_running">正在测试服务器速度…大约 20 秒。</string>
+    <string name="ping">延迟</string>
+    <string name="f_fast">当前最快</string>
 </resources>

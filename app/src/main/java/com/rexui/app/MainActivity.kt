@@ -216,12 +216,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun menu(i: Int) {
         val s = list[i]
-        val items = arrayOf(getString(R.string.add_user_here), getString(R.string.users_here), getString(R.string.edit),
+        val items = arrayOf(getString(R.string.add_user_here), getString(R.string.users_here), getString(R.string.speed_test),
+            getString(R.string.restart_xray), getString(R.string.edit),
             getString(R.string.copy_link), getString(R.string.open_browser), getString(R.string.move_up), getString(R.string.delete))
         AlertDialog.Builder(this).setTitle(Net.flag(s.cc) + " " + s.name).setItems(items) { _, w ->
-            when (w - 2) {
-                -2 -> startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id))
-                -1 -> startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id))
+            when (w - 4) {
+                -4 -> startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id))
+                -3 -> startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id))
+                -2 -> speedTest(s)
+                -1 -> AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
+                    .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
                 0 -> edit(s)
                 1 -> {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -238,6 +242,42 @@ class MainActivity : AppCompatActivity() {
             }
         }.show()
     }
+
+    private fun restartXray(s: Server) {
+        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            val err = try { Api.json(s, "api/svc", org.json.JSONObject().put("unit", "xray")); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+            runOnUiThread { if (!isFinishing) Toast.makeText(this, err ?: getString(R.string.xray_restarted), Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    /** The panel's own speed test (server to the internet), shown when it ends. */
+    private fun speedTest(s: Server) {
+        val d = AlertDialog.Builder(this).setTitle(getString(R.string.speed_test) + " · " + Net.flag(s.cc) + " " + s.name)
+            .setMessage(R.string.speed_running).setPositiveButton(android.R.string.ok, null).create()
+        d.show()
+        pool.execute {
+            var msg: String
+            try {
+                try { Api.json(s, "api/speedtest", org.json.JSONObject()) } catch (e: Net.Msg) { if (e.message?.contains("already") != true) throw e }
+                var t: org.json.JSONObject? = null
+                for (i in 0 until 45) {
+                    Thread.sleep(2000)
+                    val x = Api.json(s, "api/state").optJSONObject("tools")?.optJSONObject("speed")
+                    if (x != null && x.optInt("run") == 0 && x.has("t")) { t = x; break }
+                }
+                msg = when {
+                    t == null -> getString(R.string.offline)
+                    t.optString("err").isNotEmpty() -> t.optString("err")
+                    else -> "↓ " + mbps(t.optDouble("down", 0.0)) + "\n↑ " + mbps(t.optDouble("up", 0.0)) +
+                        (if (!t.isNull("ping")) "\n" + getString(R.string.ping) + ": " + t.optDouble("ping").toInt() + " ms" else "")
+                }
+            } catch (e: Net.Msg) { msg = e.message ?: "" } catch (e: Exception) { msg = getString(R.string.offline) }
+            runOnUiThread { if (d.isShowing) d.setMessage(msg) }
+        }
+    }
+
+    private fun mbps(bps: Double) = String.format(java.util.Locale.US, "%.0f Mbps", bps * 8 / 1_000_000)
 
     private fun normalize(raw: String): String? {
         var u = raw.trim()

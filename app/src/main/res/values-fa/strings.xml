@@ -138,4 +138,11 @@
     <string name="month">این ماه</string>
     <string name="total">کل</string>
     <string name="offline_user">متصل نیست</string>
+    <string name="speed_test">تست سرعت</string>
+    <string name="restart_xray">ری‌استارت Xray</string>
+    <string name="restart_q">Xray روی %1$s ری‌استارت شود؟ کاربران V2Ray چند ثانیه قطع می‌شوند.</string>
+    <string name="xray_restarted">Xray ری‌استارت شد</string>
+    <string name="speed_running">در حال تست سرعت سرور… حدود ۲۰ ثانیه.</string>
+    <string name="ping">پینگ</string>
+    <string name="f_fast">سریع‌ترین الان</string>
 </resources>

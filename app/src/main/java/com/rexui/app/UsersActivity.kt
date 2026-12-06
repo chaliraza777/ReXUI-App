@@ -128,7 +128,7 @@ class UsersActivity : AppCompatActivity() {
     private fun drawChips() {
         chips.removeAllViews()
         val f = listOf("all" to R.string.f_all, "expiring" to R.string.f_expiring, "low" to R.string.f_low,
-            "online" to R.string.online, "disabled" to R.string.f_disabled)
+            "online" to R.string.online, "fast" to R.string.f_fast, "disabled" to R.string.f_disabled)
         for ((k, t) in f) {
             val c = chip(getString(t), filter == k)
             c.setOnClickListener { filter = k; drawChips(); apply() }
@@ -190,6 +190,7 @@ class UsersActivity : AppCompatActivity() {
             "expiring" -> l.filter { it.expiring }.sortedBy { it.days ?: -9999 }
             "low" -> l.filter { it.lowData }.sortedByDescending { it.usedPart }
             "online" -> l.filter { it.on > 0 }.sortedByDescending { it.on }
+            "fast" -> l.filter { it.on > 0 }.sortedByDescending { it.up + it.down }
             "disabled" -> l.filter { it.disabled }
             else -> l.sortedBy { it.name.lowercase() }
         }
