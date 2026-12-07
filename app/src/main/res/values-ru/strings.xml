@@ -142,12 +142,12 @@
     <string name="restart_xray">Перезапустить Xray</string>
     <string name="restart_q">Перезапустить Xray на %1$s? Пользователи V2Ray отключатся на несколько секунд.</string>
     <string name="xray_restarted">Xray перезапущен</string>
-    <string name="speed_running">Проверяем скорость сервера… около 20 секунд.</string>
+    <string name="speed_running">Проверяем скорость сервера… около 30 секунд.</string>
     <string name="ping">Пинг</string>
     <string name="f_fast">Самые быстрые сейчас</string>
     <string name="speed_title">Скорость серверов</string>
     <string name="test_all">Проверить все серверы</string>
-    <string name="testing">Проверка… около 20 секунд</string>
+    <string name="testing">Проверка… около 30 секунд</string>
     <string name="last_test">Последний тест</string>
     <string name="never_tested">Ещё не проверен</string>
     <string name="now_speed">Сейчас</string>

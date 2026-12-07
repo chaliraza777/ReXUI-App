@@ -142,12 +142,12 @@
     <string name="restart_xray">重启 Xray</string>
     <string name="restart_q">重启 %1$s 上的 Xray？V2Ray 用户会断开几秒钟。</string>
     <string name="xray_restarted">Xray 已重启</string>
-    <string name="speed_running">正在测试服务器速度…大约 20 秒。</string>
+    <string name="speed_running">正在测试服务器速度…大约 30 秒。</string>
     <string name="ping">延迟</string>
     <string name="f_fast">当前最快</string>
     <string name="speed_title">服务器速度</string>
     <string name="test_all">测试所有服务器</string>
-    <string name="testing">测试中…大约 20 秒</string>
+    <string name="testing">测试中…大约 30 秒</string>
     <string name="last_test">上次测试</string>
     <string name="never_tested">尚未测试</string>
     <string name="now_speed">当前</string>

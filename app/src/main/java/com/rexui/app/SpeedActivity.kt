@@ -30,6 +30,9 @@ class SpeedActivity : AppCompatActivity() {
         var testing = false
         var err = ""
         var off = false
+        var phase = ""
+        var live = 0.0
+        var srv = ""
     }
 
     private val pool = Executors.newFixedThreadPool(6)
@@ -75,24 +78,28 @@ class SpeedActivity : AppCompatActivity() {
     /** Fastest first: by the last test's download, then by ping; offline at the end. */
     private fun sorted() = rows.sortedWith(compareBy<Row> { it.off }.thenByDescending { it.down }.thenBy { it.ping ?: 99999 })
 
-    private fun take(r: Row, sp: JSONObject?) {
-        if (sp == null || !sp.has("t") || sp.optInt("run") == 1) return
-        r.t = sp.optLong("t")
-        r.err = sp.optString("err")
-        r.down = sp.optDouble("down", 0.0).let { if (it.isNaN()) 0.0 else it }
-        r.up = sp.optDouble("up", 0.0).let { if (it.isNaN()) 0.0 else it }
-        r.tping = if (sp.isNull("ping")) -1.0 else sp.optDouble("ping", -1.0)
+    /** One result of the panel's Speedtest by Ookla (Mbps). */
+    private fun take(r: Row, x: JSONObject?) {
+        if (x == null || !x.has("t")) return
+        r.t = x.optLong("t")
+        r.err = ""
+        r.down = x.optDouble("down", 0.0).let { if (it.isNaN()) 0.0 else it }
+        r.up = x.optDouble("up", 0.0).let { if (it.isNaN()) 0.0 else it }
+        r.tping = if (x.isNull("ping")) -1.0 else x.optDouble("ping", -1.0)
+        r.srv = listOf(x.optString("sname"), x.optString("sloc")).filter { it.isNotEmpty() }.joinToString(", ")
     }
 
     private fun refresh(r: Row) {
         pool.execute {
             val p = Net.ping(r.s.url)
             val j = try { Api.json(r.s, "api/state") } catch (e: Exception) { null }
+            val h = try { Api.json(r.s, "api/st-status", JSONObject()).optJSONArray("hist")?.optJSONObject(0) } catch (e: Exception) { null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 r.ping = p
                 r.off = p == null && j == null
-                if (j != null) { r.rx = j.optDouble("rx", 0.0); r.tx = j.optDouble("tx", 0.0); take(r, j.optJSONObject("tools")?.optJSONObject("speed")) }
+                if (j != null) { r.rx = j.optDouble("rx", 0.0); r.tx = j.optDouble("tx", 0.0) }
+                take(r, h)
                 ad.notifyDataSetChanged()
             }
         }
@@ -104,13 +111,19 @@ class SpeedActivity : AppCompatActivity() {
             r.testing = true
             pool.execute {
                 try {
-                    try { Api.json(r.s, "api/speedtest", JSONObject()) } catch (e: Net.Msg) { if (e.message?.contains("already") != true) throw e }
-                    for (i in 0 until 45) {
-                        Thread.sleep(2000)
-                        val j = Api.json(r.s, "api/state")
-                        val sp = j.optJSONObject("tools")?.optJSONObject("speed")
-                        runOnUiThread { r.rx = j.optDouble("rx", 0.0); r.tx = j.optDouble("tx", 0.0); ad.notifyDataSetChanged() }
-                        if (sp != null && sp.optInt("run") == 0 && sp.has("t")) { runOnUiThread { take(r, sp) }; break }
+                    try { Api.json(r.s, "api/st-run", JSONObject()) } catch (e: Net.Msg) { if (e.message?.contains("already") != true) throw e }
+                    for (i in 0 until 150) {
+                        Thread.sleep(1500)
+                        val now = Api.json(r.s, "api/st-status", JSONObject()).optJSONObject("now") ?: continue
+                        if (now.optInt("run") == 1) {
+                            val ph = now.optString("phase"); val lv = now.optDouble("live", 0.0); val sn = now.optString("sname")
+                            runOnUiThread { r.phase = ph; r.live = lv; if (sn.isNotEmpty()) r.srv = sn; ad.notifyDataSetChanged() }
+                            continue
+                        }
+                        val res = now.optJSONObject("res")
+                        val er = now.optString("err")
+                        runOnUiThread { if (res != null) take(r, res) else r.err = er.ifEmpty { getString(R.string.offline) } }
+                        break
                     }
                 } catch (e: Net.Msg) { runOnUiThread { r.err = e.message ?: "" } } catch (e: Exception) { runOnUiThread { r.err = getString(R.string.offline) } }
                 runOnUiThread {
@@ -123,7 +136,7 @@ class SpeedActivity : AppCompatActivity() {
         ad.notifyDataSetChanged()
     }
 
-    private fun mbps(bps: Double) = String.format(Locale.US, "%.0f", bps * 8 / 1_000_000)
+    private fun mbps(v: Double) = String.format(Locale.US, if (v < 10) "%.1f" else "%.0f", v)
 
     private fun ago(t: Long): String {
         val m = ((System.currentTimeMillis() / 1000 - t) / 60).toInt()
@@ -185,9 +198,14 @@ class SpeedActivity : AppCompatActivity() {
             card.addView(big)
 
             val st: TextView = when {
-                r.testing -> label("⏳ " + getString(R.string.testing), 12f, C.amber)
+                r.testing -> label("⏳ " + when (r.phase) {
+                    "ping" -> getString(R.string.ping) + "  " + r.live.toInt() + " ms"
+                    "download" -> "↓ " + getString(R.string.download_s) + "  " + mbps(r.live) + " Mbps"
+                    "upload" -> "↑ " + getString(R.string.upload_s) + "  " + mbps(r.live) + " Mbps"
+                    else -> getString(R.string.testing)
+                } + (if (r.srv.isNotEmpty()) "   ·   " + r.srv else ""), 12f, C.amber)
                 r.err.isNotEmpty() -> label(r.err, 12f, C.red)
-                r.t > 0 -> label(getString(R.string.last_test) + ": " + ago(r.t) + "   ·   " + getString(R.string.now_speed) + " ↓ " + speed(r.rx) + "  ↑ " + speed(r.tx), 12f, C.muted)
+                r.t > 0 -> label("Speedtest by Ookla" + (if (r.srv.isNotEmpty()) " · " + r.srv else "") + "\n" + getString(R.string.last_test) + ": " + ago(r.t) + "   ·   " + getString(R.string.now_speed) + " ↓ " + speed(r.rx) + "  ↑ " + speed(r.tx), 12f, C.muted)
                 else -> label(getString(R.string.never_tested) + "   ·   " + getString(R.string.now_speed) + " ↓ " + speed(r.rx) + "  ↑ " + speed(r.tx), 12f, C.muted)
             }
             st.setPadding(dp(2), dp(10), 0, 0)

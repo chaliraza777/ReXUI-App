@@ -142,12 +142,12 @@
     <string name="restart_xray">ری‌استارت Xray</string>
     <string name="restart_q">Xray روی %1$s ری‌استارت شود؟ کاربران V2Ray چند ثانیه قطع می‌شوند.</string>
     <string name="xray_restarted">Xray ری‌استارت شد</string>
-    <string name="speed_running">در حال تست سرعت سرور… حدود ۲۰ ثانیه.</string>
+    <string name="speed_running">در حال تست سرعت سرور… حدود ۳۰ ثانیه.</string>
     <string name="ping">پینگ</string>
     <string name="f_fast">سریع‌ترین الان</string>
     <string name="speed_title">سرعت سرورها</string>
     <string name="test_all">تست همه سرورها</string>
-    <string name="testing">در حال تست… حدود ۲۰ ثانیه</string>
+    <string name="testing">در حال تست… حدود ۳۰ ثانیه</string>
     <string name="last_test">آخرین تست</string>
     <string name="never_tested">هنوز تست نشده</string>
     <string name="now_speed">الان</string>

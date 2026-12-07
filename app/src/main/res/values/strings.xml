@@ -143,12 +143,12 @@
     <string name="restart_xray">Restart Xray</string>
     <string name="restart_q">Restart Xray on %1$s? V2Ray users drop for a few seconds.</string>
     <string name="xray_restarted">Xray restarted</string>
-    <string name="speed_running">Testing the server\'s speed… about 20 seconds.</string>
+    <string name="speed_running">Testing the server\'s speed… about 30 seconds.</string>
     <string name="ping">Ping</string>
     <string name="f_fast">Fastest now</string>
     <string name="speed_title">Server speed</string>
     <string name="test_all">Test all servers</string>
-    <string name="testing">Testing… about 20 seconds</string>
+    <string name="testing">Testing… about 30 seconds</string>
     <string name="last_test">Last test</string>
     <string name="never_tested">Not tested yet</string>
     <string name="now_speed">Now</string>
