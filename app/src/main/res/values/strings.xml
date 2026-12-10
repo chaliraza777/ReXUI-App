@@ -217,4 +217,14 @@
     <string name="theme_purple">Purple</string>
     <string name="hide_screen">Hide screen</string>
     <string name="hide_screen_sub">No screenshots, blank in recent apps</string>
+    <string name="kick_all">Kick all</string>
+    <string name="kick_all_q">Disconnect every device of %1$s?</string>
+    <string name="kick_ip_q">Disconnect %1$s from %2$s?\n\nOnly this device is kicked (blocked for 1 minute). Other devices stay connected.</string>
+    <string name="local_conn">Through the server (SSL / DNS tunnel)</string>
+    <string name="need_216">Update the panel to ReXUI 2.1.6 to kick one device</string>
+    <string name="kicked_ip">%1$s disconnected</string>
+    <string name="tab_online">Online</string>
+    <string name="countries">Countries</string>
+    <string name="nobody_online">Nobody is connected now</string>
+    <string name="sharing">Sharing? Used from places %1$d km apart</string>
 </resources>

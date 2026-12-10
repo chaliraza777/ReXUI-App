@@ -14,6 +14,7 @@ object Nav {
     private val TABS = listOf(
         R.string.tab_servers to MainActivity::class.java,
         R.string.users_title to UsersActivity::class.java,
+        R.string.tab_online to OnlineActivity::class.java,
         R.string.tab_alerts to AlertsActivity::class.java,
         R.string.tab_settings to SettingsActivity::class.java,
     )
@@ -31,10 +32,10 @@ object Nav {
             val tint = if (on) C.navOn else C.muted
             val pillw = FrameLayout(a)
             if (on) pillw.background = box((C.accent and 0x00FFFFFF) or 0x2E000000, a.dp(16).toFloat())
-            val ic = Icon(a, i)
+            val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
             ic.color = tint
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
-            col.addView(pillw, LinearLayout.LayoutParams(a.dp(58), a.dp(32)))
+            col.addView(pillw, LinearLayout.LayoutParams(a.dp(52), a.dp(30)))
             val tv = a.label(a.getString(t), 11f, tint, on)
             tv.gravity = Gravity.CENTER
             tv.maxLines = 1

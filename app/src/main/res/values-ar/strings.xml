@@ -216,4 +216,14 @@
     <string name="theme_purple">بنفسجي</string>
     <string name="hide_screen">إخفاء الشاشة</string>
     <string name="hide_screen_sub">لا لقطات شاشة، فارغ في التطبيقات الأخيرة</string>
+    <string name="kick_all">طرد الكل</string>
+    <string name="kick_all_q">فصل كل أجهزة %1$s؟</string>
+    <string name="kick_ip_q">فصل %1$s من %2$s؟\n\nيُطرد هذا الجهاز فقط (حظر لمدة دقيقة). تبقى الأجهزة الأخرى متصلة.</string>
+    <string name="local_conn">عبر الخادم (SSL / نفق DNS)</string>
+    <string name="need_216">حدّث اللوحة إلى ReXUI 2.1.6 لطرد جهاز واحد</string>
+    <string name="kicked_ip">تم فصل %1$s</string>
+    <string name="tab_online">متصل</string>
+    <string name="countries">الدول</string>
+    <string name="nobody_online">لا أحد متصل الآن</string>
+    <string name="sharing">مشاركة؟ من أماكن تبعد %1$d كم</string>
 </resources>

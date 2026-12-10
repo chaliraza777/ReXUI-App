@@ -50,7 +50,7 @@ class AlertsActivity : Base() {
         swipe.addView(sv)
         swipe.setOnRefreshListener { load() }
         root.addView(swipe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        Nav.screen(this, root, 2)
+        Nav.screen(this, root, 3)
         drawChips()
     }
 

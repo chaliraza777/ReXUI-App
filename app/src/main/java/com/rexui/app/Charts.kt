@@ -138,6 +138,12 @@ class Icon(ctx: Context, private val kind: Int) : View(ctx) {
                 canvas.drawPath(path, p)
                 r.set(x(9.5f), y(17.5f), x(14.5f), y(22f)); canvas.drawArc(r, 0f, 180f, false, p)
             }
+            4 -> {
+                canvas.drawCircle(x(12f), y(12f), s * 9f / 24f, p)
+                r.set(x(8f), y(3f), x(16f), y(21f)); canvas.drawOval(r, p)
+                canvas.drawLine(x(3.5f), y(9f), x(20.5f), y(9f), p)
+                canvas.drawLine(x(3.5f), y(15f), x(20.5f), y(15f), p)
+            }
             else -> {
                 canvas.drawCircle(x(12f), y(12f), s / 8f, p)
                 canvas.drawCircle(x(12f), y(12f), s / 3.4f, p)

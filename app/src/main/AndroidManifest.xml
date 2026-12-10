@@ -29,6 +29,7 @@
         <activity android:name=".UsersActivity" android:exported="false" android:windowSoftInputMode="stateAlwaysHidden|adjustPan" />
         <activity android:name=".ServerActivity" android:exported="false" />
         <activity android:name=".AlertsActivity" android:exported="false" />
+        <activity android:name=".OnlineActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".AddUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ShareActivity" android:exported="false" />

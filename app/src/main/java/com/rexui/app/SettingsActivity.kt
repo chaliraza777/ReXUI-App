@@ -35,7 +35,7 @@ class SettingsActivity : Base() {
         val sv = ScrollView(this)
         sv.addView(pane)
         root.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        Nav.screen(this, root, 3)
+        Nav.screen(this, root, 4)
         draw()
     }
 

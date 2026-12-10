@@ -1,8 +1,13 @@
+<p align="center"><img src="assets/rexui-logo.png" alt="ReXUI" width="520"></p>
+
 # ReXUI App
 
 Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all your VPS panels in one place and open any of them with one tap.
 
 ### New in 1.1
+- **Online tab:** everyone connected on all servers, where from (flag, city, provider), V2Ray / SSH / OpenVPN / WireGuard, live speed, sharing warning, and **kick one device** (needs panel 2.1.6).
+- **User screen:** action tiles, connected devices with country, city and provider, and ✕ to kick just that device.
+- **Themes:** Dark, Light, Purple (◐ on the Servers tab, or Settings). New logo, rounded popups, Hide screen option.
 - **New look** with bottom tabs: **Servers · Users · Alerts · Settings**, and a round **+** button.
 - **Servers:** summary on top (servers online, users online, today's traffic, average ping) and new cards with CPU / RAM bars, live speed line, users online and today / month traffic.
 - **Server screen** (tap a card): ping, uptime, CPU, RAM, disk, today's traffic by hour (vs yesterday), 24 h speed chart, protocols of the last 30 days, quick actions (open panel, Speedtest by Ookla, users, add user, restart Xray, **backup download**) and recent alerts.

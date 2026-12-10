@@ -100,7 +100,9 @@ fun Context.button(text: String, primary: Boolean): android.widget.Button {
     b.isAllCaps = false
     b.textSize = 15f
     b.setTextColor(if (primary) android.graphics.Color.WHITE else C.text)
-    b.background = box(if (primary) C.accent else C.card2, dp(12).toFloat(), if (primary) C.accent else C.line, 1)
+    b.background = press(if (primary) C.accent else C.card2, dp(12).toFloat(), if (primary) C.accent else C.line, 1)
+    b.stateListAnimator = null
+    b.elevation = 0f
     return b
 }
 

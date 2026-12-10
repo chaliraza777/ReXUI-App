@@ -216,4 +216,14 @@
     <string name="theme_purple">بنفش</string>
     <string name="hide_screen">مخفی کردن صفحه</string>
     <string name="hide_screen_sub">بدون اسکرین‌شات، خالی در برنامه‌های اخیر</string>
+    <string name="kick_all">قطع همه</string>
+    <string name="kick_all_q">همه دستگاه‌های %1$s قطع شوند؟</string>
+    <string name="kick_ip_q">%1$s از %2$s قطع شود؟\n\nفقط همین دستگاه قطع می‌شود (۱ دقیقه مسدود). دستگاه‌های دیگر وصل می‌مانند.</string>
+    <string name="local_conn">از طریق سرور (SSL / تونل DNS)</string>
+    <string name="need_216">برای قطع یک دستگاه، پنل را به ReXUI 2.1.6 به‌روز کنید</string>
+    <string name="kicked_ip">%1$s قطع شد</string>
+    <string name="tab_online">آنلاین</string>
+    <string name="countries">کشورها</string>
+    <string name="nobody_online">الان کسی وصل نیست</string>
+    <string name="sharing">اشتراک؟ از جاهایی با فاصله %1$d کیلومتر</string>
 </resources>

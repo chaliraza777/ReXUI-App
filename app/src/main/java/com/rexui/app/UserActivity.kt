@@ -26,6 +26,7 @@ class UserActivity : Base() {
     private var d: JSONObject? = null
     private var liveTv: TextView? = null
     private var uh = ""
+    private var lastOn = -1
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -38,7 +39,10 @@ class UserActivity : Base() {
                         val o = a.optJSONObject(i) ?: continue
                         if (o.optString("name") != uname) continue
                         val u = PUser(s, o)
-                        runOnUiThread { liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) } }
+                        runOnUiThread {
+                            liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
+                            if (u.on != lastOn) { lastOn = u.on; load() }
+                        }
                     }
                 } catch (e: Exception) { }
             }
@@ -162,38 +166,153 @@ class UserActivity : Base() {
             c1.addView(ch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)))
         }
 
+        actions(st)
+        conns = card(pane, getString(R.string.connected))
+        drawConns(d)
+
         // account
         val c2 = card()
         kv(c2, getString(R.string.expires), expText(d), if (st == "expired") C.red else C.text)
         kv(c2, getString(R.string.devices), d.optInt("dev").let { if (it == 0) getString(R.string.unlimited) else it.toString() })
         if (PUser.hasPw(kind)) kv(c2, getString(R.string.password), d.optString("pw"))
         if (PUser.hasX(kind) && d.optString("uuid").isNotEmpty()) kv(c2, "UUID", d.optString("uuid"))
-        val ips = mutableListOf<String>()
-        for (k in listOf("sips", "ips")) {
-            val a = d.optJSONArray(k) ?: continue
-            for (i in 0 until a.length()) {
-                val ip: String = a.optJSONObject(i)?.optString("ip") ?: a.optString(i)
-                if (ip.isNotEmpty() && ip !in ips) ips.add(ip)
-            }
-        }
-        kv(c2, getString(R.string.connected), if (ips.isEmpty()) getString(R.string.none) else ips.joinToString("\n"), if (ips.isEmpty()) C.muted else C.green)
         if (d.optString("note").isNotEmpty()) kv(c2, getString(R.string.note), d.optString("note"))
 
         configs(d)
 
-        // actions
-        btn(getString(R.string.share_qr), true) { startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) }
-        row2(getString(R.string.edit_user), { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) },
-            getString(R.string.add_30), { quickEdit(30, 0.0) })
-        row2(getString(R.string.add_10gb), { quickEdit(0, 10.0) }, getString(R.string.kick), { act("api/user/kick", JSONObject().put("name", uname)) })
-        row2(getString(R.string.reset_usage), { confirm(getString(R.string.reset_q, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
-            getString(if (st == "disabled") R.string.enable else R.string.disable), { act("api/user/toggle", JSONObject().put("name", uname).put("reason", "")) })
-        val del = button(getString(R.string.delete), false)
-        del.setTextColor(C.red)
-        del.setOnClickListener { confirm(getString(R.string.del_user_q, uname)) { act("api/user/del", JSONObject().put("name", uname), true) } }
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
-        lp.topMargin = dp(8)
-        pane.addView(del, lp)
+    }
+
+    // ---- action tiles ----
+    private class Act(val ic: String, val t: String, val col: Int, val go: () -> Unit) { operator fun component1() = ic; operator fun component2() = t; operator fun component3() = col; operator fun component4() = go }
+
+    private fun actions(st: String) {
+        val c = card(pane)
+        val items = listOf(
+            Act("▦", getString(R.string.share_qr), C.accent) { startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) },
+            Act("✎", getString(R.string.edit), C.accent) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) },
+            Act("📅", getString(R.string.add_30), C.green) { quickEdit(30, 0.0) },
+            Act("📦", getString(R.string.add_10gb), C.purple) { quickEdit(0, 10.0) },
+            Act("⏏", getString(R.string.kick_all), C.amber) { confirm(getString(R.string.kick_all_q, uname)) { act("api/user/kick", JSONObject().put("name", uname)) } },
+            Act("↺", getString(R.string.reset_usage), C.teal) { confirm(getString(R.string.reset_q, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
+            Act(if (st == "disabled") "▶" else "⏸", getString(if (st == "disabled") R.string.enable else R.string.disable), if (st == "disabled") C.green else C.amber) { act("api/user/toggle", JSONObject().put("name", uname).put("reason", "")) },
+            Act("🗑", getString(R.string.delete), C.red) { confirm(getString(R.string.del_user_q, uname)) { act("api/user/del", JSONObject().put("name", uname), true) } },
+        )
+        var r: LinearLayout? = null
+        items.forEachIndexed { i, (ic, t, col, go) ->
+            if (i % 4 == 0) { r = LinearLayout(this); r!!.orientation = LinearLayout.HORIZONTAL; c.addView(r) }
+            val b = LinearLayout(this)
+            b.orientation = LinearLayout.VERTICAL
+            b.gravity = android.view.Gravity.CENTER_HORIZONTAL
+            b.background = press(C.card, dp(12).toFloat())
+            b.setPadding(dp(2), dp(8), dp(2), dp(8))
+            val icv = label(ic, 18f, col)
+            icv.gravity = android.view.Gravity.CENTER
+            icv.background = box((col and 0x00FFFFFF) or 0x22000000, dp(14).toFloat())
+            b.addView(icv, LinearLayout.LayoutParams(dp(44), dp(44)))
+            val tv = label(t, 11f, C.text)
+            tv.gravity = android.view.Gravity.CENTER
+            tv.maxLines = 2
+            tv.setPadding(0, dp(5), 0, 0)
+            b.addView(tv)
+            b.setOnClickListener { go() }
+            r!!.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
+
+    // ---- connected devices: where from, and kick one ----
+    private var conns: LinearLayout? = null
+    private var geo = HashMap<String, JSONObject>()
+    private var geoAsked = 0L
+
+    private fun drawConns(d: JSONObject) {
+        val c = conns ?: return
+        while (c.childCount > 1) c.removeViewAt(1)
+        val list = mutableListOf<Pair<String, String>>()
+        fun add(ip: String, how: String) { if (ip.isNotEmpty() && list.none { it.first == ip }) list.add(ip to how) }
+        d.optJSONArray("ips")?.let { a -> for (i in 0 until a.length()) add(a.optJSONObject(i)?.optString("ip") ?: a.optString(i), "V2Ray") }
+        d.optJSONArray("sips")?.let { a -> for (i in 0 until a.length()) add(a.optString(i), "SSH") }
+        d.optJSONObject("ovpn")?.optJSONArray("sess")?.let { a -> for (i in 0 until a.length()) add(a.optJSONObject(i)?.optString("ip") ?: "", "OpenVPN") }
+        for ((ip, g) in geo) add(ip, g.optString("how"))
+        (c.getChildAt(0) as? TextView)?.text = getString(R.string.connected) + "  ·  " + list.size
+        if (list.isEmpty()) { c.addView(label("○  " + getString(R.string.offline_user), 13f, C.muted)); return }
+        for ((ip, how0) in list) {
+            val g = geo[ip]
+            val how = g?.optString("how")?.ifEmpty { null } ?: how0
+            val r = LinearLayout(this)
+            r.orientation = LinearLayout.HORIZONTAL
+            r.gravity = android.view.Gravity.CENTER_VERTICAL
+            r.background = box(C.card2, dp(12).toFloat())
+            r.setPadding(dp(10), dp(10), dp(8), dp(10))
+            r.addView(flagBox(g?.optString("cc") ?: "", 40))
+            val col = LinearLayout(this)
+            col.orientation = LinearLayout.VERTICAL
+            col.setPadding(dp(10), 0, dp(6), 0)
+            val top = LinearLayout(this)
+            top.gravity = android.view.Gravity.CENTER_VERTICAL
+            val ipv = label(ip, 14f, C.text, true)
+            ipv.setTextIsSelectable(true)
+            top.addView(ipv)
+            val pl = pill(how, C.green)
+            val pll = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            pll.marginStart = dp(6)
+            top.addView(pl, pll)
+            col.addView(top)
+            val place = if (g == null) (if (ip == "SSL" || ip.startsWith("127.") || ip.startsWith("10.")) getString(R.string.local_conn) else "…")
+                else listOf(listOf(g.optString("city"), g.optString("country")).filter { it.isNotEmpty() }.joinToString(", "), g.optString("isp")).filter { it.isNotEmpty() }.joinToString("  ·  ")
+            val pv = label(place, 12f, C.muted)
+            pv.maxLines = 2
+            col.addView(pv)
+            r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val k = label("✕ " + getString(R.string.kick), 12f, C.red, true)
+            k.background = press((C.red and 0x00FFFFFF) or 0x1F000000, dp(16).toFloat())
+            k.setPadding(dp(12), dp(7), dp(12), dp(7))
+            k.setOnClickListener { confirm(getString(R.string.kick_ip_q, ip, uname)) { kickIp(ip) } }
+            r.addView(k)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(8)
+            c.addView(r, lp)
+        }
+        if (System.currentTimeMillis() - geoAsked > 15000) loadGeo()
+    }
+
+    /** City / provider of each connected IP, from the panel's own lookup (Online map). */
+    private fun loadGeo() {
+        geoAsked = System.currentTimeMillis()
+        pool.execute {
+            val m = HashMap<String, JSONObject>()
+            var pending = false
+            try {
+                val j = Api.json(s, "api/geo", JSONObject())
+                pending = j.optBoolean("pending")
+                val us = j.optJSONArray("users") ?: JSONArray()
+                for (i in 0 until us.length()) {
+                    val u = us.optJSONObject(i) ?: continue
+                    if (u.optString("name") != uname) continue
+                    val cs = u.optJSONArray("conns") ?: continue
+                    for (k in 0 until cs.length()) cs.optJSONObject(k)?.let { if (it.optString("ip").isNotEmpty()) m[it.optString("ip")] = it }
+                }
+            } catch (e: Throwable) { }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                geo = m
+                d?.let { drawConns(it) }
+                if (pending) live.postDelayed({ if (!isFinishing) loadGeo() }, 4000)
+            }
+        }
+    }
+
+    private fun kickIp(ip: String) {
+        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            val err = try { Api.json(s, "api/user/kickip", JSONObject().put("name", uname).put("ip", ip)); null }
+                catch (e: Net.Msg) { if (e.message == "bad request") getString(R.string.need_216) else e.message }
+                catch (e: Throwable) { getString(R.string.offline) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                Toast.makeText(this, err ?: getString(R.string.kicked_ip, ip), Toast.LENGTH_LONG).show()
+                if (err == null) { geo.remove(ip); load() }
+            }
+        }
     }
 
     private fun tag(t: String, col: Int): TextView {
@@ -273,7 +392,7 @@ class UserActivity : Base() {
         hs.addView(chips)
         c.addView(hs)
         val iv = ImageView(this)
-        iv.background = box(-0x1, dp(12).toFloat())
+        iv.background = box(-0x1, dp(12).toFloat(), C.line, 1)
         iv.setPadding(dp(10), dp(10), dp(10), dp(10))
         val ilp = LinearLayout.LayoutParams(dp(230), dp(230))
         ilp.gravity = android.view.Gravity.CENTER_HORIZONTAL

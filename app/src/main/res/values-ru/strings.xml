@@ -216,4 +216,14 @@
     <string name="theme_purple">Фиолетовая</string>
     <string name="hide_screen">Скрывать экран</string>
     <string name="hide_screen_sub">Без скриншотов, пусто в недавних</string>
+    <string name="kick_all">Отключить всех</string>
+    <string name="kick_all_q">Отключить все устройства %1$s?</string>
+    <string name="kick_ip_q">Отключить %1$s от %2$s?\n\nОтключится только это устройство (блок на 1 минуту). Остальные останутся.</string>
+    <string name="local_conn">Через сервер (SSL / DNS-туннель)</string>
+    <string name="need_216">Обновите панель до ReXUI 2.1.6, чтобы отключать одно устройство</string>
+    <string name="kicked_ip">%1$s отключён</string>
+    <string name="tab_online">Онлайн</string>
+    <string name="countries">Страны</string>
+    <string name="nobody_online">Сейчас никто не подключён</string>
+    <string name="sharing">Делится? Места в %1$d км друг от друга</string>
 </resources>

@@ -216,4 +216,14 @@
     <string name="theme_purple">紫色</string>
     <string name="hide_screen">隐藏屏幕</string>
     <string name="hide_screen_sub">禁止截屏，最近任务中显示空白</string>
+    <string name="kick_all">全部踢出</string>
+    <string name="kick_all_q">断开 %1$s 的所有设备？</string>
+    <string name="kick_ip_q">断开 %2$s 的 %1$s？\n\n只踢出这台设备（封锁 1 分钟），其他设备保持连接。</string>
+    <string name="local_conn">经服务器（SSL / DNS 隧道）</string>
+    <string name="need_216">请将面板更新到 ReXUI 2.1.6 以踢出单个设备</string>
+    <string name="kicked_ip">%1$s 已断开</string>
+    <string name="tab_online">在线</string>
+    <string name="countries">国家</string>
+    <string name="nobody_online">当前无人连接</string>
+    <string name="sharing">共享？两地相距 %1$d 公里</string>
 </resources>
