@@ -233,8 +233,8 @@ class UserActivity : Base() {
             Act("✎", getString(R.string.edit), C.accent) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) },
             Act("📅", getString(R.string.add_30), C.green) { quickEdit(30, 0.0) },
             Act("📦", getString(R.string.add_10gb), C.purple) { quickEdit(0, 10.0) },
-            Act("⏏", getString(R.string.kick_all), C.amber) { later(getString(R.string.done_kick, uname)) { act("api/user/kick", JSONObject().put("name", uname)) } },
-            Act("↺", getString(R.string.reset_usage), C.teal) { later(getString(R.string.done_reset, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
+            Act("⏏", getString(R.string.kick_all), C.amber) { confirm(getString(R.string.kick_all_q, uname)) { act("api/user/kick", JSONObject().put("name", uname)) } },
+            Act("↺", getString(R.string.reset_usage), C.teal) { confirm(getString(R.string.reset_q, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
             Act(if (st == "disabled") "▶" else "⏸", getString(if (st == "disabled") R.string.enable else R.string.disable), if (st == "disabled") C.green else C.amber) { act("api/user/toggle", JSONObject().put("name", uname).put("reason", "")) },
             Act("🗑", getString(R.string.delete), C.red) { confirm(getString(R.string.del_user_q, uname)) { later(getString(R.string.done_del, uname)) { act("api/user/del", JSONObject().put("name", uname), true) } } },
         )

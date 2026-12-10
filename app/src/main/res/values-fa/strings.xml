@@ -258,9 +258,7 @@
     <string name="sort_exp">انقضا (نزدیک‌ترین اول)</string>
     <string name="sort_data">مصرف داده (بیشترین اول)</string>
     <string name="sort_online">آنلاین / آخرین بازدید</string>
-    <string name="done_kick">قطع اتصال %1$s</string>
     <string name="done_del">حذف %1$s</string>
-    <string name="done_reset">بازنشانی داده %1$s</string>
     <string name="copy_users">کپی لیست کاربران</string>
     <string name="users_copied">لیست کاربران کپی شد</string>
     <string name="total_users">مجموع: %1$d کاربر</string>

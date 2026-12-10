@@ -294,7 +294,7 @@ class UsersActivity : Base() {
             SheetItem("✎", getString(R.string.edit_user)) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) },
             SheetItem("📅", getString(R.string.add_30)) { edit(u, 30, 0.0) },
             if (u.lim > 0) SheetItem("📦", getString(R.string.add_10gb)) { edit(u, 0, 10.0) } else null,
-            if (u.on > 0) SheetItem("⏏", getString(R.string.kick), C.amber) { later(listOf(u), getString(R.string.done_kick, u.name)) { Api.json(it.s, "api/user/kick", JSONObject().put("name", it.name)) } } else null,
+            if (u.on > 0) SheetItem("⏏", getString(R.string.kick), C.amber) { run(u, "api/user/kick", JSONObject().put("name", u.name)) } else null,
             SheetItem(if (u.disabled) "▶" else "⏸", getString(if (u.disabled) R.string.enable else R.string.disable)) { run(u, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) },
             SheetItem("🗑", getString(R.string.delete), C.red) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.del_user_q, u.name))

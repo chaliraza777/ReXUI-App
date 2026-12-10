@@ -258,9 +258,7 @@
     <string name="sort_exp">到期 (最近优先)</string>
     <string name="sort_data">流量 (最多优先)</string>
     <string name="sort_online">在线 / 上次在线</string>
-    <string name="done_kick">正在断开 %1$s</string>
     <string name="done_del">正在删除 %1$s</string>
-    <string name="done_reset">正在重置 %1$s 的流量</string>
     <string name="copy_users">复制用户列表</string>
     <string name="users_copied">用户列表已复制</string>
     <string name="total_users">共 %1$d 个用户</string>

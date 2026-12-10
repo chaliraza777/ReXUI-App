@@ -258,9 +258,7 @@
     <string name="sort_exp">Срок (ближайшие сначала)</string>
     <string name="sort_data">Трафик (больше сначала)</string>
     <string name="sort_online">Онлайн / последний вход</string>
-    <string name="done_kick">Отключение %1$s</string>
     <string name="done_del">Удаление %1$s</string>
-    <string name="done_reset">Сброс трафика %1$s</string>
     <string name="copy_users">Копировать список</string>
     <string name="users_copied">Список скопирован</string>
     <string name="total_users">Всего: %1$d</string>

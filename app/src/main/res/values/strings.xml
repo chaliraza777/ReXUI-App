@@ -259,9 +259,7 @@
     <string name="sort_exp">Expiry (soonest first)</string>
     <string name="sort_data">Data used (most first)</string>
     <string name="sort_online">Online / last seen</string>
-    <string name="done_kick">Disconnecting %1$s</string>
     <string name="done_del">Deleting %1$s</string>
-    <string name="done_reset">Resetting data of %1$s</string>
     <string name="copy_users">Copy users list</string>
     <string name="users_copied">Users list copied</string>
     <string name="total_users">Total: %1$d users</string>

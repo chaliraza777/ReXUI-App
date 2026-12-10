@@ -12,7 +12,7 @@
 - Expiry countdown in the last 7 days (red under 1 day)
 - Data bar turns amber at 70% and red at 90%
 - Recent searches (last 5)
-- UNDO for Kick, Reset and Delete
+- UNDO after Delete
 - Friendly empty screens, light vibration when an action is done
 - App shortcuts: long press the app icon for Add user, Online, Speed test
 - Update popup now shows what's new
