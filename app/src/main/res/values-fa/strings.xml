@@ -273,4 +273,16 @@
     <string name="whats_new">چه چیزی جدید است</string>
     <string name="sc_add">افزودن کاربر</string>
     <string name="pubkey">کلید عمومی</string>
+    <string name="reports">گزارش‌ها</string>
+    <string name="daily_report">گزارش روزانه</string>
+    <string name="rep_sub">هر روز ساعت %1$s: داده، کاربران و نوع‌ها</string>
+    <string name="rep_time">زمان گزارش</string>
+    <string name="rep_now">ساخت گزارش الان</string>
+    <string name="rep_none">هنوز گزارشی نیست. اولین گزارش ساعت %1$s می‌آید.</string>
+    <string name="rep_title">امروز: %1$s</string>
+    <string name="rep_conn">%1$d از %2$d کاربر وصل شدند</string>
+    <string name="rep_new">%1$d جدید</string>
+    <string name="rep_top">بیشترین: %1$s (%2$s)</string>
+    <string name="rep_warn">%1$d فردا تمام می‌شوند، %2$d داده‌شان رو به اتمام است</string>
+    <string name="rep_off">در دسترس نبود: %1$s</string>
 </resources>

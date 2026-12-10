@@ -273,4 +273,16 @@
     <string name="whats_new">ما الجديد</string>
     <string name="sc_add">إضافة مستخدم</string>
     <string name="pubkey">المفتاح العام</string>
+    <string name="reports">التقارير</string>
+    <string name="daily_report">التقرير اليومي</string>
+    <string name="rep_sub">كل يوم الساعة %1$s: البيانات والمستخدمون والأنواع</string>
+    <string name="rep_time">وقت التقرير</string>
+    <string name="rep_now">إنشاء تقرير الآن</string>
+    <string name="rep_none">لا يوجد تقرير بعد. أول تقرير الساعة %1$s.</string>
+    <string name="rep_title">اليوم: %1$s</string>
+    <string name="rep_conn">اتصل %1$d من %2$d مستخدم</string>
+    <string name="rep_new">%1$d جديد</string>
+    <string name="rep_top">الأكثر: %1$s (%2$s)</string>
+    <string name="rep_warn">%1$d تنتهي غدًا، و%2$d بياناتهم شبه منتهية</string>
+    <string name="rep_off">تعذر الوصول: %1$s</string>
 </resources>

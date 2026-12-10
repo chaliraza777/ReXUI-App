@@ -96,6 +96,7 @@ class MainActivity : Base() {
 
         if (Store.alertsOn(this)) Alerts.schedule(this)
         if (Store.expiryOn(this)) Alerts.scheduleExpiry(this)
+        if (Report.on(this)) Report.schedule(this)
         Crash.showLast(this)
     }
 

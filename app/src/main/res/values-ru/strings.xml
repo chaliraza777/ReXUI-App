@@ -273,4 +273,16 @@
     <string name="whats_new">Что нового</string>
     <string name="sc_add">Добавить</string>
     <string name="pubkey">Публичный ключ</string>
+    <string name="reports">Отчёты</string>
+    <string name="daily_report">Ежедневный отчёт</string>
+    <string name="rep_sub">Каждый день в %1$s: трафик, пользователи, типы</string>
+    <string name="rep_time">Время отчёта</string>
+    <string name="rep_now">Отчёт сейчас</string>
+    <string name="rep_none">Отчётов ещё нет. Первый придёт в %1$s.</string>
+    <string name="rep_title">Сегодня: %1$s</string>
+    <string name="rep_conn">подключались %1$d из %2$d</string>
+    <string name="rep_new">новых: %1$d</string>
+    <string name="rep_top">Больше всех: %1$s (%2$s)</string>
+    <string name="rep_warn">%1$d закончатся завтра, у %2$d мало трафика</string>
+    <string name="rep_off">Нет связи: %1$s</string>
 </resources>

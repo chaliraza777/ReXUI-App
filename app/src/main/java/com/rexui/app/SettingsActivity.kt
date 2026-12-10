@@ -89,6 +89,18 @@ class SettingsActivity : Base() {
             if (on) { Alerts.scheduleExpiry(this); askPerm() } else Alerts.cancelExpiry(this)
             draw()
         }
+        item(c1, "📊", getString(R.string.daily_report), getString(R.string.rep_sub, Report.timeText(Report.time(this))), Report.on(this)) {
+            val on = !Report.on(this)
+            Report.setOn(this, on)
+            if (on) { Report.schedule(this); askPerm() } else Report.cancel(this)
+            draw()
+        }
+        if (Report.on(this)) item(c1, "🕛", getString(R.string.rep_time), Report.timeText(Report.time(this)), null) {
+            val opts = listOf(21 * 60, 22 * 60, 23 * 60, 23 * 60 + 55)
+            sheet("🕛 " + getString(R.string.rep_time), "", opts.map { m -> SheetItem(if (m == Report.time(this)) "●" else "○", Report.timeText(m), if (m == Report.time(this)) C.accent else C.text) {
+                Report.setTime(this, m); Report.schedule(this, true); draw()
+            } })
+        }
         val c2 = card(pane, getString(R.string.security))
         item(c2, "🔒", getString(R.string.app_lock), getString(R.string.lock_sub), Store.lockOn(this)) {
             val on = !Store.lockOn(this)

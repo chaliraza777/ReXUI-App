@@ -274,4 +274,16 @@
     <string name="whats_new">What\'s new</string>
     <string name="sc_add">Add user</string>
     <string name="pubkey">Public key</string>
+    <string name="reports">Reports</string>
+    <string name="daily_report">Daily report</string>
+    <string name="rep_sub">Every day at %1$s: data, users and types used</string>
+    <string name="rep_time">Report time</string>
+    <string name="rep_now">Make a report now</string>
+    <string name="rep_none">No report yet. The first one comes at %1$s.</string>
+    <string name="rep_title">Today: %1$s</string>
+    <string name="rep_conn">%1$d of %2$d users connected</string>
+    <string name="rep_new">%1$d new</string>
+    <string name="rep_top">Top: %1$s (%2$s)</string>
+    <string name="rep_warn">%1$d end tomorrow, %2$d almost out of data</string>
+    <string name="rep_off">Not reached: %1$s</string>
 </resources>

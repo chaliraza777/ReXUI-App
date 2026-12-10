@@ -51,6 +51,7 @@ class AlertsActivity : Base() {
         swipe.setOnRefreshListener { load() }
         root.addView(swipe, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         Nav.screen(this, root, 3)
+        intent.getStringExtra("filter")?.let { filter = it }
         drawChips()
     }
 
@@ -58,10 +59,15 @@ class AlertsActivity : Base() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() { super.onResume(); Lock.check(this) { load(all.isNotEmpty()) } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        setIntent(i)
+        i.getStringExtra("filter")?.let { filter = it; drawChips(); draw() }
+    }
 
     private fun drawChips() {
         chips.removeAllViews()
-        for ((k, t) in listOf("all" to R.string.f_all, "problem" to R.string.problems, "expiring" to R.string.f_expiring, "activity" to R.string.activity)) {
+        for ((k, t) in listOf("all" to R.string.f_all, "report" to R.string.reports, "problem" to R.string.problems, "expiring" to R.string.f_expiring, "activity" to R.string.activity)) {
             val c = chip(getString(t), filter == k)
             c.setOnClickListener { filter = k; drawChips(); draw() }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -124,8 +130,45 @@ class AlertsActivity : Base() {
         }
     }
 
+    /** 📊 one daily report as a card. */
+    private fun reportCard(r: JSONObject) {
+        val c = card(pane)
+        val top = LinearLayout(this)
+        top.gravity = Gravity.CENTER_VERTICAL
+        top.addView(label("📊 " + Report.title(this, r), 15f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val t = r.optLong("t")
+        top.addView(label(java.time.Instant.ofEpochSecond(t).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM, HH:mm")), 11f, C.muted))
+        c.addView(top)
+        for (ln in Report.lines(this, r)) c.addView(label(ln, 13f, C.text).also { it.setPadding(0, dp(6), 0, 0) })
+        val sv = r.optJSONArray("srv") ?: JSONArray()
+        if (sv.length() > 1) {
+            val fr = FlowRow(this)
+            fr.setPadding(0, dp(8), 0, 0)
+            for (i in 0 until sv.length()) sv.optJSONObject(i)?.let { o -> fr.addView(pill(Net.flag(o.optString("cc")) + " " + o.optString("n") + "  " + size(o.optDouble("d")) + " · " + o.optInt("c"), C.text)) }
+            c.addView(fr)
+        }
+    }
+
+    private fun reportNow() {
+        android.widget.Toast.makeText(this, R.string.working, android.widget.Toast.LENGTH_SHORT).show()
+        pool.execute {
+            Report.make(this)
+            runOnUiThread { if (!isFinishing && !isDestroyed) { buzz(); draw() } }
+        }
+    }
+
     private fun draw() {
         pane.removeAllViews()
+        if (filter == "report") {
+            val b = button("📊  " + getString(R.string.rep_now), false)
+            b.setOnClickListener { reportNow() }
+            pane.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
+            val rs = Report.list(this)
+            if (rs.isEmpty()) pane.addView(emptyBox("📊", getString(R.string.rep_none, Report.timeText(Report.time(this)))))
+            for (r in rs) reportCard(r)
+            return
+        }
+        if (filter == "all") Report.list(this).firstOrNull()?.takeIf { System.currentTimeMillis() / 1000 - it.optLong("t") < 36 * 3600 }?.let { reportCard(it) }
         val l = all.filter { filter == "all" || it.kind == filter }
             .sortedWith(compareBy<A> { if (it.kind == "activity") 1 else 0 }.thenByDescending { it.t })
         if (l.isEmpty() && !swipe.isRefreshing) {

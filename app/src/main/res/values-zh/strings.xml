@@ -273,4 +273,16 @@
     <string name="whats_new">更新内容</string>
     <string name="sc_add">添加用户</string>
     <string name="pubkey">公钥</string>
+    <string name="reports">报告</string>
+    <string name="daily_report">每日报告</string>
+    <string name="rep_sub">每天 %1$s:流量、用户和类型</string>
+    <string name="rep_time">报告时间</string>
+    <string name="rep_now">立即生成报告</string>
+    <string name="rep_none">还没有报告。第一份将在 %1$s 生成。</string>
+    <string name="rep_title">今天:%1$s</string>
+    <string name="rep_conn">%2$d 个用户中 %1$d 个已连接</string>
+    <string name="rep_new">新增 %1$d</string>
+    <string name="rep_top">最多:%1$s(%2$s)</string>
+    <string name="rep_warn">%1$d 个明天到期,%2$d 个流量将用完</string>
+    <string name="rep_off">无法连接:%1$s</string>
 </resources>

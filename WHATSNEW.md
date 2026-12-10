@@ -1,5 +1,3 @@
-- How to connect: now only for SSH, UDP, DNS, OpenVPN and WireGuard users (V2Ray uses the configs and QR)
-- SSH: host, IP, username, password and all ports (with the second port when 443 mode is on)
-- DNS tunnels: Slipstream, VayDNS and SlowDNS (DNSTT) with NS, public key, DNS and SlipNet link
-- UDP Custom: host, port, username, password and the full line
-- Copy all now copies everything with section titles
+- Daily report at 12 at night (Settings → Notifications): today's data, users connected, new users, data by type (SSH, V2Ray, OpenVPN...) and by protocol, top user, users ending tomorrow, servers not reached
+- Reports stay in the Alerts tab (new Reports filter, last 30 days) even after the notification is cleared
+- "Make a report now" button, and report time can be changed (9, 10, 11 PM or 12 AM)
