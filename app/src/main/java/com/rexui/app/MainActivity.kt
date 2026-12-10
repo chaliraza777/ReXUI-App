@@ -416,7 +416,7 @@ class MainActivity : AppCompatActivity() {
             val x = st[s.id]
             val card = LinearLayout(c)
             card.orientation = LinearLayout.VERTICAL
-            card.background = box(C.card, dp(16).toFloat(), C.line, 1)
+            card.background = press(C.card, dp(16).toFloat(), C.line, 1)
             card.setPadding(dp(14), dp(12), dp(6), dp(12))
 
             val top = LinearLayout(c)

@@ -203,4 +203,5 @@
     <string name="sub_link">اشتراک</string>
     <string name="config_qr">کانفیگ و QR</string>
     <string name="tap_expand">برای نمایش کامل بزنید · برای کپی نگه دارید</string>
+    <string name="copy">کپی</string>
 </resources>

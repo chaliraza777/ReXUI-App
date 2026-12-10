@@ -203,4 +203,5 @@
     <string name="sub_link">الاشتراك</string>
     <string name="config_qr">الإعداد و QR</string>
     <string name="tap_expand">اضغط للعرض الكامل · اضغط مطولًا للنسخ</string>
+    <string name="copy">نسخ</string>
 </resources>

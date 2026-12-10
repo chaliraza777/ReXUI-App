@@ -139,7 +139,7 @@ class AlertsActivity : AppCompatActivity() {
             val r = LinearLayout(this)
             r.orientation = LinearLayout.HORIZONTAL
             r.gravity = Gravity.CENTER_VERTICAL
-            r.background = box(C.card, dp(14).toFloat(), C.line, 1)
+            r.background = press(C.card, dp(14).toFloat(), C.line, 1)
             r.setPadding(dp(10), dp(10), dp(12), dp(10))
             r.addView(flagBox(a.s.cc, 36))
             val bar = View(this)

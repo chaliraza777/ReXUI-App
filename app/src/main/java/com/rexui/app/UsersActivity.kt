@@ -66,6 +66,8 @@ class UsersActivity : AppCompatActivity() {
         root.orientation = LinearLayout.VERTICAL
         root.setPadding(dp(12), 0, dp(12), 0)
         outer.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        outer.isFocusableInTouchMode = true
+        outer.requestFocus()
 
         val search = input(getString(R.string.search_users), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
         search.addTextChangedListener(object : TextWatcher {
@@ -141,7 +143,7 @@ class UsersActivity : AppCompatActivity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         setIntent(i)
-        i.getStringExtra("server")?.let { srv = it }
+        srv = i.getStringExtra("server")
         i.getStringExtra("filter")?.let { filter = it }
         drawChips(); apply()
     }
@@ -152,7 +154,7 @@ class UsersActivity : AppCompatActivity() {
             "online" to R.string.online, "fast" to R.string.f_fast, "disabled" to R.string.f_disabled)
         for ((k, t) in f) {
             val c = chip(getString(t), filter == k)
-            c.setOnClickListener { filter = k; drawChips(); apply() }
+            c.setOnClickListener { filter = k; if (k == "all") srv = null; drawChips(); apply() }
             addChip(c)
         }
         val sname = servers.firstOrNull { it.id == srv }?.let { Net.flag(it.cc) + " " + it.name } ?: getString(R.string.all_servers)
@@ -223,7 +225,7 @@ class UsersActivity : AppCompatActivity() {
             else -> l.sortedBy { it.name.lowercase() }
         }
         shown = l
-        val groups = servers.size > 1 && srv == null
+        val groups = srv == null
         val out = mutableListOf<Row>()
         if (groups) for (sv in servers) {
             val us = l.filter { it.s.id == sv.id }
@@ -435,7 +437,7 @@ class UsersActivity : AppCompatActivity() {
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
             val sel = bulk && key(u) in picked
-            card.background = box(if (sel) 0xFF1A2747.toInt() else C.card, dp(14).toFloat(), if (sel) C.accent else C.line, 1)
+            card.background = press(if (sel) 0xFF1A2747.toInt() else C.card, dp(16).toFloat(), if (sel) C.accent else C.line, 1)
             card.setPadding(dp(12), dp(10), dp(4), dp(10))
             if (bulk) {
                 val cb = label(if (sel) "☑" else "☐", 20f, if (sel) C.accent else C.muted)
@@ -458,9 +460,14 @@ class UsersActivity : AppCompatActivity() {
             top.addView(pill("● $stt", stc))
             col.addView(top)
             val (dt, dc) = daysText(u)
-            val l2 = label(PUser.kindName(u.kind) + "  ·  ", 12f, C.muted)
-            l2.append(android.text.SpannableString(dt).also { it.setSpan(android.text.style.ForegroundColorSpan(dc), 0, dt.length, 0) })
+            val l2 = LinearLayout(c)
+            l2.orientation = LinearLayout.HORIZONTAL
+            l2.gravity = Gravity.CENTER_VERTICAL
             l2.setPadding(0, dp(3), 0, 0)
+            val sk = label((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind), 12f, C.muted)
+            sk.maxLines = 1
+            l2.addView(sk, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            l2.addView(label(dt, 12f, dc, dc != C.muted))
             col.addView(l2)
             val l3 = LinearLayout(c)
             l3.orientation = LinearLayout.HORIZONTAL
@@ -470,7 +477,10 @@ class UsersActivity : AppCompatActivity() {
                 l3.addView(pbar(u.usedPart, if (u.usedPart >= 0.9) C.red else C.accent), LinearLayout.LayoutParams(0, dp(5), 1f))
                 val pt = label("  " + gb(u.used) + "/" + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%", 11f, C.muted)
                 l3.addView(pt)
-            } else l3.addView(label(gb(u.used) + " GB · " + getString(R.string.unlimited), 11f, C.muted))
+            } else {
+                l3.addView(pbar(0.0, C.accent), LinearLayout.LayoutParams(0, dp(5), 1f))
+                l3.addView(label("  " + gb(u.used) + " GB · ∞", 11f, C.muted))
+            }
             col.addView(l3)
             if (u.on > 0) {
                 val sp = label("↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " + getString(R.string.today) + " " + size(u.today), 11f, C.green)

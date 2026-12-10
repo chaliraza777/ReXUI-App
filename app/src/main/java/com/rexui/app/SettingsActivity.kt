@@ -69,6 +69,7 @@ class SettingsActivity : AppCompatActivity() {
             sw.addView(knob, LinearLayout.LayoutParams(dp(22), dp(22)))
             r.addView(sw, LinearLayout.LayoutParams(dp(50), dp(28)))
         } else r.addView(label("›", 20f, C.muted))
+        r.background = press(C.card, dp(10).toFloat())
         r.setOnClickListener { go() }
         c.addView(r)
     }

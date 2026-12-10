@@ -158,7 +158,8 @@ class UserActivity : AppCompatActivity() {
             c1.addView(t)
             val ch = Bars(this)
             ch.values = vals
-            c1.addView(ch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)))
+            ch.labels = Array(hist.length()) { i -> dayLabel(hist.optJSONArray(i)?.optString(0) ?: "") }
+            c1.addView(ch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)))
         }
 
         // account
@@ -292,7 +293,7 @@ class UserActivity : AppCompatActivity() {
         c.addView(hint)
         val br = LinearLayout(this)
         br.orientation = LinearLayout.HORIZONTAL
-        val cp = button("⧉  " + getString(R.string.copy_link), true)
+        val cp = button("⧉  " + getString(R.string.copy), true)
         val sh = button("↗  " + getString(R.string.share), false)
         val l1 = LinearLayout.LayoutParams(0, dp(46), 1f); l1.marginEnd = dp(8)
         br.addView(cp, l1)

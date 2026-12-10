@@ -95,3 +95,58 @@ class Donut(ctx: Context) : View(ctx) {
         }
     }
 }
+
+/** Simple line icons for the bottom tabs: 0 servers, 1 users, 2 bell, 3 gear. */
+class Icon(ctx: Context, private val kind: Int) : View(ctx) {
+    var color = C.muted
+        set(v) { field = v; invalidate() }
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val r = RectF()
+    private val path = Path()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val s = minOf(width, height).toFloat()
+        val ox = (width - s) / 2; val oy = (height - s) / 2
+        fun x(v: Float) = ox + v * s / 24f
+        fun y(v: Float) = oy + v * s / 24f
+        p.color = color
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = s / 12f
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        when (kind) {
+            0 -> {
+                r.set(x(3f), y(3.5f), x(21f), y(10.5f)); canvas.drawRoundRect(r, s / 10, s / 10, p)
+                r.set(x(3f), y(13.5f), x(21f), y(20.5f)); canvas.drawRoundRect(r, s / 10, s / 10, p)
+                p.style = Paint.Style.FILL
+                canvas.drawCircle(x(7f), y(7f), s / 18, p); canvas.drawCircle(x(7f), y(17f), s / 18, p)
+            }
+            1 -> {
+                canvas.drawCircle(x(9f), y(8f), s / 6.5f, p)
+                r.set(x(2.5f), y(14f), x(15.5f), y(26f)); canvas.drawArc(r, 180f, 180f, false, p)
+                path.reset(); path.moveTo(x(15.5f), y(4.6f)); path.quadTo(x(19.5f), y(8f), x(15.5f), y(11.4f)); canvas.drawPath(path, p)
+                path.reset(); path.moveTo(x(18f), y(14.6f)); path.quadTo(x(21.5f), y(16.5f), x(21.5f), y(20f)); canvas.drawPath(path, p)
+            }
+            2 -> {
+                path.reset()
+                path.moveTo(x(4f), y(17.5f)); path.lineTo(x(20f), y(17.5f))
+                path.quadTo(x(18f), y(15.5f), x(18f), y(11f))
+                path.quadTo(x(18f), y(4f), x(12f), y(4f))
+                path.quadTo(x(6f), y(4f), x(6f), y(11f))
+                path.quadTo(x(6f), y(15.5f), x(4f), y(17.5f))
+                canvas.drawPath(path, p)
+                r.set(x(9.5f), y(17.5f), x(14.5f), y(22f)); canvas.drawArc(r, 0f, 180f, false, p)
+            }
+            else -> {
+                canvas.drawCircle(x(12f), y(12f), s / 8f, p)
+                canvas.drawCircle(x(12f), y(12f), s / 3.4f, p)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    val c = Math.cos(a).toFloat(); val sn = Math.sin(a).toFloat()
+                    canvas.drawLine(x(12f + 7.2f * c), y(12f + 7.2f * sn), x(12f + 10f * c), y(12f + 10f * sn), p)
+                }
+            }
+        }
+    }
+}

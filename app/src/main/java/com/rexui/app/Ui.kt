@@ -208,3 +208,12 @@ fun uptime(sec: Double): String {
     val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60
     return if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${m}m" else "${m}m"
 }
+
+/** "2026-12-10" -> "10 Dec" (in the phone's language). */
+fun dayLabel(d: String): String = try {
+    java.time.LocalDate.parse(d).format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))
+} catch (e: Exception) { d }
+
+/** Card background that shows a soft ripple when pressed. */
+fun Context.press(color: Int, radius: Float, stroke: Int = 0, strokeW: Int = 0): android.graphics.drawable.Drawable =
+    android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), box(color, radius, stroke, strokeW), box(-0x1, radius))

@@ -12,32 +12,41 @@ import android.widget.TextView
 /** Bottom tabs shared by the four main screens: Servers, Users, Alerts, Settings. */
 object Nav {
     private val TABS = listOf(
-        Triple("🖥", R.string.tab_servers, MainActivity::class.java),
-        Triple("👥", R.string.users_title, UsersActivity::class.java),
-        Triple("🔔", R.string.tab_alerts, AlertsActivity::class.java),
-        Triple("⚙", R.string.tab_settings, SettingsActivity::class.java),
+        R.string.tab_servers to MainActivity::class.java,
+        R.string.users_title to UsersActivity::class.java,
+        R.string.tab_alerts to AlertsActivity::class.java,
+        R.string.tab_settings to SettingsActivity::class.java,
     )
 
     fun bar(a: Activity, current: Int): LinearLayout {
         val b = LinearLayout(a)
         b.orientation = LinearLayout.HORIZONTAL
         b.setBackgroundColor(0xFF0E1322.toInt())
-        b.setPadding(0, a.dp(6), 0, a.dp(6))
-        TABS.forEachIndexed { i, (ic, t, cls) ->
+        b.setPadding(a.dp(6), a.dp(8), a.dp(6), a.dp(8))
+        TABS.forEachIndexed { i, (t, cls) ->
             val col = LinearLayout(a)
             col.orientation = LinearLayout.VERTICAL
-            col.gravity = Gravity.CENTER
+            col.gravity = Gravity.CENTER_HORIZONTAL
             val on = i == current
-            val icv = a.label(ic, 19f, if (on) 0xFF7AA5FF.toInt() else C.muted)
-            icv.gravity = Gravity.CENTER
-            if (on) { icv.background = box(0x264C8DFF, a.dp(14).toFloat()); icv.setPadding(a.dp(14), a.dp(2), a.dp(14), a.dp(2)) }
-            col.addView(icv)
-            col.addView(a.label(a.getString(t), 11f, if (on) 0xFF7AA5FF.toInt() else C.muted, on))
+            val tint = if (on) 0xFF7AA5FF.toInt() else C.muted
+            val pillw = FrameLayout(a)
+            if (on) pillw.background = box(0x2E4C8DFF, a.dp(16).toFloat())
+            val ic = Icon(a, i)
+            ic.color = tint
+            pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
+            col.addView(pillw, LinearLayout.LayoutParams(a.dp(58), a.dp(32)))
+            val tv = a.label(a.getString(t), 11f, tint, on)
+            tv.gravity = Gravity.CENTER
+            tv.maxLines = 1
+            val tl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            tl.topMargin = a.dp(3)
+            col.addView(tv, tl)
+            col.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x18FFFFFF), null, null)
             col.setOnClickListener {
                 if (i != current) {
                     a.startActivity(Intent(a, cls).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                     @Suppress("DEPRECATION")
-                    a.overridePendingTransition(0, 0)
+                    a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
                 }
             }
             b.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -62,6 +71,9 @@ object Nav {
             frame.addView(f, lp)
         }
         root.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val ln = View(a)
+        ln.setBackgroundColor(C.line)
+        root.addView(ln, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
         root.addView(bar(a, current))
         a.setContentView(root)
         return frame
@@ -128,7 +140,7 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     for ((ic, go) in acts) {
         val b = label(ic, 17f, C.text)
         b.gravity = Gravity.CENTER
-        b.background = box(C.card, dp(19).toFloat(), C.line, 1)
+        b.background = press(C.card, dp(19).toFloat(), C.line, 1)
         b.setOnClickListener { go() }
         val lp = LinearLayout.LayoutParams(dp(38), dp(38))
         lp.marginStart = dp(6)

@@ -135,6 +135,40 @@ class ServerActivity : AppCompatActivity() {
     private fun show(st: JSONObject, hist: JSONObject?, logs: JSONObject?, ping: Int) {
         head(st, ping)
 
+        // ---- quick actions ----
+        val c5 = card(pane, getString(R.string.quick_actions))
+        val acts = listOf(
+            Triple("🖥", getString(R.string.open_panel)) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
+            Triple("⚡", getString(R.string.speed_test)) { ooklaTest(s) },
+            Triple("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
+            Triple("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
+            Triple("↻", getString(R.string.restart_xray)) {
+                AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
+                    .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
+            },
+            Triple("⬇", getString(R.string.backup)) { saveBackup() },
+        )
+        var ar: LinearLayout? = null
+        acts.forEachIndexed { i, (ic, t, go) ->
+            if (i % 3 == 0) ar = row(c5)
+            val b = LinearLayout(this)
+            b.orientation = LinearLayout.VERTICAL
+            b.gravity = Gravity.CENTER
+            b.background = press(C.card2, dp(12).toFloat())
+            b.setPadding(dp(4), dp(12), dp(4), dp(12))
+            val ict = label(ic, 20f, C.accent)
+            ict.gravity = Gravity.CENTER
+            b.addView(ict)
+            val tt = label(t, 11f, C.text)
+            tt.gravity = Gravity.CENTER
+            tt.maxLines = 2
+            b.addView(tt)
+            b.setOnClickListener { go() }
+            val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3))
+            ar?.addView(b, lp)
+        }
+
         // ---- status ----
         val c1 = card(pane, getString(R.string.status))
         val cpu = st.optDouble("cpu", 0.0)
@@ -173,6 +207,15 @@ class ServerActivity : AppCompatActivity() {
             tr.addView(t)
         }
         c2.addView(tr)
+        if (days.length() > 1) {
+            val n30 = minOf(30, days.length())
+            val off = days.length() - n30
+            val b30 = Bars(this)
+            b30.values = DoubleArray(n30) { dayTotal(off + it) }
+            b30.labels = Array(n30) { dayLabel(days.optJSONArray(off + it)?.optString(0) ?: "") }
+            c2.addView(label(getString(R.string.usage_30), 11f, C.muted).also { it.setPadding(0, dp(10), 0, 0) })
+            c2.addView(b30, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)))
+        }
         if (hist != null) {
             val t = hist.optJSONArray("t") ?: JSONArray()
             val rx = hist.optJSONArray("rx") ?: JSONArray()
@@ -189,10 +232,10 @@ class ServerActivity : AppCompatActivity() {
             }
             val b = Bars(this)
             b.values = hours
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90))
-            lp.topMargin = dp(10)
-            c2.addView(b, lp)
-            c2.addView(label(getString(R.string.last_24h), 11f, C.muted))
+            val hf = java.text.SimpleDateFormat("HH:00", Locale.US)
+            b.labels = Array(24) { k -> hf.format(java.util.Date((now - 86400 + k * 3600L) * 1000)) }
+            c2.addView(label(getString(R.string.last_24h), 11f, C.muted).also { it.setPadding(0, dp(10), 0, 0) })
+            c2.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)))
 
             // ---- speed, last 24 hours ----
             val n = t.length()
@@ -261,40 +304,6 @@ class ServerActivity : AppCompatActivity() {
                 r.addView(lg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 c4.addView(r)
             }
-        }
-
-        // ---- quick actions ----
-        val c5 = card(pane, getString(R.string.quick_actions))
-        val acts = listOf(
-            Triple("🖥", getString(R.string.open_panel)) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
-            Triple("⚡", getString(R.string.speed_test)) { ooklaTest(s) },
-            Triple("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
-            Triple("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
-            Triple("↻", getString(R.string.restart_xray)) {
-                AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
-                    .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
-            },
-            Triple("⬇", getString(R.string.backup)) { saveBackup() },
-        )
-        var ar: LinearLayout? = null
-        acts.forEachIndexed { i, (ic, t, go) ->
-            if (i % 3 == 0) ar = row(c5)
-            val b = LinearLayout(this)
-            b.orientation = LinearLayout.VERTICAL
-            b.gravity = Gravity.CENTER
-            b.background = box(C.card2, dp(12).toFloat())
-            b.setPadding(dp(4), dp(12), dp(4), dp(12))
-            val ict = label(ic, 20f, C.accent)
-            ict.gravity = Gravity.CENTER
-            b.addView(ict)
-            val tt = label(t, 11f, C.text)
-            tt.gravity = Gravity.CENTER
-            tt.maxLines = 2
-            b.addView(tt)
-            b.setOnClickListener { go() }
-            val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-            lp.setMargins(dp(3), dp(3), dp(3), dp(3))
-            ar?.addView(b, lp)
         }
 
         // ---- recent alerts / activity ----
