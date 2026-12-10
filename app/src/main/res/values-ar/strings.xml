@@ -241,4 +241,9 @@
     <string name="new_uuid_q">إنشاء UUID جديد لـ %1$s؟\n\nستتوقف الإعدادات القديمة. أرسل للمستخدم الرابط أو QR الجديد بعد ذلك.</string>
     <string name="new_sub">رابط اشتراك جديد</string>
     <string name="new_sub_q">إنشاء رابط اشتراك جديد لـ %1$s؟\n\nسيتوقف الرابط القديم.</string>
+    <string name="speed_limit">حد السرعة (Mbps، 0 = سرعة كاملة)</string>
+    <string name="full_speed">كاملة</string>
+    <string name="conn_details">معلومات الاتصال</string>
+    <string name="copy_all">نسخ الكل</string>
+    <string name="update_ready">تحديث جاهز: v%1$s</string>
 </resources>

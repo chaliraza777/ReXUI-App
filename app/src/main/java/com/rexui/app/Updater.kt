@@ -6,6 +6,13 @@ import org.json.JSONObject
 
 /** Looks for a newer APK in the GitHub releases of this app. */
 object Updater {
+    /** a newer version was found earlier (shown as a dot on the Settings tab) */
+    fun pending(c: Context): String? {
+        val (code, name) = Store.newVer(c)
+        val cur = try { current(c) } catch (e: Exception) { return null }
+        return if (code > cur && name.isNotEmpty()) name else null
+    }
+
     private const val API = "https://api.github.com/repos/chaliraza777/ReXUI-App/releases/latest"
 
     class Rel(val code: Long, val name: String, val url: String)
@@ -42,6 +49,7 @@ fun android.app.Activity.checkUpdate(manual: Boolean) {
     Thread {
         val r = Updater.latest()
         val cur = try { Updater.current(this) } catch (e: Exception) { 0L }
+        if (r != null) Store.setNewVer(this, r.code, r.name)
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             if (r != null && r.code > cur) {

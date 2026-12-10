@@ -35,6 +35,13 @@ object Nav {
             val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
             ic.color = tint
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
+            if (cls == SettingsActivity::class.java && Updater.pending(a) != null) {
+                val dot = View(a)
+                dot.background = box(C.red, a.dp(5).toFloat(), C.nav, a.dp(2))
+                val dl = FrameLayout.LayoutParams(a.dp(10), a.dp(10), Gravity.TOP or Gravity.END)
+                dl.setMargins(0, a.dp(3), a.dp(12), 0)
+                pillw.addView(dot, dl)
+            }
             col.addView(pillw, LinearLayout.LayoutParams(a.dp(52), a.dp(30)))
             val tv = a.label(a.getString(t), 11f, tint, on)
             tv.gravity = Gravity.CENTER
@@ -133,8 +140,8 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     if (logo) {
         val iv = android.widget.ImageView(this)
         iv.setImageResource(R.drawable.logo)
-        val lp = LinearLayout.LayoutParams(dp(32), dp(32))
-        lp.marginEnd = dp(10)
+        val lp = LinearLayout.LayoutParams(dp(40), dp(40))
+        lp.marginEnd = dp(12)
         h.addView(iv, lp)
     }
     h.addView(label(title, 22f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

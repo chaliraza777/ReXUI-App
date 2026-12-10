@@ -33,6 +33,8 @@ class EditUserActivity : Base() {
     private lateinit var daysBox: LinearLayout
     private lateinit var gbs: EditText
     private lateinit var dev: EditText
+    private var slim: EditText? = null
+    private var slim0 = -1
     private lateinit var note: EditText
     private var ibRow: FlowRow? = null
     private lateinit var msg: TextView
@@ -58,9 +60,13 @@ class EditUserActivity : Base() {
             val l = mutableListOf<Pair<String, String>>()
             try {
                 r = Api.json(s, "api/user/detail", JSONObject().put("name", uname))
-                if (PUser.hasX(r.optString("kind"))) {
-                    val a = Api.json(s, "api/state").optJSONArray("ibs")
-                    if (a != null) for (i in 0 until a.length()) a.optJSONObject(i)?.let { l.add(it.optString("id") to it.optString("name")) }
+                val k = r.optString("kind")
+                if (PUser.hasX(k) || slimKind(k)) {
+                    val stt = Api.json(s, "api/state")
+                    val a = stt.optJSONArray("ibs")
+                    if (PUser.hasX(k) && a != null) for (i in 0 until a.length()) a.optJSONObject(i)?.let { l.add(it.optString("id") to it.optString("name")) }
+                    // the speed limit is in the user list, not in the details
+                    stt.optJSONArray("users")?.let { us -> for (i in 0 until us.length()) us.optJSONObject(i)?.let { if (it.optString("name") == uname) { slim0 = it.optInt("slim", -1); r.put("slim", maxOf(0, slim0)) } } }
                 }
             } catch (e: Exception) { }
             runOnUiThread {
@@ -119,6 +125,7 @@ class EditUserActivity : Base() {
         dev = numBox(nums, getString(R.string.devices_0), d.optInt("dev").toString())
         if (kind == "wg") dev.isEnabled = false
         pane.addView(nums)
+        if (slimKind(kind) && slim0 >= 0) { val sb = slimBox(slim0); slim = sb.second; pane.addView(sb.first) }
 
         if (PUser.hasX(kind) && ibs.isNotEmpty()) {
             pane.addView(head(getString(R.string.inbounds)))
@@ -196,6 +203,7 @@ class EditUserActivity : Base() {
             .put("dev", dev.text.toString().toIntOrNull() ?: 0).put("rday", d.optInt("rday"))
             .put("sni", d.optString("sni")).put("host", d.optString("host")).put("note", note.text.toString())
         if (ibRow != null) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
+        slim?.let { b.put("slim", it.text.toString().toIntOrNull() ?: 0) }
         save.isEnabled = false
         pool.execute {
             val err = try { Api.json(s, "api/user/edit", b); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }

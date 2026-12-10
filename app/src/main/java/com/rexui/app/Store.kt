@@ -110,6 +110,9 @@ object Store {
     fun flag(ctx: Context, k: String) = prefs(ctx).getBoolean(k, false)
     fun setFlag(ctx: Context, k: String) = prefs(ctx).edit().putBoolean(k, true).apply()
     fun setFlagTo(ctx: Context, k: String, v: Boolean) = prefs(ctx).edit().putBoolean(k, v).apply()
+    /** newest app version seen on GitHub (code, name), to show a dot on Settings */
+    fun newVer(ctx: Context): Pair<Long, String> = prefs(ctx).getLong("nv_code", 0L) to (prefs(ctx).getString("nv_name", "") ?: "")
+    fun setNewVer(ctx: Context, code: Long, name: String) = prefs(ctx).edit().putLong("nv_code", code).putString("nv_name", name).apply()
     fun lockOn(ctx: Context) = prefs(ctx).getBoolean("lock", false)
     fun setLock(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("lock", on).apply()
 }

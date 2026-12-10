@@ -268,3 +268,38 @@ fun Context.dlgTitle(text: String): android.view.View {
     r.addView(label(text, 19f, C.text, true))
     return r
 }
+
+/** Speed limit in Mbps (0 = full speed) with quick chips. Works for SSH, OpenVPN, UDP and WireGuard users. */
+fun Context.slimBox(v: Int): Pair<android.widget.LinearLayout, android.widget.EditText> {
+    val box = android.widget.LinearLayout(this)
+    box.orientation = android.widget.LinearLayout.VERTICAL
+    val h = label(getString(R.string.speed_limit), 13f, C.muted)
+    h.setPadding(0, dp(12), 0, dp(6))
+    box.addView(h)
+    val row = android.widget.LinearLayout(this)
+    row.gravity = android.view.Gravity.CENTER_VERTICAL
+    val e = input("0", android.text.InputType.TYPE_CLASS_NUMBER, v.toString())
+    e.gravity = android.view.Gravity.CENTER
+    row.addView(e, android.widget.LinearLayout.LayoutParams(dp(76), android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+    val hs = android.widget.HorizontalScrollView(this)
+    hs.isHorizontalScrollBarEnabled = false
+    val chips = android.widget.LinearLayout(this)
+    fun draw() {
+        chips.removeAllViews()
+        val cur = e.text.toString().toIntOrNull() ?: 0
+        for (x in listOf(0, 5, 10, 20, 50)) {
+            val c = chip(if (x == 0) getString(R.string.full_speed) else "$x Mbps", cur == x)
+            c.setOnClickListener { e.setText(x.toString()); draw() }
+            val lp = android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.marginStart = dp(6)
+            chips.addView(c, lp)
+        }
+    }
+    draw()
+    hs.addView(chips)
+    row.addView(hs, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    box.addView(row)
+    return box to e
+}
+
+fun slimKind(k: String) = k == "ssh" || k == "both" || k == "ovpn" || k == "hy2" || k == "wg"

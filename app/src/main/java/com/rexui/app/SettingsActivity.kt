@@ -134,7 +134,8 @@ class SettingsActivity : Base() {
         item(c3, "⬇", getString(R.string.import_), getString(R.string.import_sub), null) { importStart() }
         val c4 = card(pane, getString(R.string.about))
         val v = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
-        item(c4, "⟳", getString(R.string.check_update), "ReXUI App v$v", null) { checkUpdate(true) }
+        val nv = Updater.pending(this)
+        item(c4, if (nv != null) "●" else "⟳", if (nv != null) getString(R.string.update_ready, nv) else getString(R.string.check_update), "ReXUI App v$v", null) { checkUpdate(true) }
         item(c4, "★", "GitHub", "github.com/chaliraza777/ReXUI-App", null) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
         }

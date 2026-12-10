@@ -242,4 +242,9 @@
     <string name="new_uuid_q">Make a new UUID for %1$s?\n\nThe old configs stop working. Send the user the new link or QR after this.</string>
     <string name="new_sub">New sub link</string>
     <string name="new_sub_q">Make a new subscription link for %1$s?\n\nThe old link stops working.</string>
+    <string name="speed_limit">Speed limit (Mbps, 0 = full speed)</string>
+    <string name="full_speed">Full</string>
+    <string name="conn_details">How to connect</string>
+    <string name="copy_all">Copy all</string>
+    <string name="update_ready">Update ready: v%1$s</string>
 </resources>

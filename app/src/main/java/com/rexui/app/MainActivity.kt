@@ -58,7 +58,7 @@ class MainActivity : Base() {
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.addView(header("ReXUI", true,
+        root.addView(header(getString(R.string.tab_servers), true,
             "◐" to { Themes.next(this); Toast.makeText(this, Themes.name(this, Themes.get(this)), Toast.LENGTH_SHORT).show(); recreate() },
             "⚡" to { startActivity(Intent(this, SpeedActivity::class.java)) },
             "↻" to { reload(true) }))

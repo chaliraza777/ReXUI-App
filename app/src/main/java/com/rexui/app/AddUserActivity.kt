@@ -42,6 +42,9 @@ class AddUserActivity : Base() {
     private lateinit var gbs: android.widget.EditText
     private lateinit var dev: android.widget.EditText
     private lateinit var first: CheckBox
+    private lateinit var slimWrap: LinearLayout
+    private lateinit var slim: android.widget.EditText
+    private var lastKind = ""
     private lateinit var msg: TextView
     private lateinit var make: android.widget.Button
 
@@ -98,6 +101,9 @@ class AddUserActivity : Base() {
         gbs = numBox(nums, R.string.gb_0, "0")
         dev = numBox(nums, R.string.devices_0, "2")
         f.addView(nums)
+        val sb = slimBox(0)
+        slimWrap = sb.first; slim = sb.second
+        f.addView(slimWrap)
 
         first = CheckBox(this)
         first.setText(R.string.start_first)
@@ -177,7 +183,12 @@ class AddUserActivity : Base() {
         ibBox.visibility = if (PUser.hasX(kind)) View.VISIBLE else View.GONE
         pwBox.visibility = if (PUser.hasPw(kind)) View.VISIBLE else View.GONE
         dev.isEnabled = kind != "wg"
-        if (kind == "wg") dev.setText("1")
+        if (kind != lastKind) {
+            // WireGuard is always 1 device; every other type starts at 2
+            if (kind == "wg") dev.setText("1") else if (lastKind == "wg" || lastKind.isEmpty()) dev.setText("2")
+            lastKind = kind
+        }
+        slimWrap.visibility = if (slimKind(kind)) View.VISIBLE else View.GONE
         ibRow.removeAllViews()
         for ((id, n) in ibs) {
             val c = chip((if (id in picked) "✓ " else "") + n, id in picked)
@@ -230,6 +241,7 @@ class AddUserActivity : Base() {
         val dv = dev.text.toString().toIntOrNull() ?: 0
         val b = JSONObject().put("name", n).put("kind", kind).put("pw", if (PUser.hasPw(kind)) p else "").put("days", d).put("lim", g).put("dev", dv)
             .put("rday", 0).put("first", first.isChecked && d > 0)
+        if (slimKind(kind)) b.put("slim", slim.text.toString().toIntOrNull() ?: 0)
         if (PUser.hasX(kind) && ibs.isNotEmpty()) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
         make.isEnabled = false
         make.setText(R.string.working)

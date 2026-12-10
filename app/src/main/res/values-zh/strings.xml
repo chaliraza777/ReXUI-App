@@ -241,4 +241,9 @@
     <string name="new_uuid_q">为 %1$s 生成新 UUID？\n\n旧配置将失效，之后请把新链接或二维码发给用户。</string>
     <string name="new_sub">新订阅链接</string>
     <string name="new_sub_q">为 %1$s 生成新订阅链接？\n\n旧链接将失效。</string>
+    <string name="speed_limit">限速（Mbps，0 = 不限速）</string>
+    <string name="full_speed">不限</string>
+    <string name="conn_details">连接信息</string>
+    <string name="copy_all">全部复制</string>
+    <string name="update_ready">有新版本：v%1$s</string>
 </resources>

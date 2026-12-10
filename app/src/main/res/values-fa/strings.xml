@@ -241,4 +241,9 @@
     <string name="new_uuid_q">UUID جدید برای %1$s ساخته شود؟\n\nکانفیگ‌های قدیمی کار نمی‌کنند. بعد از این لینک یا QR جدید را برای کاربر بفرستید.</string>
     <string name="new_sub">لینک اشتراک جدید</string>
     <string name="new_sub_q">لینک اشتراک جدید برای %1$s ساخته شود؟\n\nلینک قدیمی کار نمی‌کند.</string>
+    <string name="speed_limit">محدودیت سرعت (Mbps، 0 = سرعت کامل)</string>
+    <string name="full_speed">کامل</string>
+    <string name="conn_details">اطلاعات اتصال</string>
+    <string name="copy_all">کپی همه</string>
+    <string name="update_ready">به‌روزرسانی آماده: v%1$s</string>
 </resources>

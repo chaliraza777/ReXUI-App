@@ -241,4 +241,9 @@
     <string name="new_uuid_q">Создать новый UUID для %1$s?\n\nСтарые конфиги перестанут работать. Отправьте пользователю новую ссылку или QR.</string>
     <string name="new_sub">Новая подписка</string>
     <string name="new_sub_q">Создать новую ссылку подписки для %1$s?\n\nСтарая ссылка перестанет работать.</string>
+    <string name="speed_limit">Ограничение скорости (Мбит/с, 0 = без ограничения)</string>
+    <string name="full_speed">Без лимита</string>
+    <string name="conn_details">Данные подключения</string>
+    <string name="copy_all">Копировать всё</string>
+    <string name="update_ready">Доступно обновление: v%1$s</string>
 </resources>

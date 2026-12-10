@@ -194,6 +194,7 @@ class UserActivity : Base() {
         c2.addView(keys)
         if (d.optString("note").isNotEmpty()) kv(c2, getString(R.string.note), d.optString("note"))
 
+        details(d, kind)
         configs(d)
         bansCard()
 
@@ -419,6 +420,63 @@ class UserActivity : Base() {
         }
     }
 
+    // ---- how to connect: host, ports and the rest for every type ----
+    private fun details(d: JSONObject, kind: String) {
+        val rows = mutableListOf<Pair<String, String>>()
+        val host = d.optString("whost").ifEmpty { d.optString("addr") }
+        val p = d.optJSONObject("ports") ?: JSONObject()
+        fun port(k: String) = p.optString(k)
+        if (kind == "ssh" || kind == "both") {
+            rows.add(getString(R.string.host) to host)
+            rows.add(getString(R.string.username) to uname)
+            rows.add(getString(R.string.password) to d.optString("pw"))
+            for ((n, k) in listOf("SSH" to "SSH_PORT", "SSL / TLS" to "SSL_PORT", "WebSocket" to "WS_PORT", "WebSocket TLS" to "WSTLS_PORT", "UDPGW" to "UDPGW_PORT"))
+                if (port(k).isNotEmpty()) rows.add(n to port(k))
+        }
+        d.optJSONObject("ovpn")?.takeIf { it.optBoolean("on") }?.let { o ->
+            rows.add("OpenVPN" to host)
+            o.optJSONArray("ports")?.let { a -> rows.add("OpenVPN " + getString(R.string.ports) to (0 until a.length()).joinToString(" · ") { a.optInt(it).toString() + " TCP" }) }
+            rows.add(getString(R.string.username) + " / " + getString(R.string.password) to uname + " / " + d.optString("pw"))
+        }
+        d.optJSONObject("hy2")?.takeIf { it.optBoolean("on") }?.let { o ->
+            rows.add("Hysteria2" to host + ":" + o.optInt("port") + (if (o.optString("hop").isNotEmpty()) "  (" + o.optString("hop") + ")" else ""))
+        }
+        d.optJSONObject("uc")?.takeIf { it.optBoolean("on") }?.let { o -> rows.add("UDP Custom" to o.optString("line")) }
+        d.optJSONObject("wg")?.takeIf { it.optBoolean("on") }?.let { o ->
+            rows.add("WireGuard" to host + ":" + o.optInt("port"))
+            rows.add("WireGuard IP" to o.optString("ip"))
+        }
+        d.optJSONObject("dns")?.takeIf { it.optBoolean("on") }?.let { o ->
+            if (o.optString("ns").isNotEmpty()) rows.add("NS" to o.optString("ns"))
+            if (o.optString("pub").isNotEmpty()) rows.add("Public key" to o.optString("pub"))
+            if (o.optString("res").isNotEmpty()) rows.add("DNS" to o.optString("res"))
+        }
+        if (PUser.hasX(kind)) {
+            for ((n, k) in listOf("VLESS WS TLS" to "VWSTLS_PORT", "TCP TLS" to "VTCP_PORT", "WS" to "VWS_PORT", "Reality" to "REALITY_PORT", "Trojan" to "TROJAN_PORT"))
+                if (port(k).isNotEmpty()) rows.add(n to host + ":" + port(k))
+        }
+        if (rows.isEmpty()) return
+        val c = card(pane, "🔌  " + getString(R.string.conn_details))
+        for ((k, v) in rows) {
+            val r = LinearLayout(this)
+            r.orientation = LinearLayout.HORIZONTAL
+            r.gravity = android.view.Gravity.CENTER_VERTICAL
+            r.setPadding(0, dp(7), 0, dp(7))
+            r.addView(label(k, 13f, C.muted), LinearLayout.LayoutParams(dp(118), ViewGroup.LayoutParams.WRAP_CONTENT))
+            val t = label(v, 14f, C.text)
+            t.setTextIsSelectable(true)
+            r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            r.addView(label("⧉", 15f, C.accent).also { it.setPadding(dp(10), 0, dp(4), 0); it.setOnClickListener { _ -> copySecret(v) } })
+            c.addView(r)
+        }
+        val all = rows.joinToString("\n") { it.first + ": " + it.second }
+        val b = button("⧉  " + getString(R.string.copy_all), false)
+        b.setOnClickListener { copySecret(all) }
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
+        lp.topMargin = dp(8)
+        c.addView(b, lp)
+    }
+
     // ---- Config & QR: every link of the user, its QR and the raw text ----
     private var cfgPick = 0
 
@@ -430,6 +488,8 @@ class UserActivity : Base() {
             val u = o.optString("url")
             if (u.isNotEmpty()) l.add(o.optString("name").ifEmpty { u.substringBefore("://").uppercase() } to u)
         }
+        d.optJSONObject("wg")?.optString("conf")?.takeIf { it.isNotEmpty() }?.let { l.add("WireGuard" to it) }
+        d.optJSONObject("uc")?.optString("line")?.takeIf { it.isNotEmpty() }?.let { l.add("UDP Custom" to it) }
         d.optString("sub").takeIf { it.isNotEmpty() }?.let { l.add(getString(R.string.sub_link) to it) }
         d.optString("jsub").takeIf { it.isNotEmpty() }?.let { l.add("JSON " + getString(R.string.sub_link) to it) }
         if (l.isEmpty()) return
