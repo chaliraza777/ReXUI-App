@@ -6,13 +6,16 @@ import java.util.Locale
 
 /** ReXUI panel dark colors. */
 object C {
-    val bg = 0xFF0E1117.toInt()
-    val card = 0xFF161B24.toInt()
-    val card2 = 0xFF1D2330.toInt()
-    val line = 0xFF262D3B.toInt()
+    val bg = 0xFF0B0F19.toInt()
+    val card = 0xFF131A2A.toInt()
+    val card2 = 0xFF1C2436.toInt()
+    val line = 0xFF222B3D.toInt()
     val text = 0xFFE5E9F0.toInt()
     val muted = 0xFF8B94A5.toInt()
     val accent = 0xFF4C8DFF.toInt()
+    val purple = 0xFF8B5CF6.toInt()
+    val teal = 0xFF14B8A6.toInt()
+    val pink = 0xFFEC4899.toInt()
     val green = 0xFF3FD18B.toInt()
     val red = 0xFFF26B6B.toInt()
     val amber = 0xFFF0B44C.toInt()
@@ -126,4 +129,82 @@ fun size(b: Double): String {
     var i = 0
     while (v >= 1024 && i < 4) { v /= 1024; i++ }
     return String.format(Locale.US, if (i > 0 && v < 10) "%.2f %s" else "%.1f %s", v, u[i])
+}
+
+fun grad(a: Int, b: Int, radius: Float): GradientDrawable {
+    val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a, b))
+    g.cornerRadius = radius
+    return g
+}
+
+/** Colours for avatars / chart slices. */
+val PAL = intArrayOf(C.purple, C.green, C.accent, C.amber, C.pink, C.teal)
+
+fun Context.avatar(name: String, color: Int, sizeDp: Int = 34): android.widget.TextView {
+    val t = label(name.take(1).uppercase(), 14f, android.graphics.Color.WHITE, true)
+    t.gravity = android.view.Gravity.CENTER
+    t.background = box(color, dp(sizeDp / 2).toFloat())
+    t.layoutParams = android.widget.LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+    return t
+}
+
+/** Thin progress bar. */
+fun Context.pbar(part: Double, color: Int, hDp: Int = 5): android.widget.LinearLayout {
+    val bar = android.widget.LinearLayout(this)
+    bar.background = box(C.card2, dp(3).toFloat())
+    val p = part.coerceIn(0.0, 1.0).toFloat()
+    val fill = android.view.View(this)
+    fill.background = box(color, dp(3).toFloat())
+    bar.addView(fill, android.widget.LinearLayout.LayoutParams(0, dp(hDp), maxOf(p, 0.001f)))
+    bar.addView(android.view.View(this), android.widget.LinearLayout.LayoutParams(0, dp(hDp), maxOf(1f - p, 0.001f)))
+    return bar
+}
+
+fun Context.pill(text: String, color: Int): android.widget.TextView {
+    val t = label(text, 11f, color)
+    t.background = box((color and 0x00FFFFFF) or 0x24000000, dp(20).toFloat())
+    t.setPadding(dp(8), dp(2), dp(8), dp(2))
+    return t
+}
+
+fun Context.flagBox(cc: String, sizeDp: Int = 36): android.widget.TextView {
+    val t = label(Net.flag(cc), (sizeDp * 0.5f), C.text)
+    t.gravity = android.view.Gravity.CENTER
+    t.background = box(C.card2, dp(10).toFloat())
+    t.layoutParams = android.widget.LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+    return t
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago" for a unix time in seconds. */
+fun Context.ago(t: Long): String {
+    val m = ((System.currentTimeMillis() / 1000 - t) / 60).coerceAtLeast(0)
+    return when {
+        m < 1 -> getString(R.string.just_now)
+        m < 60 -> getString(R.string.ago_m, m.toInt())
+        m < 1440 -> getString(R.string.ago_h, (m / 60).toInt())
+        else -> getString(R.string.ago_d, (m / 1440).toInt())
+    }
+}
+
+/** Card with an optional small title, added to a column. */
+fun Context.card(parent: android.widget.LinearLayout, title: String = ""): android.widget.LinearLayout {
+    val c = android.widget.LinearLayout(this)
+    c.orientation = android.widget.LinearLayout.VERTICAL
+    c.background = box(C.card, dp(16).toFloat(), C.line, 1)
+    c.setPadding(dp(14), dp(12), dp(14), dp(14))
+    if (title.isNotEmpty()) {
+        val t = label(title, 13f, C.muted, true)
+        t.setPadding(0, 0, 0, dp(8))
+        c.addView(t)
+    }
+    val lp = android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+    lp.topMargin = dp(10)
+    parent.addView(c, lp)
+    return c
+}
+
+fun uptime(sec: Double): String {
+    val s = sec.toLong()
+    val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60
+    return if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${m}m" else "${m}m"
 }

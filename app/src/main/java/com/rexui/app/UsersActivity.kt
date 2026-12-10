@@ -8,7 +8,6 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -16,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -41,17 +41,31 @@ class UsersActivity : AppCompatActivity() {
     private lateinit var empty: TextView
     private val ad = Ad()
     private var servers = listOf<Server>()
+    /** a list row: a server header (u == null) or a user. */
+    private class Row(val s: Server, val u: PUser?, val n: Int = 0, val on: Int = 0)
+    private var rows = listOf<Row>()
+    private val closed = HashSet<String>()
+    private var bulk = false
+    private val picked = LinkedHashSet<String>()
+    private lateinit var bulkBar: LinearLayout
+    private lateinit var snack: Snack
+    private fun key(u: PUser) = u.s.id + "/" + u.name
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setTitle(R.string.users_title)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.hide()
         filter = intent.getStringExtra("filter") ?: "all"
         srv = intent.getStringExtra("server")
 
+        val outer = LinearLayout(this)
+        outer.orientation = LinearLayout.VERTICAL
+        outer.addView(header(getString(R.string.users_title), false,
+            "☑" to { setBulk(!bulk) },
+            "⏱" to { trialStart() }))
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setPadding(dp(12), dp(10), dp(12), 0)
+        root.setPadding(dp(12), 0, dp(12), 0)
+        outer.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         val search = input(getString(R.string.search_users), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
         search.addTextChangedListener(object : TextWatcher {
@@ -78,11 +92,17 @@ class UsersActivity : AppCompatActivity() {
         lv.adapter = ad
         lv.divider = ColorDrawable(Color.TRANSPARENT)
         lv.dividerHeight = dp(8)
-        lv.setPadding(0, dp(4), 0, dp(8))
+        lv.setPadding(0, dp(4), 0, dp(90))
         lv.clipToPadding = false
         lv.setSelector(android.R.color.transparent)
-        lv.setOnItemClickListener { _, _, i, _ -> startActivity(Intent(this, UserActivity::class.java).putExtra("server", shown[i].s.id).putExtra("name", shown[i].name)) }
-        lv.setOnItemLongClickListener { _, _, i, _ -> actions(shown[i]); true }
+        lv.setOnItemClickListener { _, _, i, _ ->
+            val r = rows.getOrNull(i) ?: return@setOnItemClickListener
+            val u = r.u
+            if (u == null) { if (!closed.remove(r.s.id)) closed.add(r.s.id); apply() }
+            else if (bulk) { if (!picked.remove(key(u))) picked.add(key(u)); drawBulk(); ad.notifyDataSetChanged() }
+            else startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name))
+        }
+        lv.setOnItemLongClickListener { _, _, i, _ -> rows.getOrNull(i)?.u?.let { actions(it) }; true }
         swipe = SwipeRefreshLayout(this)
         swipe.setColorSchemeColors(C.accent)
         swipe.setProgressBackgroundColorSchemeColor(C.card2)
@@ -96,23 +116,21 @@ class UsersActivity : AppCompatActivity() {
         mid.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(mid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val add = button("+ " + getString(R.string.add_user), true)
-        add.setOnClickListener {
+        bulkBar = LinearLayout(this)
+        bulkBar.orientation = LinearLayout.HORIZONTAL
+        bulkBar.gravity = Gravity.CENTER_VERTICAL
+        bulkBar.background = box(C.card2, dp(14).toFloat(), C.line, 1)
+        bulkBar.setPadding(dp(10), dp(6), dp(6), dp(6))
+        bulkBar.visibility = View.GONE
+        val bl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        bl.setMargins(0, dp(2), 0, dp(4))
+        root.addView(bulkBar, 3, bl)
+        val frame = Nav.screen(this, outer, 1) {
             val i = Intent(this, AddUserActivity::class.java)
             if (srv != null) i.putExtra("server", srv)
             startActivity(i)
         }
-        val trial = button("⏱ " + getString(R.string.trial), false)
-        trial.setOnClickListener { trialStart() }
-        val bar = LinearLayout(this)
-        bar.orientation = LinearLayout.HORIZONTAL
-        bar.setPadding(dp(4), dp(4), dp(4), dp(14))
-        val tl = LinearLayout.LayoutParams(0, dp(52), 1f)
-        tl.marginEnd = dp(8)
-        bar.addView(trial, tl)
-        bar.addView(add, LinearLayout.LayoutParams(0, dp(52), 1.4f))
-        root.addView(bar)
-        setContentView(root)
+        snack = Snack(this, frame)
         drawChips()
     }
 
@@ -120,9 +138,12 @@ class UsersActivity : AppCompatActivity() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() { super.onResume(); Lock.check(this) { load() } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) { finish(); return true }
-        return super.onOptionsItemSelected(item)
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        setIntent(i)
+        i.getStringExtra("server")?.let { srv = it }
+        i.getStringExtra("filter")?.let { filter = it }
+        drawChips(); apply()
     }
 
     private fun drawChips() {
@@ -158,7 +179,7 @@ class UsersActivity : AppCompatActivity() {
     private val tick = object : Runnable {
         override fun run() { if (!swipe.isRefreshing) load(true); live.postDelayed(this, 3000) }
     }
-    override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick); snack.flush() }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
 
     private fun load(quiet: Boolean = false) {
@@ -202,6 +223,15 @@ class UsersActivity : AppCompatActivity() {
             else -> l.sortedBy { it.name.lowercase() }
         }
         shown = l
+        val groups = servers.size > 1 && srv == null
+        val out = mutableListOf<Row>()
+        if (groups) for (sv in servers) {
+            val us = l.filter { it.s.id == sv.id }
+            if (us.isEmpty()) continue
+            out.add(Row(sv, null, us.size, us.count { it.on > 0 }))
+            if (sv.id !in closed) us.forEach { out.add(Row(sv, it)) }
+        } else l.forEach { out.add(Row(it.s, it)) }
+        rows = out
         empty.text = if (swipe.isRefreshing) "" else getString(R.string.no_users)
         empty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
         ad.notifyDataSetChanged()
@@ -253,14 +283,16 @@ class UsersActivity : AppCompatActivity() {
     }
 
     /** Add days and / or GB, keeping everything else of the user as it is. */
-    private fun edit(u: PUser, days: Int, addGb: Double) {
-        work(u) {
+    private fun edit(u: PUser, days: Int, addGb: Double, now: Boolean = false) {
+        val job = {
             val d = Api.json(u.s, "api/user/detail", JSONObject().put("name", u.name))
             val b = JSONObject().put("name", u.name).put("pw", "").put("expmode", "add").put("days", days)
                 .put("lim", d.optDouble("lim", 0.0) + addGb).put("dev", d.optInt("dev")).put("rday", d.optInt("rday"))
                 .put("sni", d.optString("sni")).put("host", d.optString("host"))
             Api.json(u.s, "api/user/edit", b)
+            Unit
         }
+        if (now) job() else work(u) { job() }
     }
 
     private fun run(u: PUser, path: String, body: JSONObject) { work(u) { Api.json(u.s, path, body) } }
@@ -277,73 +309,180 @@ class UsersActivity : AppCompatActivity() {
         }
     }
 
+    // ---- quick menu (⋮), undo and bulk ----
+    private fun quick(anchor: View, u: PUser) {
+        val pb = LinearLayout(this)
+        pb.orientation = LinearLayout.VERTICAL
+        pb.background = box(C.card2, dp(14).toFloat(), C.line, 1)
+        pb.setPadding(dp(6), dp(6), dp(6), dp(6))
+        pb.elevation = dp(10).toFloat()
+        val pw = PopupWindow(pb, dp(210), ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        fun add(ic: String, t: String, col: Int, go: () -> Unit) {
+            val r = LinearLayout(this)
+            r.orientation = LinearLayout.HORIZONTAL
+            r.gravity = Gravity.CENTER_VERTICAL
+            r.setPadding(dp(10), dp(10), dp(10), dp(10))
+            val icv = label(ic, 15f, col)
+            r.addView(icv, LinearLayout.LayoutParams(dp(28), ViewGroup.LayoutParams.WRAP_CONTENT))
+            r.addView(label(t, 14f, col))
+            r.setOnClickListener { pw.dismiss(); go() }
+            pb.addView(r)
+        }
+        add("✎", getString(R.string.edit_user), C.text) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
+        add("📅", getString(R.string.add_30), C.text) { later(listOf(u), getString(R.string.done_30, u.name)) { edit(it, 30, 0.0, true) } }
+        add(if (u.disabled) "▶" else "⏸", getString(if (u.disabled) R.string.enable else R.string.disable), if (u.disabled) C.green else C.amber) {
+            later(listOf(u), getString(if (u.disabled) R.string.done_enabled else R.string.done_disabled, u.name)) { toggle(it) }
+        }
+        add("⋯", getString(R.string.more), C.muted) { actions(u) }
+        pw.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        pw.showAsDropDown(anchor, -dp(170), 0)
+    }
+
+    /** Run a change after the UNDO message goes away (4 s), unless UNDO is tapped. */
+    private fun later(us: List<PUser>, text: String, job: (PUser) -> Unit) {
+        snack.show(text, onUndo = { }, onCommit = {
+            pool.execute {
+                var err: String? = null
+                for (u in us) try { job(u) } catch (e: Net.Msg) { err = e.message } catch (e: Api.TwoFa) { err = getString(R.string.open_once) } catch (e: Exception) { err = getString(R.string.offline) }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                    load(true)
+                }
+            }
+        })
+    }
+
+    private fun toggle(u: PUser) { Api.json(u.s, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) }
+
+    private fun setBulk(on: Boolean) {
+        bulk = on
+        picked.clear()
+        drawBulk()
+        ad.notifyDataSetChanged()
+    }
+
+    private fun drawBulk() {
+        bulkBar.removeAllViews()
+        bulkBar.visibility = if (bulk) View.VISIBLE else View.GONE
+        if (!bulk) return
+        val n = label(getString(R.string.n_selected, picked.size), 13f, C.text, true)
+        n.setOnClickListener {
+            val vis = rows.mapNotNull { it.u }.map { key(it) }
+            if (picked.containsAll(vis)) picked.clear() else picked.addAll(vis)
+            drawBulk(); ad.notifyDataSetChanged()
+        }
+        bulkBar.addView(n, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        fun b(t: String, col: Int, go: (List<PUser>) -> Unit) {
+            val x = label(t, 13f, col, true)
+            x.background = box(C.card, dp(10).toFloat(), C.line, 1)
+            x.setPadding(dp(10), dp(7), dp(10), dp(7))
+            x.setOnClickListener {
+                val us = all.filter { key(it) in picked }
+                if (us.isNotEmpty()) { go(us); setBulk(false) }
+            }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.marginStart = dp(5)
+            bulkBar.addView(x, lp)
+        }
+        b("+30d", C.accent) { us -> later(us, getString(R.string.bulk_30, us.size)) { edit(it, 30, 0.0, true) } }
+        b("+10GB", C.purple) { us -> later(us, getString(R.string.bulk_10, us.size)) { if (it.lim > 0) edit(it, 0, 10.0, true) } }
+        b("⏸", C.amber) { us -> later(us, getString(R.string.bulk_off, us.size)) { if (!it.disabled) toggle(it) } }
+        val x = label("✕", 16f, C.muted)
+        x.setPadding(dp(10), dp(4), dp(6), dp(4))
+        x.setOnClickListener { setBulk(false) }
+        bulkBar.addView(x)
+    }
+
     // ---- rows ----
+    private fun status(u: PUser): Pair<String, Int> = when {
+        u.disabled -> getString(R.string.f_disabled) to C.muted
+        u.st == "expired" || (u.days != null && u.days < 0) -> getString(R.string.expired) to C.red
+        u.st == "limit" -> getString(R.string.no_data_left) to C.red
+        u.on > 0 -> getString(R.string.online) to C.green
+        u.expiring -> getString(R.string.expiring) to C.amber
+        else -> getString(R.string.offline_user) to C.muted
+    }
+
+    private fun daysText(u: PUser): Pair<String, Int> = when {
+        u.trial && u.expts > 0 -> getString(R.string.hours_left, maxOf(0, ((u.expts - System.currentTimeMillis() / 1000.0) / 3600).toInt())) to C.amber
+        u.fdays > 0 -> getString(R.string.first_use, u.fdays) to C.muted
+        u.days == null -> getString(R.string.never_exp) to C.muted
+        u.days < 0 -> getString(R.string.expired) to C.red
+        u.days == 0 -> getString(R.string.ends_today) to C.red
+        else -> getString(R.string.days_left, u.days) to (if (u.days <= 3) C.amber else C.muted)
+    }
+
     inner class Ad : BaseAdapter() {
-        override fun getCount() = shown.size
-        override fun getItem(position: Int): Any = shown[position]
+        override fun getCount() = rows.size
+        override fun getItem(position: Int): Any = rows[position]
         override fun getItemId(position: Int) = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val u = shown[position]
             val c = this@UsersActivity
+            val row = rows[position]
+            val u = row.u
+            if (u == null) {
+                val h = LinearLayout(c)
+                h.orientation = LinearLayout.HORIZONTAL
+                h.gravity = Gravity.CENTER_VERTICAL
+                h.setPadding(dp(4), dp(8), dp(4), 0)
+                h.addView(label(Net.flag(row.s.cc) + "  " + row.s.name, 14f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                h.addView(pill("● " + row.on + "/" + row.n, if (row.on > 0) C.green else C.muted))
+                h.addView(label("  " + (if (row.s.id in closed) "▸" else "▾"), 14f, C.muted))
+                return h
+            }
             val card = LinearLayout(c)
-            card.orientation = LinearLayout.VERTICAL
-            card.background = box(C.card, dp(14).toFloat(), C.line, 1)
-            card.setPadding(dp(14), dp(10), dp(14), dp(10))
-
+            card.orientation = LinearLayout.HORIZONTAL
+            card.gravity = Gravity.CENTER_VERTICAL
+            val sel = bulk && key(u) in picked
+            card.background = box(if (sel) 0xFF1A2747.toInt() else C.card, dp(14).toFloat(), if (sel) C.accent else C.line, 1)
+            card.setPadding(dp(12), dp(10), dp(4), dp(10))
+            if (bulk) {
+                val cb = label(if (sel) "☑" else "☐", 20f, if (sel) C.accent else C.muted)
+                cb.setPadding(0, 0, dp(10), 0)
+                card.addView(cb)
+            }
+            val av = avatar(u.name, if (u.disabled) C.card2 else PAL[Math.floorMod(u.name.hashCode(), PAL.size)], 38)
+            card.addView(av)
+            val col = LinearLayout(c)
+            col.orientation = LinearLayout.VERTICAL
+            col.setPadding(dp(12), 0, dp(6), 0)
             val top = LinearLayout(c)
             top.orientation = LinearLayout.HORIZONTAL
             top.gravity = Gravity.CENTER_VERTICAL
-            val dot = View(c)
-            dot.background = box(if (u.on > 0) C.green else C.line, dp(5).toFloat())
-            top.addView(dot, LinearLayout.LayoutParams(dp(9), dp(9)))
             val n = label(u.name, 15f, if (u.disabled) C.muted else C.text, true)
-            n.setPadding(dp(8), 0, dp(6), 0)
             n.maxLines = 1
             top.addView(n, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (u.trial) {
-                val tg = label(getString(R.string.trial), 10f, C.amber)
-                tg.background = box(C.card2, dp(8).toFloat(), C.amber, 1)
-                tg.setPadding(dp(6), dp(1), dp(6), dp(1))
-                val tl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                tl.marginEnd = dp(6)
-                top.addView(tg, tl)
-            }
-            top.addView(label(Net.flag(u.s.cc) + " " + u.s.name, 12f, C.muted))
-            card.addView(top)
-
-            val (st, col) = when {
-                u.disabled -> getString(R.string.f_disabled) to C.muted
-                u.st == "expired" || (u.days != null && u.days < 0) -> getString(R.string.expired) to C.red
-                u.st == "limit" -> getString(R.string.no_data_left) to C.red
-                u.trial && u.expts > 0 -> getString(R.string.hours_left, maxOf(0, ((u.expts - System.currentTimeMillis() / 1000.0) / 3600).toInt())) to C.amber
-                u.fdays > 0 -> getString(R.string.first_use, u.fdays) to C.muted
-                u.days == null -> getString(R.string.never_exp) to C.muted
-                u.days == 0 -> getString(R.string.ends_today) to C.amber
-                else -> getString(R.string.days_left, u.days) to (if (u.days <= 3) C.amber else C.muted)
-            }
-            val dat = if (u.lim > 0) gb(u.used) + " / " + fmtLim(u.lim) + " GB" else gb(u.used) + " GB · " + getString(R.string.unlimited)
-            val line = label("", 12f, C.muted)
-            line.text = PUser.kindName(u.kind) + "  ·  " + dat + (if (u.on > 0) "  ·  " + getString(R.string.online) + " " + u.on else "")
-            val stl = label(st, 12f, col)
-            stl.setPadding(0, dp(6), 0, 0)
-            card.addView(stl)
-            card.addView(line)
-            if (u.on > 0 || u.today > 0) {
-                val lv2 = label((if (u.on > 0) "↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " else "") + getString(R.string.today) + " " + size(u.today), 12f, if (u.on > 0) C.green else C.muted)
-                lv2.setPadding(0, dp(3), 0, 0)
-                card.addView(lv2)
-            }
+            if (u.trial) { val t = pill(getString(R.string.trial), C.amber); top.addView(t); (t.layoutParams as? LinearLayout.LayoutParams)?.marginEnd = dp(4) }
+            val (stt, stc) = status(u)
+            top.addView(pill("● $stt", stc))
+            col.addView(top)
+            val (dt, dc) = daysText(u)
+            val l2 = label(PUser.kindName(u.kind) + "  ·  ", 12f, C.muted)
+            l2.append(android.text.SpannableString(dt).also { it.setSpan(android.text.style.ForegroundColorSpan(dc), 0, dt.length, 0) })
+            l2.setPadding(0, dp(3), 0, 0)
+            col.addView(l2)
+            val l3 = LinearLayout(c)
+            l3.orientation = LinearLayout.HORIZONTAL
+            l3.gravity = Gravity.CENTER_VERTICAL
+            l3.setPadding(0, dp(6), 0, 0)
             if (u.lim > 0) {
-                val bar = LinearLayout(c)
-                bar.background = box(C.card2, dp(3).toFloat())
-                val fill = View(c)
-                fill.background = box(if (u.usedPart >= 0.9) C.red else C.accent, dp(3).toFloat())
-                val p = u.usedPart.coerceIn(0.0, 1.0).toFloat()
-                bar.addView(fill, LinearLayout.LayoutParams(0, dp(5), p))
-                bar.addView(View(c), LinearLayout.LayoutParams(0, dp(5), 1f - p))
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(5))
-                lp.topMargin = dp(6)
-                card.addView(bar, lp)
+                l3.addView(pbar(u.usedPart, if (u.usedPart >= 0.9) C.red else C.accent), LinearLayout.LayoutParams(0, dp(5), 1f))
+                val pt = label("  " + gb(u.used) + "/" + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%", 11f, C.muted)
+                l3.addView(pt)
+            } else l3.addView(label(gb(u.used) + " GB · " + getString(R.string.unlimited), 11f, C.muted))
+            col.addView(l3)
+            if (u.on > 0) {
+                val sp = label("↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " + getString(R.string.today) + " " + size(u.today), 11f, C.green)
+                sp.setPadding(0, dp(4), 0, 0)
+                col.addView(sp)
+            }
+            card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (!bulk) {
+                val more = label("⋮", 20f, C.muted)
+                more.gravity = Gravity.CENTER
+                more.setOnClickListener { quick(more, u) }
+                card.addView(more, LinearLayout.LayoutParams(dp(34), dp(44)))
             }
             return card
         }

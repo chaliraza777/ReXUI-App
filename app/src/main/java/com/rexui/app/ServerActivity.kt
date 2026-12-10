@@ -1,0 +1,360 @@
+package com.rexui.app
+
+import android.content.Intent
+import android.os.Bundle
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.MenuItem
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/** One server: status, today's traffic by hour, 24 h speed, protocols, quick actions, recent activity. */
+class ServerActivity : AppCompatActivity() {
+    private val pool = Executors.newSingleThreadExecutor()
+    private lateinit var s: Server
+    private lateinit var pane: LinearLayout
+    private lateinit var swipe: SwipeRefreshLayout
+    private var backup: ByteArray? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val sv0 = Store.get(this, intent.getStringExtra("id") ?: "")
+        if (sv0 == null) { finish(); return }
+        s = sv0
+        title = s.name
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        pane = LinearLayout(this)
+        pane.orientation = LinearLayout.VERTICAL
+        pane.setPadding(dp(14), dp(4), dp(14), dp(24))
+        val sv = ScrollView(this)
+        sv.addView(pane)
+        swipe = SwipeRefreshLayout(this)
+        swipe.setColorSchemeColors(C.accent)
+        swipe.setProgressBackgroundColorSchemeColor(C.card2)
+        swipe.addView(sv)
+        swipe.setOnRefreshListener { load() }
+        setContentView(swipe)
+        head(null, -1)
+    }
+
+    override fun onStart() { super.onStart(); Lock.onStart() }
+    override fun onStop() { super.onStop(); Lock.onStop() }
+    override fun onResume() { super.onResume(); Lock.check(this) { load() } }
+    override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == android.R.id.home) { finish(); return true }
+        return super.onOptionsItemSelected(item)
+    }
+
+    private fun load() {
+        swipe.isRefreshing = true
+        pool.execute {
+            var err: String? = null
+            var st: JSONObject? = null
+            var hist: JSONObject? = null
+            var logs: JSONObject? = null
+            val ping = Net.ping(s.url)
+            try {
+                st = Api.json(s, "api/state")
+                hist = try { Api.json(s, "api/hist") } catch (e: Exception) { null }
+                logs = try { Api.json(s, "api/logs", JSONObject()) } catch (e: Exception) { null }
+            } catch (e: Api.TwoFa) { err = getString(R.string.open_once) }
+            catch (e: Net.Msg) { err = if (e.message == "login") getString(R.string.login_bad) else e.message }
+            catch (e: Exception) { err = getString(R.string.offline) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                swipe.isRefreshing = false
+                if (st == null) { head(null, ping?.toInt() ?: -1); pane.addView(msg(err ?: getString(R.string.offline), C.red)) }
+                else show(st, hist, logs, ping?.toInt() ?: -1)
+            }
+        }
+    }
+
+    private fun msg(t: String, col: Int): TextView {
+        val v = label(t, 14f, col)
+        v.setPadding(dp(4), dp(16), dp(4), 0)
+        return v
+    }
+
+    private fun head(st: JSONObject?, ping: Int) {
+        pane.removeAllViews()
+        val c = card(pane)
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.gravity = Gravity.CENTER_VERTICAL
+        r.addView(flagBox(s.cc, 48))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(12), 0, dp(8), 0)
+        col.addView(label(s.name, 18f, C.text, true))
+        val h = try { java.net.URL(s.url).host } catch (e: Exception) { s.url }
+        val sub = label(if (s.loc.isEmpty()) h else "$h\n${s.loc}", 12f, C.muted)
+        sub.ellipsize = TextUtils.TruncateAt.END
+        col.addView(sub)
+        r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (st != null) r.addView(pill("● " + getString(R.string.online), C.green))
+        else if (ping >= 0) r.addView(pill("● " + getString(R.string.ms, ping), C.amber))
+        c.addView(r)
+    }
+
+    private fun stat(row: LinearLayout, k: String, v: String, sub: String, col: Int, part: Double? = null) {
+        val t = LinearLayout(this)
+        t.orientation = LinearLayout.VERTICAL
+        t.background = box(C.card2, dp(12).toFloat())
+        t.setPadding(dp(12), dp(10), dp(12), dp(10))
+        t.addView(label(k, 11f, C.muted))
+        t.addView(label(v, 17f, col, true))
+        if (sub.isNotEmpty()) t.addView(label(sub, 11f, C.muted))
+        if (part != null) {
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(5))
+            lp.topMargin = dp(6)
+            t.addView(pbar(part, if (part >= 0.9) C.red else col), lp)
+        }
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        lp.setMargins(dp(3), dp(3), dp(3), dp(3))
+        row.addView(t, lp)
+    }
+
+    private fun row(c: LinearLayout): LinearLayout {
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        c.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        return r
+    }
+
+    private fun show(st: JSONObject, hist: JSONObject?, logs: JSONObject?, ping: Int) {
+        head(st, ping)
+
+        // ---- status ----
+        val c1 = card(pane, getString(R.string.status))
+        val cpu = st.optDouble("cpu", 0.0)
+        val ram = st.optJSONArray("ram")
+        val ru = ram?.optDouble(0) ?: 0.0; val rt = ram?.optDouble(1) ?: 0.0
+        val disk = st.optJSONArray("disk")
+        val du = disk?.optDouble(0) ?: 0.0; val dt = disk?.optDouble(1) ?: 0.0
+        val r1 = row(c1)
+        stat(r1, getString(R.string.ping), if (ping >= 0) getString(R.string.ms, ping) else "–", "", if (ping in 0..150) C.green else C.amber)
+        stat(r1, getString(R.string.uptime), uptime(st.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0), "", C.text)
+        val r2 = row(c1)
+        stat(r2, getString(R.string.cpu), String.format(Locale.US, "%.0f%%", cpu), "", C.accent, cpu / 100)
+        stat(r2, getString(R.string.ram), if (rt > 0) String.format(Locale.US, "%.0f%%", ru * 100 / rt) else "–", size(ru) + " / " + size(rt), C.purple, if (rt > 0) ru / rt else 0.0)
+        val r3 = row(c1)
+        stat(r3, getString(R.string.disk), if (dt > 0) String.format(Locale.US, "%.0f%%", du * 100 / dt) else "–", size(du) + " / " + size(dt), C.teal, if (dt > 0) du / dt else 0.0)
+        val ua = st.optJSONArray("users")
+        stat(r3, getString(R.string.users), (st.optJSONArray("online")?.length() ?: 0).toString() + " / " + (ua?.length() ?: 0), getString(R.string.online), C.green)
+        val r4 = row(c1)
+        stat(r4, "↓ " + getString(R.string.download_s), speed(st.optDouble("rx", 0.0)), "", C.accent)
+        stat(r4, "↑ " + getString(R.string.upload_s), speed(st.optDouble("tx", 0.0)), "", C.purple)
+
+        // ---- today's traffic by hour ----
+        val days = st.optJSONObject("stats")?.optJSONArray("days") ?: JSONArray()
+        fun dayTotal(i: Int) = days.optJSONArray(i)?.let { it.optDouble(1) + it.optDouble(2) } ?: 0.0
+        val today = if (days.length() > 0) dayTotal(days.length() - 1) else 0.0
+        val yest = if (days.length() > 1) dayTotal(days.length() - 2) else 0.0
+        val c2 = card(pane, getString(R.string.traffic_today))
+        val tr = LinearLayout(this)
+        tr.orientation = LinearLayout.HORIZONTAL
+        tr.gravity = Gravity.BOTTOM
+        tr.addView(label(size(today), 24f, C.text, true))
+        if (yest > 0) {
+            val pct = ((today - yest) / yest * 100).toInt()
+            val t = label((if (pct >= 0) "▲ " else "▼ ") + Math.abs(pct) + "%  " + getString(R.string.vs_yesterday), 12f, if (pct >= 0) C.green else C.amber)
+            t.setPadding(dp(10), 0, 0, dp(4))
+            tr.addView(t)
+        }
+        c2.addView(tr)
+        if (hist != null) {
+            val t = hist.optJSONArray("t") ?: JSONArray()
+            val rx = hist.optJSONArray("rx") ?: JSONArray()
+            val tx = hist.optJSONArray("tx") ?: JSONArray()
+            val now = System.currentTimeMillis() / 1000
+            val hours = DoubleArray(24)
+            var last = 0L
+            for (i in 0 until t.length()) {
+                val ts = t.optLong(i)
+                val k = ((ts - (now - 86400)) / 3600).toInt()
+                val gap = if (last > 0) (ts - last).coerceIn(1, 600) else 60
+                last = ts
+                if (k in 0..23) hours[k] += (rx.optDouble(i, 0.0) + tx.optDouble(i, 0.0)) * gap
+            }
+            val b = Bars(this)
+            b.values = hours
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90))
+            lp.topMargin = dp(10)
+            c2.addView(b, lp)
+            c2.addView(label(getString(R.string.last_24h), 11f, C.muted))
+
+            // ---- speed, last 24 hours ----
+            val n = t.length()
+            if (n > 2) {
+                val step = maxOf(1, n / 120)
+                val m = (n + step - 1) / step
+                val dn = DoubleArray(m); val up = DoubleArray(m)
+                for (j in 0 until m) {
+                    var a = 0.0; var bb = 0.0; var cnt = 0
+                    for (i in j * step until minOf(n, (j + 1) * step)) { a += rx.optDouble(i, 0.0); bb += tx.optDouble(i, 0.0); cnt++ }
+                    dn[j] = a / maxOf(1, cnt); up[j] = bb / maxOf(1, cnt)
+                }
+                val c3 = card(pane, getString(R.string.speed_24h))
+                val lg = label("", 12f, C.muted)
+                lg.text = "● ↓ " + speed(dn.maxOrNull() ?: 0.0) + " max     "
+                lg.setTextColor(C.accent)
+                val lg2 = label("● ↑ " + speed(up.maxOrNull() ?: 0.0) + " max", 12f, C.purple)
+                val lr = LinearLayout(this)
+                lr.addView(lg); lr.addView(lg2)
+                c3.addView(lr)
+                val ln = Line(this)
+                ln.values = dn
+                ln.second = up
+                val lp2 = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110))
+                lp2.topMargin = dp(8)
+                c3.addView(ln, lp2)
+            }
+        }
+
+        // ---- protocols, last 30 days ----
+        val p30 = st.optJSONObject("stats")?.optJSONObject("p30")
+        if (p30 != null && p30.length() > 0) {
+            val items = mutableListOf<Pair<String, Double>>()
+            val ks = p30.keys()
+            while (ks.hasNext()) { val k = ks.next(); val a = p30.optJSONArray(k); items.add(k to ((a?.optDouble(0) ?: 0.0) + (a?.optDouble(1) ?: 0.0))) }
+            items.sortByDescending { it.second }
+            val top = items.take(5).toMutableList()
+            val rest = items.drop(5).sumOf { it.second }
+            if (rest > 0) top.add(getString(R.string.other) to rest)
+            val total = top.sumOf { it.second }
+            if (total > 0) {
+                val c4 = card(pane, getString(R.string.protocols_30))
+                val r = LinearLayout(this)
+                r.orientation = LinearLayout.HORIZONTAL
+                r.gravity = Gravity.CENTER_VERTICAL
+                val dn = Donut(this)
+                dn.values = top.map { it.second }.toDoubleArray()
+                dn.center = size(total)
+                r.addView(dn, LinearLayout.LayoutParams(dp(120), dp(120)))
+                val lg = LinearLayout(this)
+                lg.orientation = LinearLayout.VERTICAL
+                lg.setPadding(dp(16), 0, 0, 0)
+                top.forEachIndexed { i, (k, v) ->
+                    val l = LinearLayout(this)
+                    l.orientation = LinearLayout.HORIZONTAL
+                    l.gravity = Gravity.CENTER_VERTICAL
+                    l.setPadding(0, dp(2), 0, dp(2))
+                    l.addView(label("●", 12f, PAL[i % PAL.size]))
+                    val nm = label(" $k", 12f, C.text)
+                    nm.maxLines = 1
+                    nm.ellipsize = TextUtils.TruncateAt.END
+                    l.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    l.addView(label(String.format(Locale.US, "%.0f%%", v * 100 / total), 12f, C.muted))
+                    lg.addView(l)
+                }
+                r.addView(lg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                c4.addView(r)
+            }
+        }
+
+        // ---- quick actions ----
+        val c5 = card(pane, getString(R.string.quick_actions))
+        val acts = listOf(
+            Triple("🖥", getString(R.string.open_panel)) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
+            Triple("⚡", getString(R.string.speed_test)) { ooklaTest(s) },
+            Triple("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
+            Triple("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
+            Triple("↻", getString(R.string.restart_xray)) {
+                AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
+                    .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
+            },
+            Triple("⬇", getString(R.string.backup)) { saveBackup() },
+        )
+        var ar: LinearLayout? = null
+        acts.forEachIndexed { i, (ic, t, go) ->
+            if (i % 3 == 0) ar = row(c5)
+            val b = LinearLayout(this)
+            b.orientation = LinearLayout.VERTICAL
+            b.gravity = Gravity.CENTER
+            b.background = box(C.card2, dp(12).toFloat())
+            b.setPadding(dp(4), dp(12), dp(4), dp(12))
+            val ict = label(ic, 20f, C.accent)
+            ict.gravity = Gravity.CENTER
+            b.addView(ict)
+            val tt = label(t, 11f, C.text)
+            tt.gravity = Gravity.CENTER
+            tt.maxLines = 2
+            b.addView(tt)
+            b.setOnClickListener { go() }
+            val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3))
+            ar?.addView(b, lp)
+        }
+
+        // ---- recent alerts / activity ----
+        val al = mutableListOf<Pair<Long, Pair<String, Int>>>()
+        val now = System.currentTimeMillis() / 1000
+        val svc = st.optJSONArray("svc") ?: JSONArray()
+        for (i in 0 until svc.length()) {
+            val o = svc.optJSONObject(i) ?: continue
+            val x = o.optString("st")
+            if (x == "FAILED" || x == "IDLE") al.add(now to (getString(R.string.svc_down, o.optString("name")) to C.red))
+        }
+        if (cpu >= 90) al.add(now to (getString(R.string.high_cpu, cpu.toInt()) to C.amber))
+        if (rt > 0 && ru / rt >= 0.9) al.add(now to (getString(R.string.high_ram, (ru * 100 / rt).toInt()) to C.amber))
+        if (dt > 0 && du / dt >= 0.9) al.add(now to (getString(R.string.high_disk, (du * 100 / dt).toInt()) to C.amber))
+        val act = logs?.optJSONArray("activity") ?: JSONArray()
+        for (i in 0 until minOf(8, act.length())) {
+            val o = act.optJSONObject(i) ?: continue
+            al.add(o.optLong("t") to (o.optString("a") to C.text))
+        }
+        val c6 = card(pane, getString(R.string.recent_alerts))
+        if (al.isEmpty()) c6.addView(label(getString(R.string.all_good), 13f, C.green))
+        for ((t, p) in al) {
+            val l = LinearLayout(this)
+            l.orientation = LinearLayout.HORIZONTAL
+            l.setPadding(0, dp(5), 0, dp(5))
+            l.addView(label("●  ", 12f, if (p.second == C.text) C.accent else p.second))
+            l.addView(label(p.first, 13f, p.second), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            l.addView(label("  " + ago(t), 11f, C.muted))
+            c6.addView(l)
+        }
+    }
+
+    // ---- backup: download from the panel, then let the user pick where to save it ----
+    private fun saveBackup() {
+        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            val r = try { Api.call(s, "api/backup", timeout = 60000).body.toByteArray(Charsets.UTF_8) } catch (e: Exception) { null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (r == null) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                backup = r
+                val d = java.text.SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(java.util.Date())
+                val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "rexui-" + s.name.replace(Regex("[^A-Za-z0-9_-]"), "") + "-" + d + ".json")
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(i, 31)
+                } catch (e: Exception) { }
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        val b = backup
+        backup = null
+        if (requestCode != 31 || resultCode != RESULT_OK || uri == null || b == null) return
+        val ok = try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(b) } != null } catch (e: Exception) { false }
+        Toast.makeText(this, if (ok) R.string.saved else R.string.download_fail, Toast.LENGTH_LONG).show()
+    }
+}

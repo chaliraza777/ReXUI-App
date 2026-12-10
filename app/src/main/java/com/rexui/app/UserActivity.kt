@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -176,6 +178,8 @@ class UserActivity : AppCompatActivity() {
         kv(c2, getString(R.string.connected), if (ips.isEmpty()) getString(R.string.none) else ips.joinToString("\n"), if (ips.isEmpty()) C.muted else C.green)
         if (d.optString("note").isNotEmpty()) kv(c2, getString(R.string.note), d.optString("note"))
 
+        configs(d)
+
         // actions
         btn(getString(R.string.share_qr), true) { startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) }
         row2(getString(R.string.edit_user), { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) },
@@ -244,6 +248,83 @@ class UserActivity : AppCompatActivity() {
                 if (err == null && close) finish() else load()
             }
         }
+    }
+
+    // ---- Config & QR: every link of the user, its QR and the raw text ----
+    private var cfgPick = 0
+
+    private fun configs(d: JSONObject) {
+        val l = mutableListOf<Pair<String, String>>()
+        val a = d.optJSONArray("links") ?: JSONArray()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val u = o.optString("url")
+            if (u.isNotEmpty()) l.add(o.optString("name").ifEmpty { u.substringBefore("://").uppercase() } to u)
+        }
+        d.optString("sub").takeIf { it.isNotEmpty() }?.let { l.add(getString(R.string.sub_link) to it) }
+        d.optString("jsub").takeIf { it.isNotEmpty() }?.let { l.add("JSON " + getString(R.string.sub_link) to it) }
+        if (l.isEmpty()) return
+        if (cfgPick >= l.size) cfgPick = 0
+        val c = card(pane, getString(R.string.config_qr))
+        val hs = HorizontalScrollView(this)
+        hs.isHorizontalScrollBarEnabled = false
+        val chips = LinearLayout(this)
+        hs.addView(chips)
+        c.addView(hs)
+        val iv = ImageView(this)
+        iv.background = box(-0x1, dp(12).toFloat())
+        iv.setPadding(dp(10), dp(10), dp(10), dp(10))
+        val ilp = LinearLayout.LayoutParams(dp(230), dp(230))
+        ilp.gravity = android.view.Gravity.CENTER_HORIZONTAL
+        ilp.setMargins(0, dp(12), 0, dp(10))
+        c.addView(iv, ilp)
+        val raw = label("", 12f, C.text)
+        raw.typeface = android.graphics.Typeface.MONOSPACE
+        raw.background = box(C.bg, dp(10).toFloat(), C.line, 1)
+        raw.setPadding(dp(10), dp(8), dp(10), dp(8))
+        raw.maxLines = 4
+        raw.ellipsize = android.text.TextUtils.TruncateAt.END
+        raw.setOnClickListener { raw.maxLines = if (raw.maxLines == 4) 40 else 4; raw.ellipsize = if (raw.maxLines == 4) android.text.TextUtils.TruncateAt.END else null }
+        raw.setOnLongClickListener { copy(l[cfgPick].second); true }
+        c.addView(raw, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val hint = label(getString(R.string.tap_expand), 11f, C.muted)
+        hint.setPadding(dp(2), dp(4), 0, 0)
+        c.addView(hint)
+        val br = LinearLayout(this)
+        br.orientation = LinearLayout.HORIZONTAL
+        val cp = button("⧉  " + getString(R.string.copy_link), true)
+        val sh = button("↗  " + getString(R.string.share), false)
+        val l1 = LinearLayout.LayoutParams(0, dp(46), 1f); l1.marginEnd = dp(8)
+        br.addView(cp, l1)
+        br.addView(sh, LinearLayout.LayoutParams(0, dp(46), 1f))
+        val blp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        blp.topMargin = dp(10)
+        c.addView(br, blp)
+        cp.setOnClickListener { copy(l[cfgPick].second) }
+        sh.setOnClickListener {
+            val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, l[cfgPick].second)
+            try { startActivity(Intent.createChooser(i, l[cfgPick].first)) } catch (e: Exception) { }
+        }
+        fun pick(k: Int) {
+            cfgPick = k
+            chips.removeAllViews()
+            l.forEachIndexed { i, (n, _) ->
+                val ch = chip(n, i == k)
+                ch.setOnClickListener { pick(i) }
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                lp.marginEnd = dp(6)
+                chips.addView(ch, lp)
+            }
+            raw.text = l[k].second
+            iv.setImageBitmap(try { Qr.make(l[k].second, 600) } catch (e: Exception) { null })
+        }
+        pick(cfgPick)
+    }
+
+    private fun copy(t: String) {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("ReXUI", t))
+        if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun fmt(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else v.toString()

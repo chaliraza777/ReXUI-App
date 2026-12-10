@@ -25,7 +25,10 @@
             android:name=".PanelActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
-        <activity android:name=".UsersActivity" android:exported="false" />
+        <activity android:name=".UsersActivity" android:exported="false" android:windowSoftInputMode="adjustPan" />
+        <activity android:name=".ServerActivity" android:exported="false" />
+        <activity android:name=".AlertsActivity" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".AddUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ShareActivity" android:exported="false" />
         <activity android:name=".UserActivity" android:exported="false" />

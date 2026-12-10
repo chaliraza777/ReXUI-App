@@ -2,6 +2,15 @@
 
 Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all your VPS panels in one place and open any of them with one tap.
 
+### New in 1.1
+- **New look** with bottom tabs: **Servers · Users · Alerts · Settings**, and a round **+** button.
+- **Servers:** summary on top (servers online, users online, today's traffic, average ping) and new cards with CPU / RAM bars, live speed line, users online and today / month traffic.
+- **Server screen** (tap a card): ping, uptime, CPU, RAM, disk, today's traffic by hour (vs yesterday), 24 h speed chart, protocols of the last 30 days, quick actions (open panel, Speedtest by Ookla, users, add user, restart Xray, **backup download**) and recent alerts.
+- **Users:** grouped by server (tap a header to fold it), avatar, data bar with %, coloured days left and status. **⋮ quick menu** with Edit, +30 days, Disable and **UNDO**. **Select many** (☑) for +30 days, +10 GB or disable.
+- **Config & QR** on the user screen: every link of the user (VLESS, VMess, Trojan, … and the subscription) with its QR, the raw text, Copy and Share.
+- **Alerts tab:** problems of all servers in one list (offline, service stopped, high CPU / RAM / disk, users expiring or almost out of data) and the panel's activity log.
+- **Settings tab:** alerts, expiry reminder, app lock, export / import, updates.
+
 - Add a server with its **panel link, username and password**. The app checks the link and the login first.
 - Flag, city and provider of each server are found by themselves.
 - Server cards in the panel's dark style: online / offline, ping, **users, online now, CPU, RAM and today's traffic**. Pull down to refresh.
@@ -15,12 +24,12 @@ Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all 
 - **Offline alerts:** a notification when a server stops answering, and again when it is back (checked about every 15 minutes).
 - **Updates:** the app tells you when a new version is out.
 - **Export / import** the server list in a password-protected file, to move to a new phone.
-- Long press a server: edit, copy the panel link, open in browser, move up, remove.
+- Long press a server (or ⋮): open panel, edit, copy the panel link, open in browser, move up, remove.
 - The panel opens inside the app and logs in by itself (2FA and captcha still work).
 - Downloads (backups, configs, QR codes), share and copy work inside the app.
 - Self-signed panel certificates are saved when you add the server. If the certificate changes later, the app asks first.
 - Links, usernames and passwords are saved only on the phone, encrypted with the Android Keystore.
-- Optional **App lock** with fingerprint or the phone's screen lock (menu → App lock).
+- Optional **App lock** with fingerprint or the phone's screen lock (Settings → App lock).
 - English, فارسی, Русский, 中文, العربية (follows the phone's language).
 
 Needs Android 8 or newer. Works with every ReXUI version, no change on the server.

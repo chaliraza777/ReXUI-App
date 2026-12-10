@@ -1,0 +1,215 @@
+package com.rexui.app
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import java.util.concurrent.Executors
+
+/** Settings tab: alerts, app lock, servers backup, updates. */
+class SettingsActivity : AppCompatActivity() {
+    private val pool = Executors.newSingleThreadExecutor()
+    private var pendingPw = ""
+    private lateinit var pane: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        supportActionBar?.hide()
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.addView(header(getString(R.string.tab_settings), false))
+        pane = LinearLayout(this)
+        pane.orientation = LinearLayout.VERTICAL
+        pane.setPadding(dp(14), 0, dp(14), dp(24))
+        val sv = ScrollView(this)
+        sv.addView(pane)
+        root.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        Nav.screen(this, root, 3)
+        draw()
+    }
+
+    override fun onStart() { super.onStart(); Lock.onStart() }
+    override fun onStop() { super.onStop(); Lock.onStop() }
+    override fun onResume() { super.onResume(); Lock.check(this) { draw() } }
+    override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
+
+    private fun item(c: LinearLayout, icon: String, title: String, sub: String, on: Boolean?, go: () -> Unit) {
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.gravity = Gravity.CENTER_VERTICAL
+        r.setPadding(0, dp(10), 0, dp(10))
+        val ic = label(icon, 17f, C.accent)
+        ic.gravity = Gravity.CENTER
+        ic.background = box(C.card2, dp(10).toFloat())
+        r.addView(ic, LinearLayout.LayoutParams(dp(38), dp(38)))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(12), 0, dp(8), 0)
+        col.addView(label(title, 15f, C.text))
+        if (sub.isNotEmpty()) col.addView(label(sub, 12f, C.muted))
+        r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (on != null) {
+            val sw = LinearLayout(this)
+            sw.gravity = if (on) Gravity.END else Gravity.START
+            sw.background = box(if (on) C.accent else C.card2, dp(14).toFloat(), if (on) C.accent else C.line, 1)
+            sw.setPadding(dp(3), dp(3), dp(3), dp(3))
+            val knob = TextView(this)
+            knob.background = box(android.graphics.Color.WHITE, dp(11).toFloat())
+            sw.addView(knob, LinearLayout.LayoutParams(dp(22), dp(22)))
+            r.addView(sw, LinearLayout.LayoutParams(dp(50), dp(28)))
+        } else r.addView(label("›", 20f, C.muted))
+        r.setOnClickListener { go() }
+        c.addView(r)
+    }
+
+    private fun draw() {
+        pane.removeAllViews()
+        val c1 = card(pane, getString(R.string.notifications))
+        item(c1, "🔔", getString(R.string.alerts), getString(R.string.alerts_sub), Store.alertsOn(this)) {
+            val on = !Store.alertsOn(this)
+            Store.setAlerts(this, on)
+            if (on) { Alerts.schedule(this); askPerm() } else Alerts.cancel(this)
+            draw()
+        }
+        item(c1, "📅", getString(R.string.expiry_reminder), getString(R.string.expiry_sub), Store.expiryOn(this)) {
+            val on = !Store.expiryOn(this)
+            Store.setExpiry(this, on)
+            if (on) { Alerts.scheduleExpiry(this); askPerm() } else Alerts.cancelExpiry(this)
+            draw()
+        }
+        val c2 = card(pane, getString(R.string.security))
+        item(c2, "🔒", getString(R.string.app_lock), getString(R.string.lock_sub), Store.lockOn(this)) {
+            val on = !Store.lockOn(this)
+            if (on && !Lock.can(this)) { Toast.makeText(this, R.string.lock_none, Toast.LENGTH_LONG).show(); return@item }
+            Store.setLock(this, on)
+            if (on) Lock.markUnlocked()
+            draw()
+        }
+        val c3 = card(pane, getString(R.string.servers_backup))
+        item(c3, "⬆", getString(R.string.export), getString(R.string.export_sub), null) { exportStart() }
+        item(c3, "⬇", getString(R.string.import_), getString(R.string.import_sub), null) { importStart() }
+        val c4 = card(pane, getString(R.string.about))
+        val v = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+        item(c4, "⟳", getString(R.string.check_update), "ReXUI App v$v", null) { checkUpdate(true) }
+        item(c4, "★", "GitHub", "github.com/chaliraza777/ReXUI-App", null) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
+        }
+    }
+
+    private fun askPerm() {
+        if (Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9)
+    }
+
+    private fun form(): LinearLayout {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(8), dp(20), 0)
+        return box
+    }
+
+    private fun field(box: LinearLayout, hint: Int, type: Int, v: String): EditText {
+        val e = EditText(this)
+        e.setHint(hint)
+        e.inputType = type
+        e.setSingleLine()
+        e.setText(v)
+        box.addView(e)
+        return e
+    }
+
+    private fun note(box: LinearLayout, text: Int): TextView {
+        val t = TextView(this)
+        t.textSize = 13f
+        t.setTextColor(C.muted)
+        t.setPadding(0, dp(8), 0, dp(4))
+        t.setText(text)
+        box.addView(t)
+        return t
+    }
+
+    // ---- Backup ----
+    private fun askPw(onOk: (String) -> Unit) {
+        val box = form()
+        val pw = field(box, R.string.backup_pw, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, "")
+        val msg = note(box, R.string.backup_hint)
+        val d = AlertDialog.Builder(this).setTitle(R.string.backup_pw).setView(box)
+            .setPositiveButton(android.R.string.ok, null).setNegativeButton(R.string.cancel, null).create()
+        d.setOnShowListener {
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val p = pw.text.toString()
+                if (p.length < 6) { msg.setTextColor(C.red); msg.setText(R.string.err_pw); return@setOnClickListener }
+                d.dismiss(); onOk(p)
+            }
+        }
+        d.show()
+    }
+
+    private fun exportStart() {
+        askPw { p ->
+            pendingPw = p
+            val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE, "rexui-servers.json")
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, 21)
+            } catch (e: Exception) { }
+        }
+    }
+
+    private fun importStart() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, 22)
+        } catch (e: Exception) { }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) return
+        if (requestCode == 21) {
+            val pw = pendingPw
+            pendingPw = ""
+            val servers = Store.load(this)
+            pool.execute {
+                val ok = try {
+                    val text = Backup.export(servers, pw)
+                    contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
+                } catch (e: Exception) { false }
+                runOnUiThread { Toast.makeText(this, if (ok) R.string.exported else R.string.download_fail, Toast.LENGTH_LONG).show() }
+            }
+        } else if (requestCode == 22) {
+            val text = try { contentResolver.openInputStream(uri)?.use { String(it.readBytes(), Charsets.UTF_8) } } catch (e: Exception) { null }
+            if (text == null) { Toast.makeText(this, R.string.import_fail, Toast.LENGTH_LONG).show(); return }
+            askPw { p ->
+                pool.execute {
+                    val got = try { Backup.import(text, p) } catch (e: Exception) { null }
+                    runOnUiThread {
+                        if (got == null) { Toast.makeText(this, R.string.import_fail, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                        val l = Store.load(this)
+                        for (s in got) {
+                            val i = l.indexOfFirst { it.url == s.url && it.user == s.user }
+                            if (i >= 0) { s.id = l[i].id; l[i] = s } else l.add(s)
+                        }
+                        Store.save(this, l)
+                        Toast.makeText(this, getString(R.string.imported, got.size), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+}

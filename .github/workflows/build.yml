@@ -71,17 +71,17 @@ jobs:
       - name: Rename
         run: |
           mkdir out
-          cp app/build/outputs/apk/release/*.apk "out/ReXUI-App-1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/*.apk "out/ReXUI-App-1.1.${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ReXUI-App-1.0.${{ github.run_number }}
+          name: ReXUI-App-1.1.${{ github.run_number }}
           path: out/*.apk
 
       - name: Release
         if: env.NEWKEY != '1'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: ReXUI App 1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: ReXUI App 1.1.${{ github.run_number }}
           files: out/*.apk

@@ -36,3 +36,22 @@ object Updater {
         null
     }
 }
+
+/** Look for a new version and offer the download. manual = say so when already up to date. */
+fun android.app.Activity.checkUpdate(manual: Boolean) {
+    Thread {
+        val r = Updater.latest()
+        val cur = try { Updater.current(this) } catch (e: Exception) { 0L }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            if (r != null && r.code > cur) {
+                androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.update_title)
+                    .setMessage(getString(R.string.update_msg, r.name))
+                    .setPositiveButton(R.string.download) { _, _ ->
+                        try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.url))) } catch (e: Exception) { }
+                    }
+                    .setNegativeButton(R.string.later, null).show()
+            } else if (manual) android.widget.Toast.makeText(this, if (r == null) R.string.offline else R.string.latest, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }.start()
+}
