@@ -38,7 +38,11 @@ class UsersActivity : Base() {
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var chips: LinearLayout
     private lateinit var note: TextView
-    private lateinit var empty: TextView
+    private lateinit var empty: View
+    private lateinit var emptyT: TextView
+    private lateinit var recentRow: LinearLayout
+    private lateinit var search: android.widget.EditText
+    private var sort = "name"
     private val ad = Ad()
     private var servers = listOf<Server>()
     /** a list row: a server header (u == null) or a user. */
@@ -60,6 +64,7 @@ class UsersActivity : Base() {
         val outer = LinearLayout(this)
         outer.orientation = LinearLayout.VERTICAL
         outer.addView(header(getString(R.string.users_title), false,
+            "⇅" to { pickSort() },
             "☑" to { setBulk(!bulk) },
             "⏱ " + getString(R.string.trial) to { trialStart() }))
         val root = LinearLayout(this)
@@ -69,13 +74,25 @@ class UsersActivity : Base() {
         outer.isFocusableInTouchMode = true
         outer.requestFocus()
 
-        val search = input(getString(R.string.search_users), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        sort = getSharedPreferences("rexui", MODE_PRIVATE).getString("sort", "name") ?: "name"
+        search = input(getString(R.string.search_users), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        search.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        search.setOnEditorActionListener { _, _, _ -> remember(q); false }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) { q = s?.toString()?.trim()?.lowercase() ?: ""; apply() }
+            override fun afterTextChanged(s: Editable?) { q = s?.toString()?.trim()?.lowercase() ?: ""; drawRecent(); apply() }
         })
         root.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val rs = HorizontalScrollView(this)
+        rs.isHorizontalScrollBarEnabled = false
+        recentRow = LinearLayout(this)
+        recentRow.orientation = LinearLayout.HORIZONTAL
+        recentRow.gravity = Gravity.CENTER_VERTICAL
+        recentRow.setPadding(0, dp(6), 0, 0)
+        rs.addView(recentRow)
+        root.addView(rs)
+        drawRecent()
 
         val hs = HorizontalScrollView(this)
         hs.isHorizontalScrollBarEnabled = false
@@ -102,7 +119,7 @@ class UsersActivity : Base() {
             val u = r.u
             if (u == null) { if (!closed.remove(r.s.id)) closed.add(r.s.id); apply() }
             else if (bulk) { if (!picked.remove(key(u))) picked.add(key(u)); drawBulk(); ad.notifyDataSetChanged() }
-            else startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name))
+            else { remember(q); startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
         }
         lv.setOnItemLongClickListener { _, _, i, _ -> rows.getOrNull(i)?.u?.let { actions(it) }; true }
         swipe = SwipeRefreshLayout(this)
@@ -110,9 +127,9 @@ class UsersActivity : Base() {
         swipe.setProgressBackgroundColorSchemeColor(C.card2)
         swipe.addView(lv)
         swipe.setOnRefreshListener { load() }
-        empty = label("", 14f, C.muted)
-        empty.gravity = Gravity.CENTER
-        empty.setPadding(dp(24), dp(40), dp(24), 0)
+        val eb = emptyBox("👤", "")
+        empty = eb
+        emptyT = eb.getChildAt(1) as TextView
         val mid = FrameLayout(this)
         mid.addView(swipe)
         mid.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -126,7 +143,7 @@ class UsersActivity : Base() {
         bulkBar.visibility = View.GONE
         val bl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         bl.setMargins(0, dp(2), 0, dp(4))
-        root.addView(bulkBar, 3, bl)
+        root.addView(bulkBar, 4, bl)
         val frame = Nav.screen(this, outer, 1) {
             val i = Intent(this, AddUserActivity::class.java)
             if (srv != null) i.putExtra("server", srv)
@@ -219,7 +236,7 @@ class UsersActivity : Base() {
             "online" -> l.filter { it.on > 0 }.sortedByDescending { it.on }
             "fast" -> l.filter { it.on > 0 }.sortedByDescending { it.up + it.down }
             "disabled" -> l.filter { it.disabled }
-            else -> l.sortedBy { it.name.lowercase() }
+            else -> sorted(l)
         }
         shown = l
         val groups = srv == null
@@ -231,8 +248,13 @@ class UsersActivity : Base() {
             if (sv.id !in closed) us.forEach { out.add(Row(sv, it)) }
         } else l.forEach { out.add(Row(it.s, it)) }
         rows = out
-        empty.text = if (swipe.isRefreshing) "" else getString(R.string.no_users)
-        empty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
+        emptyT.text = when {
+            servers.isEmpty() -> getString(R.string.empty_servers)
+            q.isNotEmpty() -> getString(R.string.empty_search)
+            else -> getString(R.string.no_users)
+        }
+        empty.visibility = if (shown.isEmpty() && !swipe.isRefreshing) View.VISIBLE else View.GONE
+        Nav.setOnline(all.count { it.on > 0 })
         ad.notifyDataSetChanged()
     }
 
@@ -272,11 +294,11 @@ class UsersActivity : Base() {
             SheetItem("✎", getString(R.string.edit_user)) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) },
             SheetItem("📅", getString(R.string.add_30)) { edit(u, 30, 0.0) },
             if (u.lim > 0) SheetItem("📦", getString(R.string.add_10gb)) { edit(u, 0, 10.0) } else null,
-            if (u.on > 0) SheetItem("⏏", getString(R.string.kick), C.amber) { run(u, "api/user/kick", JSONObject().put("name", u.name)) } else null,
+            if (u.on > 0) SheetItem("⏏", getString(R.string.kick), C.amber) { later(listOf(u), getString(R.string.done_kick, u.name)) { Api.json(it.s, "api/user/kick", JSONObject().put("name", it.name)) } } else null,
             SheetItem(if (u.disabled) "▶" else "⏸", getString(if (u.disabled) R.string.enable else R.string.disable)) { run(u, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) },
             SheetItem("🗑", getString(R.string.delete), C.red) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.del_user_q, u.name))
-                    .setPositiveButton(R.string.delete) { _, _ -> run(u, "api/user/del", JSONObject().put("name", u.name)) }
+                    .setPositiveButton(R.string.delete) { _, _ -> later(listOf(u), getString(R.string.done_del, u.name)) { Api.json(it.s, "api/user/del", JSONObject().put("name", it.name)) } }
                     .setNegativeButton(R.string.cancel, null).show()
             },
         ))
@@ -304,6 +326,7 @@ class UsersActivity : Base() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 Toast.makeText(this, err ?: getString(R.string.done_ok), Toast.LENGTH_SHORT).show()
+                if (err == null) buzz()
                 load()
             }
         }
@@ -346,7 +369,7 @@ class UsersActivity : Base() {
                 for (u in us) try { job(u) } catch (e: Net.Msg) { err = e.message } catch (e: Api.TwoFa) { err = getString(R.string.open_once) } catch (e: Exception) { err = getString(R.string.offline) }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                    if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show() else buzz()
                     load(true)
                 }
             }
@@ -394,6 +417,51 @@ class UsersActivity : Base() {
         bulkBar.addView(x)
     }
 
+    // ---- sort and recent search ----
+    private fun sorted(l: List<PUser>) = when (sort) {
+        "exp" -> l.sortedBy { it.endTs ?: Long.MAX_VALUE }
+        "data" -> l.sortedByDescending { it.used }
+        "online" -> l.sortedWith(compareByDescending<PUser> { it.on }.thenByDescending { it.seen })
+        else -> l.sortedBy { it.name.lowercase() }
+    }
+
+    private fun pickSort() {
+        val o = listOf("name" to R.string.sort_name, "exp" to R.string.sort_exp, "data" to R.string.sort_data, "online" to R.string.sort_online)
+        sheet("⇅ " + getString(R.string.sort_by), "", o.map { (k, t) -> SheetItem(if (k == sort) "●" else "○", getString(t), if (k == sort) C.accent else C.text) {
+            sort = k
+            getSharedPreferences("rexui", MODE_PRIVATE).edit().putString("sort", k).apply()
+            if (filter != "all") { filter = "all"; drawChips() }
+            apply()
+        } })
+    }
+
+    private fun recent(): List<String> = (getSharedPreferences("rexui", MODE_PRIVATE).getString("recent", "") ?: "").split("\n").filter { it.isNotEmpty() }
+
+    private fun remember(t: String) {
+        if (t.length < 2) return
+        val l = (listOf(t) + recent().filter { it != t }).take(5)
+        getSharedPreferences("rexui", MODE_PRIVATE).edit().putString("recent", l.joinToString("\n")).apply()
+    }
+
+    private fun drawRecent() {
+        recentRow.removeAllViews()
+        val l = recent()
+        recentRow.visibility = if (q.isEmpty() && l.isNotEmpty()) View.VISIBLE else View.GONE
+        if (q.isNotEmpty()) return
+        recentRow.addView(label("🕘", 13f, C.muted))
+        for (t in l) {
+            val c = chip(t, false)
+            c.setOnClickListener { search.setText(t); search.setSelection(t.length) }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.marginStart = dp(6)
+            recentRow.addView(c, lp)
+        }
+        val x = label("✕", 14f, C.muted)
+        x.setPadding(dp(10), dp(4), dp(10), dp(4))
+        x.setOnClickListener { getSharedPreferences("rexui", MODE_PRIVATE).edit().remove("recent").apply(); drawRecent() }
+        recentRow.addView(x)
+    }
+
     // ---- rows ----
     private fun status(u: PUser): Pair<String, Int> = when {
         u.disabled -> getString(R.string.f_disabled) to C.muted
@@ -409,8 +477,8 @@ class UsersActivity : Base() {
         u.fdays > 0 -> getString(R.string.first_use, u.fdays) to C.muted
         u.days == null -> getString(R.string.never_exp) to C.muted
         u.days < 0 -> getString(R.string.expired) to C.red
-        u.days == 0 -> getString(R.string.ends_today) to C.red
-        else -> getString(R.string.days_left, u.days) to (if (u.days <= 3) C.amber else C.muted)
+        u.days <= 7 && u.endTs != null -> leftText(u.endTs!!) to (if (u.endTs!! - System.currentTimeMillis() / 1000 < 86400) C.red else C.amber)
+        else -> getString(R.string.days_left, u.days) to C.muted
     }
 
     inner class Ad : BaseAdapter() {
@@ -462,7 +530,8 @@ class UsersActivity : Base() {
             l2.orientation = LinearLayout.HORIZONTAL
             l2.gravity = Gravity.CENTER_VERTICAL
             l2.setPadding(0, dp(3), 0, 0)
-            val sk = label((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind), 12f, C.muted)
+            val seen = if (u.on == 0 && u.seen > 0) "  ·  " + getString(R.string.seen_ago, ago(u.seen)) else ""
+            val sk = label((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind) + seen, 12f, C.muted)
             sk.maxLines = 1
             l2.addView(sk, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             l2.addView(label(dt, 12f, dc, dc != C.muted))
@@ -472,7 +541,7 @@ class UsersActivity : Base() {
             l3.gravity = Gravity.CENTER_VERTICAL
             l3.setPadding(0, dp(6), 0, 0)
             if (u.lim > 0) {
-                l3.addView(pbar(u.usedPart, if (u.usedPart >= 0.9) C.red else C.accent), LinearLayout.LayoutParams(0, dp(5), 1f))
+                l3.addView(pbar(u.usedPart, barColor(u.usedPart)), LinearLayout.LayoutParams(0, dp(5), 1f))
                 val pt = label("  " + gb(u.used) + "/" + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%", 11f, C.muted)
                 l3.addView(pt)
             } else {

@@ -129,9 +129,8 @@ class AlertsActivity : Base() {
         val l = all.filter { filter == "all" || it.kind == filter }
             .sortedWith(compareBy<A> { if (it.kind == "activity") 1 else 0 }.thenByDescending { it.t })
         if (l.isEmpty() && !swipe.isRefreshing) {
-            val e = label(if (Store.load(this).isEmpty()) getString(R.string.empty) else "✓  " + getString(R.string.all_good), 15f, C.green)
-            e.gravity = Gravity.CENTER
-            e.setPadding(dp(16), dp(60), dp(16), 0)
+            val none = Store.load(this).isEmpty()
+            val e = emptyBox(if (none) "🔔" else "✅", if (none) getString(R.string.empty) else getString(R.string.all_good))
             pane.addView(e, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             return
         }

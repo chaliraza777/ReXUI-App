@@ -26,6 +26,8 @@ class OnlineActivity : Base() {
     private lateinit var swipe: SwipeRefreshLayout
     private var all = listOf<U>()
     private var notes = listOf<String>()
+    private var servers = listOf<Server>()
+    private var srv: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,7 +60,7 @@ class OnlineActivity : Base() {
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 6000) }
 
     private fun load(quiet: Boolean) {
-        val servers = Store.load(this)
+        servers = Store.load(this)
         if (servers.isEmpty()) { all = listOf(); draw(); return }
         if (!quiet) swipe.isRefreshing = true
         val got = Collections.synchronizedList(mutableListOf<U>())
@@ -106,6 +108,7 @@ class OnlineActivity : Base() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 all = got.sortedWith(compareByDescending<U> { it.down + it.up }.thenBy { it.name.lowercase() })
                 notes = bad.toList()
+                Nav.setOnline(all.size)
                 swipe.isRefreshing = false
                 draw()
             }
@@ -128,6 +131,26 @@ class OnlineActivity : Base() {
 
     private fun draw() {
         pane.removeAllViews()
+        if (servers.size > 1) {
+            val hs = android.widget.HorizontalScrollView(this)
+            hs.isHorizontalScrollBarEnabled = false
+            val ch = LinearLayout(this)
+            ch.setPadding(0, dp(2), 0, dp(8))
+            fun add(t: String, id: String?) {
+                val n = all.count { id == null || it.s.id == id }
+                val c = chip("$t  $n", srv == id)
+                c.setOnClickListener { srv = id; draw() }
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                lp.marginEnd = dp(6)
+                ch.addView(c, lp)
+            }
+            add(getString(R.string.all_servers), null)
+            for (s in servers) add(Net.flag(s.cc) + " " + s.name, s.id)
+            hs.addView(ch)
+            pane.addView(hs)
+        }
+        if (srv != null && servers.none { it.id == srv }) srv = null
+        val all = this.all.filter { srv == null || it.s.id == srv }
         val sum = LinearLayout(this)
         sum.orientation = LinearLayout.HORIZONTAL
         val devs = all.sumOf { it.conns.size.coerceAtLeast(1) }
@@ -146,10 +169,7 @@ class OnlineActivity : Base() {
         }
         for (n in notes) pane.addView(label(n, 12f, C.amber).also { it.setPadding(dp(2), dp(8), 0, 0) })
         if (all.isEmpty()) {
-            val e = label(if (swipe.isRefreshing) "" else "○  " + getString(R.string.nobody_online), 15f, C.muted)
-            e.gravity = Gravity.CENTER
-            e.setPadding(dp(16), dp(60), dp(16), 0)
-            pane.addView(e, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            if (!swipe.isRefreshing) pane.addView(emptyBox("📡", getString(if (servers.isEmpty()) R.string.empty_servers else R.string.nobody_online)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             return
         }
         for (u in all) {
@@ -222,6 +242,7 @@ class OnlineActivity : Base() {
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         Toast.makeText(this, err ?: getString(R.string.kicked_ip, ip), Toast.LENGTH_LONG).show()
+                        if (err == null) buzz()
                         load(true)
                     }
                 }

@@ -19,11 +19,19 @@ class PUser(val s: Server, o: JSONObject) {
     val trial: Boolean = o.optBoolean("trial")
     val expts: Double = o.optDouble("expts", 0.0).let { if (it.isNaN()) 0.0 else it }
     val today: Double = o.optDouble("today", 0.0).let { if (it.isNaN()) 0.0 else it }
+    val seen: Long = o.optLong("seen", 0L)
 
     /** Days left, null = no end date. */
     val days: Int? = if (exp == "never" || fdays > 0) null else try {
         ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(exp)).toInt()
     } catch (e: Exception) { null }
+
+    /** end as unix seconds (trial: exact time, else end of the exp day), null = never. */
+    val endTs: Long? get() = when {
+        expts > 0 -> expts.toLong()
+        exp == "never" || fdays > 0 -> null
+        else -> try { LocalDate.parse(exp).plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond() } catch (e: Exception) { null }
+    }
 
     val usedPart: Double get() = if (lim > 0) used / (lim * GIB) else 0.0
     val expiring: Boolean get() = (days != null && days <= 3) || st == "expired"

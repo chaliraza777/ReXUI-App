@@ -67,7 +67,7 @@ fun gb(bytes: Double): String = String.format(Locale.US, if (bytes / GIB < 10) "
 fun Context.label(text: CharSequence, size: Float, color: Int, bold: Boolean = false): android.widget.TextView {
     val t = android.widget.TextView(this)
     t.text = text
-    t.textSize = size
+    t.textSize = size * Fonts.scale
     t.setTextColor(color)
     if (bold) t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
     return t
@@ -303,3 +303,43 @@ fun Context.slimBox(v: Int): Pair<android.widget.LinearLayout, android.widget.Ed
 }
 
 fun slimKind(k: String) = k == "ssh" || k == "both" || k == "ovpn" || k == "hy2" || k == "wg"
+
+
+/** 19: text size for the whole app (Small / Normal / Large). */
+object Fonts {
+    var scale = 1f
+    fun load(c: Context) { scale = c.getSharedPreferences("rexui", Context.MODE_PRIVATE).getFloat("font", 1f) }
+}
+
+/** 13: data bar colour: normal, 70% amber, 90% red. */
+fun barColor(part: Double, normal: Int = C.accent) = when { part >= 0.9 -> C.red; part >= 0.7 -> C.amber; else -> normal }
+
+/** 10: a light tap on the phone when something is done. */
+fun android.app.Activity.buzz() {
+    try { window.decorView.performHapticFeedback(if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.VIRTUAL_KEY) } catch (e: Exception) { }
+}
+
+/** 12: "3 d 4 h left" / "5 h left" until a unix time (seconds). */
+fun Context.leftText(ts: Long): String {
+    val s = ts - System.currentTimeMillis() / 1000
+    if (s <= 0) return getString(R.string.expired)
+    val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60
+    return getString(R.string.time_left, if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${m}m" else "${m}m")
+}
+
+/** 18: a friendly empty screen: big icon and one line. */
+fun Context.emptyBox(icon: String, text: String): android.widget.LinearLayout {
+    val v = android.widget.LinearLayout(this)
+    v.orientation = android.widget.LinearLayout.VERTICAL
+    v.gravity = android.view.Gravity.CENTER_HORIZONTAL
+    v.setPadding(dp(24), dp(50), dp(24), dp(20))
+    val i = label(icon, 44f, C.muted)
+    i.gravity = android.view.Gravity.CENTER
+    i.alpha = 0.8f
+    v.addView(i)
+    val t = label(text, 15f, C.muted)
+    t.gravity = android.view.Gravity.CENTER
+    t.setPadding(0, dp(12), 0, 0)
+    v.addView(t)
+    return v
+}

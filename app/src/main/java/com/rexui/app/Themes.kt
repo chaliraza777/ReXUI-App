@@ -8,24 +8,35 @@ import androidx.appcompat.app.AppCompatActivity
 /** 0 dark, 1 light, 2 purple. One tap on the header button goes to the next one. */
 object Themes {
     fun get(c: Context) = c.getSharedPreferences("rexui", Context.MODE_PRIVATE).getInt("theme", 0)
+    /** 4: theme 3 = follow the phone (dark or light). */
+    fun effective(c: Context): Int {
+        val t = get(c)
+        if (t != 3) return t
+        val night = (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return if (night) 0 else 1
+    }
     fun style(t: Int) = when (t) { 1 -> R.style.Theme_RX_Light; 2 -> R.style.Theme_RX_Purple; else -> R.style.Theme_RX }
     fun next(c: Context) {
-        val t = (get(c) + 1) % 3
+        val t = (minOf(get(c), 2) + 1) % 3
         c.getSharedPreferences("rexui", Context.MODE_PRIVATE).edit().putInt("theme", t).apply()
         C.set(t)
     }
-    fun name(c: Context, t: Int) = c.getString(when (t) { 1 -> R.string.theme_light; 2 -> R.string.theme_purple; else -> R.string.theme_dark })
+    fun name(c: Context, t: Int) = c.getString(when (t) { 1 -> R.string.theme_light; 2 -> R.string.theme_purple; 3 -> R.string.theme_auto; else -> R.string.theme_dark })
 }
 
 /** Every screen: the chosen theme, and no screenshots / recent-apps preview when "Hide screen" is on. */
 open class Base : AppCompatActivity() {
     private var shown = -1
+    private var font = 1f
     private var secure = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Fonts.load(this)
+        font = Fonts.scale
         shown = Themes.get(this)
-        C.set(shown)
-        setTheme(Themes.style(shown))
+        val eff = Themes.effective(this)
+        C.set(eff)
+        setTheme(Themes.style(eff))
         super.onCreate(savedInstanceState)
         applySecure()
     }
@@ -37,7 +48,7 @@ open class Base : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (Themes.get(this) != shown) { recreate(); return }
+        if (Themes.get(this) != shown || Fonts.scale != font) { recreate(); return }
         if (Store.flag(this, "secure") != secure) applySecure()
     }
 }

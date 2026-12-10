@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add_user" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_add" android:shortcutLongLabel="@string/sc_add">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.rexui.app" android:targetClass="com.rexui.app.MainActivity" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.rexui.app" android:targetClass="com.rexui.app.AddUserActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="online" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/tab_online" android:shortcutLongLabel="@string/tab_online">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.rexui.app" android:targetClass="com.rexui.app.MainActivity" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.rexui.app" android:targetClass="com.rexui.app.OnlineActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="speed" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/speed_test" android:shortcutLongLabel="@string/speed_test">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.rexui.app" android:targetClass="com.rexui.app.MainActivity" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.rexui.app" android:targetClass="com.rexui.app.SpeedActivity" />
+    </shortcut>
+</shortcuts>

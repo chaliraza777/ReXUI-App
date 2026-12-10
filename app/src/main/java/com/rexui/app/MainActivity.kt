@@ -179,6 +179,7 @@ class MainActivity : Base() {
         val pings = list.mapNotNull { st[it.id]?.ping?.takeIf { p -> p >= 0 } }
         tile(getString(R.string.tab_servers), "$on/${list.size}", if (on == list.size) C.green else C.amber)
         tile(getString(R.string.online), ss.sumOf { it.online }.toString(), C.accent)
+        if (ss.isNotEmpty()) Nav.setOnline(ss.sumOf { it.online })
         tile(getString(R.string.today), size(ss.sumOf { it.today }), C.purple)
         tile(getString(R.string.ping), if (pings.isEmpty()) "–" else getString(R.string.ms, pings.average().toInt()), C.teal)
     }
@@ -264,7 +265,9 @@ class MainActivity : Base() {
             SheetItem("✎", getString(R.string.edit)) { edit(s) },
             SheetItem("⧉", getString(R.string.copy_link)) { copySecret(s.url) },
             SheetItem("🌐", getString(R.string.open_browser)) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url))) } catch (e: Exception) { } },
-            SheetItem("↑", getString(R.string.move_up)) { if (i > 0) { list.add(i - 1, list.removeAt(i)); Store.save(this, list); reload(false) } },
+            SheetItem("📋", getString(R.string.copy_users)) { copyUsers(s) },
+            SheetItem("↑", getString(R.string.move_up)) { if (i > 0) { list.add(i - 1, list.removeAt(i)); Store.save(this, list); buzz(); reload(false) } },
+            SheetItem("↓", getString(R.string.move_down)) { if (i < list.size - 1) { list.add(i + 1, list.removeAt(i)); Store.save(this, list); buzz(); reload(false) } },
             SheetItem("🗑", getString(R.string.delete), C.red) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.delete_q, s.name))
                     .setPositiveButton(R.string.delete) { _, _ -> list.removeAll { it.id == s.id }; Store.save(this, list); st.remove(s.id); reload(false) }
@@ -458,6 +461,7 @@ class MainActivity : Base() {
                 add("↑ " + speed(stt.tx), C.accent)
                 r1.addView(label(sp, 13f, C.text, true),
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (stt.uptime > 0) r1.addView(label("⏱ " + getString(R.string.up_for, uptime(stt.uptime)), 11f, C.muted))
                 body.addView(r1)
                 val bars = LinearLayout(c)
                 bars.orientation = LinearLayout.HORIZONTAL

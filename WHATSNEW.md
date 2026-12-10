@@ -1,0 +1,18 @@
+- Last seen: "seen 2 h ago" for offline users
+- Sort users by name, expiry, data or online
+- Online count badge on the Users tab
+- Theme: new Auto (follows the phone)
+- Language picker in Settings (English, فارسی, Русский, 中文, العربية)
+- Text size: Small / Normal / Large
+- Servers: Move down, uptime on the card, copy users list
+- Share QR image now shows name, server, expiry and data
+- Online tab: filter by server
+- Tap to copy username, password and UUID
+- Pull to refresh on the user screen
+- Expiry countdown in the last 7 days (red under 1 day)
+- Data bar turns amber at 70% and red at 90%
+- Recent searches (last 5)
+- UNDO for Kick, Reset and Delete
+- Friendly empty screens, light vibration when an action is done
+- App shortcuts: long press the app icon for Add user, Online, Speed test
+- Update popup now shows what's new

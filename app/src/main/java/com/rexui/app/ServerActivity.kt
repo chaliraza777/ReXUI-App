@@ -148,6 +148,7 @@ class ServerActivity : Base() {
                     .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
             },
             Triple("⬇", getString(R.string.backup)) { saveBackup() },
+            Triple("📋", getString(R.string.copy_users)) { copyUsers(s) },
         )
         var ar: LinearLayout? = null
         acts.forEachIndexed { i, (ic, t, go) ->

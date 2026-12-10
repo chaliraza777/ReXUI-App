@@ -86,3 +86,33 @@ fun android.content.Context.roundBtn(ic: String, col: Int, go: () -> Unit): andr
     k.layoutParams = android.widget.LinearLayout.LayoutParams(dp(34), dp(34)).also { it.marginStart = dp(6) }
     return k
 }
+
+/** 17: copy the list of all users of a server (name, type, expiry, data) for accounting. */
+fun Activity.copyUsers(s: Server) {
+    Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+    Thread {
+        val text: String? = try {
+            val a = Api.json(s, "api/state").optJSONArray("users") ?: org.json.JSONArray()
+            val us = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }.sortedBy { it.name.lowercase() }
+            val sb = StringBuilder()
+            sb.append("ReXUI · ").append(s.name).append(" · ").append(java.time.LocalDate.now()).append('\n')
+            us.forEachIndexed { i, u ->
+                val exp = when { u.fdays > 0 -> getString(R.string.first_use, u.fdays); u.exp == "never" -> getString(R.string.never_exp); else -> u.exp }
+                val data = gb(u.used) + (if (u.lim > 0) " / " + (if (u.lim == Math.floor(u.lim)) u.lim.toLong().toString() else u.lim.toString()) else " / ∞") + " GB"
+                sb.append(i + 1).append(". ").append(u.name).append(" — ").append(PUser.kindName(u.kind)).append(" — ").append(exp).append(" — ").append(data)
+                if (u.disabled) sb.append(" — ").append(getString(R.string.f_disabled))
+                sb.append('\n')
+            }
+            sb.append(getString(R.string.total_users, us.size))
+            sb.toString()
+        } catch (e: Throwable) { null }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            if (text == null) { Toast.makeText(this, R.string.offline, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("ReXUI users", text))
+            buzz()
+            Toast.makeText(this, R.string.users_copied, Toast.LENGTH_SHORT).show()
+        }
+    }.start()
+}

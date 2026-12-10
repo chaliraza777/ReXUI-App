@@ -105,22 +105,24 @@ class SettingsActivity : Base() {
         val t = Themes.get(this)
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        for ((i, sw) in listOf(0 to intArrayOf(0xFF0B0F19.toInt(), 0xFF4C8DFF.toInt()), 1 to intArrayOf(0xFFF3F5FA.toInt(), 0xFF2F6FED.toInt()), 2 to intArrayOf(0xFF120B1F.toInt(), 0xFFA78BFA.toInt()))) {
+        for ((i, sw) in listOf(3 to intArrayOf(0xFF64748B.toInt(), 0xFF4C8DFF.toInt()), 0 to intArrayOf(0xFF0B0F19.toInt(), 0xFF4C8DFF.toInt()), 1 to intArrayOf(0xFFF3F5FA.toInt(), 0xFF2F6FED.toInt()), 2 to intArrayOf(0xFF120B1F.toInt(), 0xFFA78BFA.toInt()))) {
             val b = LinearLayout(this)
             b.orientation = LinearLayout.VERTICAL
             b.gravity = Gravity.CENTER
             b.background = press(sw[0], dp(14).toFloat(), if (i == t) C.accent else C.line, if (i == t) dp(2) else 1)
-            b.setPadding(dp(6), dp(14), dp(6), dp(12))
+            b.setPadding(dp(4), dp(14), dp(4), dp(12))
             val dot = TextView(this)
             dot.background = box(sw[1], dp(12).toFloat())
             b.addView(dot, LinearLayout.LayoutParams(dp(24), dp(24)))
-            val n = label(Themes.name(this, i), 13f, if (i == 1) 0xFF0F172A.toInt() else 0xFFE5E9F0.toInt(), i == t)
+            val n = label(Themes.name(this, i), 12f, if (i == 1) 0xFF0F172A.toInt() else 0xFFE5E9F0.toInt(), i == t)
+            n.maxLines = 1
             n.setPadding(0, dp(8), 0, 0)
             b.addView(n)
             b.setOnClickListener {
                 if (i != Themes.get(this)) {
                     getSharedPreferences("rexui", MODE_PRIVATE).edit().putInt("theme", i).apply()
-                    C.set(i)
+                    C.set(Themes.effective(this))
+                    buzz()
                     recreate()
                 }
             }
@@ -129,6 +131,22 @@ class SettingsActivity : Base() {
             row.addView(b, lp)
         }
         ct.addView(row)
+        val cur = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
+        val langs = listOf("" to getString(R.string.lang_system), "en" to "English", "fa" to "فارسی", "ru" to "Русский", "zh" to "中文", "ar" to "العربية")
+        item(ct, "🌐", getString(R.string.language), langs.firstOrNull { it.first == cur }?.second ?: langs[0].second, null) {
+            sheet("🌐 " + getString(R.string.language), "", langs.map { (k, n) -> SheetItem(if (k == cur) "●" else "○", n, if (k == cur) C.accent else C.text) {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(k))
+            } })
+        }
+        val fonts = listOf(0.9f to R.string.font_small, 1f to R.string.font_normal, 1.15f to R.string.font_large)
+        val fc = getSharedPreferences("rexui", MODE_PRIVATE).getFloat("font", 1f)
+        item(ct, "Aa", getString(R.string.font_size), getString(fonts.firstOrNull { it.first == fc }?.second ?: R.string.font_normal), null) {
+            sheet("Aa " + getString(R.string.font_size), "", fonts.map { (v, n) -> SheetItem(if (v == fc) "●" else "○", getString(n), if (v == fc) C.accent else C.text) {
+                getSharedPreferences("rexui", MODE_PRIVATE).edit().putFloat("font", v).apply()
+                Fonts.load(this)
+                recreate()
+            } })
+        }
         val c3 = card(pane, getString(R.string.servers_backup))
         item(c3, "⬆", getString(R.string.export), getString(R.string.export_sub), null) { exportStart() }
         item(c3, "⬇", getString(R.string.import_), getString(R.string.import_sub), null) { importStart() }
@@ -136,6 +154,7 @@ class SettingsActivity : Base() {
         val v = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
         val nv = Updater.pending(this)
         item(c4, if (nv != null) "●" else "⟳", if (nv != null) getString(R.string.update_ready, nv) else getString(R.string.check_update), "ReXUI App v$v", null) { checkUpdate(true) }
+        item(c4, "✨", getString(R.string.whats_new), "v$v", null) { showWhatsNew() }
         item(c4, "★", "GitHub", "github.com/chaliraza777/ReXUI-App", null) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
         }

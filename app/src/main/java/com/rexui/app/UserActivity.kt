@@ -27,6 +27,9 @@ class UserActivity : Base() {
     private var liveTv: TextView? = null
     private var uh = ""
     private var lastOn = -1
+    private var seen = 0L
+    private lateinit var swipe: androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    private lateinit var snack: Snack
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -39,6 +42,7 @@ class UserActivity : Base() {
                         val o = a.optJSONObject(i) ?: continue
                         if (o.optString("name") != uname) continue
                         val u = PUser(s, o)
+                        seen = u.seen
                         runOnUiThread {
                             liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
                             if (u.on != lastOn) { lastOn = u.on; load() }
@@ -63,18 +67,26 @@ class UserActivity : Base() {
         pane.setPadding(dp(16), dp(12), dp(16), dp(24))
         val sv = ScrollView(this)
         sv.addView(pane)
-        setContentView(sv)
+        swipe = androidx.swiperefreshlayout.widget.SwipeRefreshLayout(this)
+        swipe.setColorSchemeColors(C.accent)
+        swipe.setProgressBackgroundColorSchemeColor(C.card2)
+        swipe.addView(sv)
+        swipe.setOnRefreshListener { load() }
+        val frame = android.widget.FrameLayout(this)
+        frame.addView(swipe)
+        setContentView(frame)
+        snack = Snack(this, frame, dp(20))
     }
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() { super.onResume(); Lock.check(this) { load() } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
-    override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick); snack.flush() }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 800) }
 
     private fun setLive(t: TextView, on: Int, down: Double, up: Double, today: Double, total: Double) {
-        t.text = (if (on > 0) "● " + getString(R.string.online) + "   ↓ " + speed(down) + "   ↑ " + speed(up) + "\n" else "○ " + getString(R.string.offline_user) + "\n") +
+        t.text = (if (on > 0) "● " + getString(R.string.online) + "   ↓ " + speed(down) + "   ↑ " + speed(up) + "\n" else "○ " + getString(R.string.offline_user) + (if (seen > 0) "  ·  " + getString(R.string.seen_ago, ago(seen)) else "") + "\n") +
             getString(R.string.today) + " " + size(today) + "   ·   " + getString(R.string.total) + " " + size(total)
         t.setTextColor(if (on > 0) C.green else C.muted)
     }
@@ -89,6 +101,7 @@ class UserActivity : Base() {
             val r = try { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } catch (e: Exception) { null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                swipe.isRefreshing = false
                 if (r == null) { pane.removeAllViews(); pane.addView(label(getString(R.string.offline), 14f, C.red)); return@runOnUiThread }
                 d = r
                 show(r)
@@ -107,14 +120,21 @@ class UserActivity : Base() {
         return c
     }
 
-    private fun kv(c: LinearLayout, k: String, v: String, col: Int = C.text) {
+    private fun kv(c: LinearLayout, k: String, v: String, col: Int = C.text, tapCopy: Boolean = false) {
         val r = LinearLayout(this)
         r.orientation = LinearLayout.HORIZONTAL
         r.setPadding(0, dp(4), 0, dp(4))
         r.addView(label(k, 13f, C.muted), LinearLayout.LayoutParams(dp(120), ViewGroup.LayoutParams.WRAP_CONTENT))
         val t = label(v, 14f, col)
-        t.setTextIsSelectable(true)
-        r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (tapCopy) {
+            r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            r.addView(label("⧉", 15f, C.accent))
+            r.background = press(C.card, dp(8).toFloat())
+            r.setOnClickListener { copySecret(v); buzz() }
+        } else {
+            t.setTextIsSelectable(true)
+            r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
         c.addView(r)
     }
 
@@ -140,7 +160,7 @@ class UserActivity : Base() {
             val bar = LinearLayout(this)
             bar.background = box(C.card2, dp(4).toFloat())
             val fill = View(this)
-            fill.background = box(if (part >= 0.9f) C.red else C.accent, dp(4).toFloat())
+            fill.background = box(barColor(part.toDouble()), dp(4).toFloat())
             bar.addView(fill, LinearLayout.LayoutParams(0, dp(8), part))
             bar.addView(View(this), LinearLayout.LayoutParams(0, dp(8), 1f - part))
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8))
@@ -172,10 +192,12 @@ class UserActivity : Base() {
 
         // account
         val c2 = card()
-        kv(c2, getString(R.string.expires), expText(d), if (st == "expired") C.red else C.text)
+        kv(c2, getString(R.string.username), uname, tapCopy = true)
+        val (et, ec) = expText(d)
+        kv(c2, getString(R.string.expires), et, if (st == "expired") C.red else ec)
         kv(c2, getString(R.string.devices), d.optInt("dev").let { if (it == 0) getString(R.string.unlimited) else it.toString() })
-        if (PUser.hasPw(kind)) kv(c2, getString(R.string.password), d.optString("pw"))
-        if (PUser.hasX(kind) && d.optString("uuid").isNotEmpty()) kv(c2, "UUID", d.optString("uuid"))
+        if (PUser.hasPw(kind)) kv(c2, getString(R.string.password), d.optString("pw"), tapCopy = true)
+        if (PUser.hasX(kind) && d.optString("uuid").isNotEmpty()) kv(c2, "UUID", d.optString("uuid"), tapCopy = true)
         val keys = LinearLayout(this)
         keys.orientation = LinearLayout.HORIZONTAL
         keys.setPadding(0, dp(8), 0, 0)
@@ -211,10 +233,10 @@ class UserActivity : Base() {
             Act("✎", getString(R.string.edit), C.accent) { startActivity(Intent(this, EditUserActivity::class.java).putExtra("server", s.id).putExtra("name", uname)) },
             Act("📅", getString(R.string.add_30), C.green) { quickEdit(30, 0.0) },
             Act("📦", getString(R.string.add_10gb), C.purple) { quickEdit(0, 10.0) },
-            Act("⏏", getString(R.string.kick_all), C.amber) { confirm(getString(R.string.kick_all_q, uname)) { act("api/user/kick", JSONObject().put("name", uname)) } },
-            Act("↺", getString(R.string.reset_usage), C.teal) { confirm(getString(R.string.reset_q, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
+            Act("⏏", getString(R.string.kick_all), C.amber) { later(getString(R.string.done_kick, uname)) { act("api/user/kick", JSONObject().put("name", uname)) } },
+            Act("↺", getString(R.string.reset_usage), C.teal) { later(getString(R.string.done_reset, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
             Act(if (st == "disabled") "▶" else "⏸", getString(if (st == "disabled") R.string.enable else R.string.disable), if (st == "disabled") C.green else C.amber) { act("api/user/toggle", JSONObject().put("name", uname).put("reason", "")) },
-            Act("🗑", getString(R.string.delete), C.red) { confirm(getString(R.string.del_user_q, uname)) { act("api/user/del", JSONObject().put("name", uname), true) } },
+            Act("🗑", getString(R.string.delete), C.red) { confirm(getString(R.string.del_user_q, uname)) { later(getString(R.string.done_del, uname)) { act("api/user/del", JSONObject().put("name", uname), true) } } },
         )
         var r: LinearLayout? = null
         items.forEachIndexed { i, (ic, t, col, go) ->
@@ -397,6 +419,9 @@ class UserActivity : Base() {
         pane.addView(r, lp)
     }
 
+    /** 16: do it after the UNDO message goes away (4 s), unless UNDO is tapped. */
+    private fun later(text: String, go: () -> Unit) { snack.show(text, onUndo = { }, onCommit = go) }
+
     private fun confirm(q: String, go: () -> Unit) {
         AlertDialog.Builder(this).setMessage(q).setPositiveButton(android.R.string.ok) { _, _ -> go() }.setNegativeButton(R.string.cancel, null).show()
     }
@@ -416,6 +441,7 @@ class UserActivity : Base() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 Toast.makeText(this, err ?: getString(R.string.done_ok), Toast.LENGTH_SHORT).show()
+                if (err == null) buzz()
                 if (err == null && close) finish() else load()
             }
         }
@@ -619,18 +645,18 @@ class UserActivity : Base() {
 
     private fun fmt(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else v.toString()
 
-    private fun expText(d: JSONObject): String {
+    /** 12: date plus a live countdown in the last 7 days (red under 1 day). */
+    private fun expText(d: JSONObject): Pair<String, Int> {
         val fd = d.optInt("fdays")
         val e = d.optString("exp", "never")
         val ts = d.optDouble("expts", 0.0)
-        return when {
-            fd > 0 -> getString(R.string.first_use, fd)
-            ts > 0 && d.optBoolean("trial") -> {
-                val h = ((ts - System.currentTimeMillis() / 1000.0) / 3600).toInt()
-                if (h <= 0) getString(R.string.expired) else getString(R.string.hours_left, h)
-            }
-            e == "never" -> getString(R.string.never_exp)
-            else -> e
-        }
+        if (fd > 0) return getString(R.string.first_use, fd) to C.text
+        if (e == "never" && ts <= 0) return getString(R.string.never_exp) to C.text
+        val end = if (ts > 0) ts.toLong() else try { java.time.LocalDate.parse(e).plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond() } catch (x: Exception) { return e to C.text }
+        val left = end - System.currentTimeMillis() / 1000
+        val date = if (e != "never") e else ""
+        if (left > 7 * 86400) return date to C.text
+        val cd = leftText(end)
+        return (if (date.isNotEmpty() && !d.optBoolean("trial")) "$date  ·  $cd" else cd) to (if (left < 86400) C.red else C.amber)
     }
 }

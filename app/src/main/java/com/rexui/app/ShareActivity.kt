@@ -30,6 +30,8 @@ class ShareActivity : Base() {
     private lateinit var uname: String
     private lateinit var pane: LinearLayout
     private var qr: Bitmap? = null
+    private var cardExp = ""
+    private var cardData = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,6 +118,8 @@ class ShareActivity : Base() {
         val exp = expText(d)
         val lim = d.optDouble("lim", 0.0)
         val data = if (lim > 0) "${fmt(lim)} GB" else getString(R.string.unlimited)
+        cardExp = exp
+        cardData = data
         val old = pane
         pane = card
         row(getString(R.string.username), uname)
@@ -194,7 +198,7 @@ class ShareActivity : Base() {
     }
 
     private fun shareQr() {
-        val b = qr ?: return
+        val b = qrCard(qr ?: return)
         val dir = File(cacheDir, "share")
         dir.mkdirs()
         val f = File(dir, "$uname.png")
@@ -202,6 +206,38 @@ class ShareActivity : Base() {
             FileOutputStream(f).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             shareFile("$uname.png", "image/png", f.readBytes())
         } catch (e: Exception) { }
+    }
+
+    /** 7: the QR with the user name, server, expiry and data written under it. */
+    private fun qrCard(q: Bitmap): Bitmap {
+        val w = 840
+        val pad = 60
+        val lines = listOf(
+            Triple(uname, 52f, true),
+            Triple(Net.flag(s.cc) + "  " + s.name, 34f, false),
+            Triple("📅 " + getString(R.string.expires) + ": " + cardExp + "     📦 " + cardData, 30f, false),
+        )
+        val h = pad + q.height + 40 + lines.sumOf { (it.second * 1.5f).toInt() } + 70
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(out)
+        cv.drawColor(android.graphics.Color.WHITE)
+        cv.drawBitmap(q, ((w - q.width) / 2).toFloat(), pad.toFloat(), null)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.textAlign = android.graphics.Paint.Align.CENTER
+        var y = (pad + q.height + 40).toFloat()
+        for ((t, size, bold) in lines) {
+            p.textSize = size
+            p.color = if (bold) 0xFF0F172A.toInt() else 0xFF475569.toInt()
+            p.typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+            y += size
+            cv.drawText(android.text.TextUtils.ellipsize(t, android.text.TextPaint(p), (w - 40).toFloat(), android.text.TextUtils.TruncateAt.END).toString(), w / 2f, y, p)
+            y += size * 0.5f
+        }
+        p.textSize = 24f
+        p.color = 0xFF7C3AED.toInt()
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        cv.drawText("ReXUI", w / 2f, h - 28f, p)
+        return out
     }
 
     private fun ovpn() {

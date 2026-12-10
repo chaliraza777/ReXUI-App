@@ -19,6 +19,19 @@ object Nav {
         R.string.tab_settings to SettingsActivity::class.java,
     )
 
+    /** 3: online users count, shown as a small green badge on the Users tab. */
+    private var online = 0
+    private val badges = mutableListOf<java.lang.ref.WeakReference<TextView>>()
+    fun setOnline(n: Int) {
+        online = n
+        badges.removeAll { it.get() == null }
+        for (w in badges) w.get()?.let { show(it) }
+    }
+    private fun show(t: TextView) {
+        t.text = if (online > 99) "99+" else online.toString()
+        t.visibility = if (online > 0) View.VISIBLE else View.GONE
+    }
+
     fun bar(a: Activity, current: Int): LinearLayout {
         val b = LinearLayout(a)
         b.orientation = LinearLayout.HORIZONTAL
@@ -41,6 +54,18 @@ object Nav {
                 val dl = FrameLayout.LayoutParams(a.dp(10), a.dp(10), Gravity.TOP or Gravity.END)
                 dl.setMargins(0, a.dp(3), a.dp(12), 0)
                 pillw.addView(dot, dl)
+            }
+            if (cls == UsersActivity::class.java) {
+                val bd = a.label("", 9f, android.graphics.Color.WHITE, true)
+                bd.gravity = Gravity.CENTER
+                bd.background = box(C.green, a.dp(8).toFloat(), C.nav, a.dp(2))
+                bd.setPadding(a.dp(4), 0, a.dp(4), 0)
+                bd.minWidth = a.dp(18)
+                val bl = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, a.dp(17), Gravity.TOP or Gravity.END)
+                bl.setMargins(0, 0, a.dp(2), 0)
+                pillw.addView(bd, bl)
+                badges.add(java.lang.ref.WeakReference(bd))
+                show(bd)
             }
             col.addView(pillw, LinearLayout.LayoutParams(a.dp(52), a.dp(30)))
             val tv = a.label(a.getString(t), 11f, tint, on)
@@ -89,7 +114,7 @@ object Nav {
 }
 
 /** Small message at the bottom with an optional UNDO. */
-class Snack(private val a: Activity, private val frame: FrameLayout) {
+class Snack(private val a: Activity, private val frame: FrameLayout, private val bottom: Int = -1) {
     private var v: LinearLayout? = null
     private val h = android.os.Handler(android.os.Looper.getMainLooper())
     private var timeout: Runnable? = null
@@ -112,7 +137,7 @@ class Snack(private val a: Activity, private val frame: FrameLayout) {
             s.addView(u)
         }
         val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
-        lp.setMargins(a.dp(12), 0, a.dp(12), a.dp(86))
+        lp.setMargins(a.dp(12), 0, a.dp(12), if (bottom >= 0) bottom else a.dp(86))
         frame.addView(s, lp)
         v = s
         val r = Runnable { remove(); if (!undone) onCommit?.invoke() }
