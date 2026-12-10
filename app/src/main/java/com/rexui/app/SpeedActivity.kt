@@ -175,7 +175,7 @@ class SpeedActivity : AppCompatActivity() {
             top.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val pg = r.ping
             top.addView(label(if (r.off) getString(R.string.offline) else if (pg == null) "…" else "$pg ms", 13f,
-                if (r.off) C.red else if (pg != null && pg < 100) C.green else if (pg != null && pg < 200) C.amber else C.muted))
+                if (r.off) C.red else if (pg != null && pg < 150) C.green else if (pg != null && pg < 300) C.amber else C.muted))
             card.addView(top)
 
             val big = LinearLayout(c)
@@ -197,7 +197,7 @@ class SpeedActivity : AppCompatActivity() {
             val has = r.t > 0 && r.err.isEmpty()
             cell("↓ " + getString(R.string.download_s), if (has) mbps(r.down) else "–", "Mbps")
             cell("↑ " + getString(R.string.upload_s), if (has) mbps(r.up) else "–", "Mbps")
-            cell(getString(R.string.ping), if (has && r.tping >= 0) r.tping.toInt().toString() else "–", "ms")
+            cell(getString(R.string.ping), if (has && r.tping >= 0) String.format(Locale.US, if (r.tping < 10) "%.1f" else "%.0f", r.tping) else "–", "ms")
             card.addView(big)
 
             val st: TextView = when {

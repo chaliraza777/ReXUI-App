@@ -40,7 +40,7 @@ fun Activity.ooklaTest(s: Server) {
                 msg = if (r == null) now.optString("err").ifEmpty { getString(R.string.offline) } else
                     "↓ " + String.format(java.util.Locale.US, "%.1f Mbps", r.optDouble("down", 0.0)) +
                     "\n↑ " + String.format(java.util.Locale.US, "%.1f Mbps", r.optDouble("up", 0.0)) +
-                    (if (!r.isNull("ping")) "\n" + getString(R.string.ping) + ": " + r.optDouble("ping").toInt() + " ms" else "") +
+                    (if (!r.isNull("ping")) "\n" + getString(R.string.ping) + ": " + String.format(java.util.Locale.US, "%.1f", r.optDouble("ping")) + " ms" else "") +
                     listOf(r.optString("sname"), r.optString("sloc")).filter { it.isNotEmpty() }.joinToString(", ").let { if (it.isNotEmpty()) "\n$it" else "" }
                 break
             }
