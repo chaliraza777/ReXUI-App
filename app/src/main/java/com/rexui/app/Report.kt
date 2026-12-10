@@ -36,7 +36,7 @@ object Report {
             .setInitialDelay(java.time.Duration.between(now, at).toMinutes(), TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(c).enqueueUniquePeriodicWork("report", if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP, req)
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork("report", if (replace) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
     fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("report") }

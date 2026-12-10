@@ -35,7 +35,10 @@ object Pings {
 object Cache {
     private fun f(c: Context, id: String) = File(File(c.filesDir, "state").also { it.mkdirs() }, id.filter { it.isLetterOrDigit() } + ".json")
 
-    fun save(c: Context, id: String, body: String) { try { f(c, id).writeText(body) } catch (e: Exception) { } }
+    /** at most once a minute (the Users tab asks every 3 seconds) */
+    fun save(c: Context, id: String, body: String) {
+        try { val x = f(c, id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeText(body) } catch (e: Exception) { }
+    }
 
     /** (state, saved at unix seconds) or null when there is nothing or it is older than 2 days. */
     fun load(c: Context, id: String): Pair<JSONObject, Long>? = try {
