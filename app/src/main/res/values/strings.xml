@@ -273,4 +273,5 @@
     <string name="font_large">Large</string>
     <string name="whats_new">What\'s new</string>
     <string name="sc_add">Add user</string>
+    <string name="pubkey">Public key</string>
 </resources>

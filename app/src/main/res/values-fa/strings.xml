@@ -272,4 +272,5 @@
     <string name="font_large">بزرگ</string>
     <string name="whats_new">چه چیزی جدید است</string>
     <string name="sc_add">افزودن کاربر</string>
+    <string name="pubkey">کلید عمومی</string>
 </resources>

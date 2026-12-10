@@ -449,54 +449,88 @@ class UserActivity : Base() {
 
     // ---- how to connect: host, ports and the rest for every type ----
     private fun details(d: JSONObject, kind: String) {
+        // V2Ray users connect with their configs / QR below (one per inbound), so only the other types are listed here.
+        // A row whose key starts with "#" is a section title.
         val rows = mutableListOf<Pair<String, String>>()
         val host = d.optString("whost").ifEmpty { d.optString("addr") }
+        val ip = d.optString("addr")
         val p = d.optJSONObject("ports") ?: JSONObject()
-        fun port(k: String) = p.optString(k)
+        val alt = d.optJSONObject("alt") ?: JSONObject()
+        fun port(k: String) = p.optString(k) + alt.optString(k).let { if (it.isNotEmpty() && it != p.optString(k)) " · $it" else "" }
+        fun sec(t: String) { rows.add("#$t" to "") }
         if (kind == "ssh" || kind == "both") {
+            sec("SSH")
             rows.add(getString(R.string.host) to host)
+            if (ip.isNotEmpty() && ip != host) rows.add("IP" to ip)
             rows.add(getString(R.string.username) to uname)
             rows.add(getString(R.string.password) to d.optString("pw"))
             for ((n, k) in listOf("SSH" to "SSH_PORT", "SSL / TLS" to "SSL_PORT", "WebSocket" to "WS_PORT", "WebSocket TLS" to "WSTLS_PORT", "UDPGW" to "UDPGW_PORT"))
-                if (port(k).isNotEmpty()) rows.add(n to port(k))
+                if (p.optString(k).isNotEmpty()) rows.add(n to port(k))
         }
-        d.optJSONObject("ovpn")?.takeIf { it.optBoolean("on") }?.let { o ->
-            rows.add("OpenVPN" to host)
-            o.optJSONArray("ports")?.let { a -> rows.add("OpenVPN " + getString(R.string.ports) to (0 until a.length()).joinToString(" · ") { a.optInt(it).toString() + " TCP" }) }
-            rows.add(getString(R.string.username) + " / " + getString(R.string.password) to uname + " / " + d.optString("pw"))
-        }
-        d.optJSONObject("hy2")?.takeIf { it.optBoolean("on") }?.let { o ->
-            rows.add("Hysteria2" to host + ":" + o.optInt("port") + (if (o.optString("hop").isNotEmpty()) "  (" + o.optString("hop") + ")" else ""))
-        }
-        d.optJSONObject("uc")?.takeIf { it.optBoolean("on") }?.let { o -> rows.add("UDP Custom" to o.optString("line")) }
-        d.optJSONObject("wg")?.takeIf { it.optBoolean("on") }?.let { o ->
-            rows.add("WireGuard" to host + ":" + o.optInt("port"))
-            rows.add("WireGuard IP" to o.optString("ip"))
+        d.optJSONObject("sdns")?.let { o ->
+            val tun = o.optJSONArray("tun") ?: return@let
+            for (i in 0 until tun.length()) {
+                val t = tun.optJSONObject(i) ?: continue
+                sec(t.optString("name") + (if (t.optString("apps").isNotEmpty()) "  ·  " + t.optString("apps") else ""))
+                rows.add("NS" to t.optString("ns"))
+                if (t.optString("pub").isNotEmpty()) rows.add(getString(R.string.pubkey) to t.optString("pub"))
+                if (o.optString("res").isNotEmpty()) rows.add("DNS" to o.optString("res"))
+                rows.add("SSH" to o.optString("ip") + ":" + o.optInt("port"))
+                if (t.optString("link").isNotEmpty()) rows.add("SlipNet" to t.optString("link"))
+            }
         }
         d.optJSONObject("dns")?.takeIf { it.optBoolean("on") }?.let { o ->
+            sec("SlowDNS (DNSTT)")
             if (o.optString("ns").isNotEmpty()) rows.add("NS" to o.optString("ns"))
-            if (o.optString("pub").isNotEmpty()) rows.add("Public key" to o.optString("pub"))
+            if (o.optString("pub").isNotEmpty()) rows.add(getString(R.string.pubkey) to o.optString("pub"))
             if (o.optString("res").isNotEmpty()) rows.add("DNS" to o.optString("res"))
         }
-        if (PUser.hasX(kind)) {
-            for ((n, k) in listOf("VLESS WS TLS" to "VWSTLS_PORT", "TCP TLS" to "VTCP_PORT", "WS" to "VWS_PORT", "Reality" to "REALITY_PORT", "Trojan" to "TROJAN_PORT"))
-                if (port(k).isNotEmpty()) rows.add(n to host + ":" + port(k))
+        d.optJSONObject("uc")?.takeIf { it.optBoolean("on") }?.let { o ->
+            sec("UDP Custom")
+            rows.add(getString(R.string.host) to host)
+            if (o.optString("port").isNotEmpty() && o.optString("port") != "0") rows.add(getString(R.string.ports) to o.optString("port"))
+            rows.add(getString(R.string.username) to uname)
+            rows.add(getString(R.string.password) to d.optString("pw"))
+            if (o.optString("line").isNotEmpty()) rows.add("UDP Custom" to o.optString("line"))
+        }
+        d.optJSONObject("hy2")?.takeIf { it.optBoolean("on") }?.let { o ->
+            sec("Hysteria2")
+            rows.add("Hysteria2" to host + ":" + o.optInt("port") + (if (o.optString("hop").isNotEmpty()) "  (" + o.optString("hop") + ")" else ""))
+        }
+        d.optJSONObject("ovpn")?.takeIf { it.optBoolean("on") }?.let { o ->
+            sec("OpenVPN")
+            rows.add(getString(R.string.host) to o.optString("host").ifEmpty { host })
+            o.optJSONArray("ports")?.let { a -> rows.add(getString(R.string.ports) to (0 until a.length()).joinToString(" · ") { a.optInt(it).toString() + " TCP" }) }
+            if (o.optInt("proxy") > 0) rows.add("Proxy" to o.optInt("proxy").toString())
+            rows.add(getString(R.string.username) to uname)
+            rows.add(getString(R.string.password) to d.optString("pw"))
+        }
+        d.optJSONObject("wg")?.takeIf { it.optBoolean("on") }?.let { o ->
+            sec("WireGuard")
+            rows.add("WireGuard" to host + ":" + o.optInt("port"))
+            rows.add("IP" to o.optString("ip"))
         }
         if (rows.isEmpty()) return
         val c = card(pane, "🔌  " + getString(R.string.conn_details))
         for ((k, v) in rows) {
+            if (k.startsWith("#")) {
+                val h = label(k.substring(1), 13f, C.accent, true)
+                h.setPadding(0, if (c.childCount > 1) dp(14) else dp(2), 0, dp(2))
+                c.addView(h)
+                continue
+            }
             val r = LinearLayout(this)
             r.orientation = LinearLayout.HORIZONTAL
             r.gravity = android.view.Gravity.CENTER_VERTICAL
             r.setPadding(0, dp(7), 0, dp(7))
             r.addView(label(k, 13f, C.muted), LinearLayout.LayoutParams(dp(118), ViewGroup.LayoutParams.WRAP_CONTENT))
             val t = label(v, 14f, C.text)
-            t.setTextIsSelectable(true)
+            if (v.length > 60) { t.maxLines = 2; t.ellipsize = android.text.TextUtils.TruncateAt.END } else t.setTextIsSelectable(true)
             r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             r.addView(label("⧉", 15f, C.accent).also { it.setPadding(dp(10), 0, dp(4), 0); it.setOnClickListener { _ -> copySecret(v) } })
             c.addView(r)
         }
-        val all = rows.joinToString("\n") { it.first + ": " + it.second }
+        val all = rows.joinToString("\n") { if (it.first.startsWith("#")) "\n" + it.first.substring(1) else it.first + ": " + it.second }.trim()
         val b = button("⧉  " + getString(R.string.copy_all), false)
         b.setOnClickListener { copySecret(all) }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))

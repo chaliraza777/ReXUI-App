@@ -272,4 +272,5 @@
     <string name="font_large">كبير</string>
     <string name="whats_new">ما الجديد</string>
     <string name="sc_add">إضافة مستخدم</string>
+    <string name="pubkey">المفتاح العام</string>
 </resources>

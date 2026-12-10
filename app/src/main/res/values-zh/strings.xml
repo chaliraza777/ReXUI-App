@@ -272,4 +272,5 @@
     <string name="font_large">大</string>
     <string name="whats_new">更新内容</string>
     <string name="sc_add">添加用户</string>
+    <string name="pubkey">公钥</string>
 </resources>
