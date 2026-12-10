@@ -160,10 +160,12 @@ class AlertsActivity : Base() {
 
     private fun draw() {
         pane.removeAllViews()
-        if (filter == "report") {
+        if (filter == "report" || filter == "all") {
             val b = button("📊  " + getString(R.string.rep_now), false)
             b.setOnClickListener { reportNow() }
             pane.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
+        }
+        if (filter == "report") {
             val rs = Report.list(this)
             if (rs.isEmpty()) pane.addView(emptyBox("📊", getString(R.string.rep_none, Report.timeText(Report.time(this)))))
             for (r in rs) reportCard(r)

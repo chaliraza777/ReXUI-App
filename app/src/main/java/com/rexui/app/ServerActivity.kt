@@ -151,57 +151,6 @@ class ServerActivity : Base() {
         val cached = st.optLong("_cached", 0L)
         if (cached > 0) pane.addView(label("⚠  " + getString(R.string.cached_note, ago(cached)), 13f, C.amber, true).also { it.setPadding(dp(4), dp(10), dp(4), 0) })
 
-        // ---- services: status and restart ----
-        val svcs = st.optJSONArray("svc") ?: JSONArray()
-        if (svcs.length() > 0 && cached == 0L) {
-            val cs = card(pane, "⚙  " + getString(R.string.services))
-            for (k in 0 until svcs.length()) {
-                val o = svcs.optJSONObject(k) ?: continue
-                val x = o.optString("st")
-                if (x == "NOT INSTALLED") continue
-                val r = LinearLayout(this)
-                r.orientation = LinearLayout.HORIZONTAL
-                r.gravity = Gravity.CENTER_VERTICAL
-                r.setPadding(0, dp(5), 0, dp(5))
-                val col = when (x) { "RUNNING" -> C.green; "FAILED" -> C.red; else -> C.amber }
-                r.addView(label("●", 14f, col))
-                val nm = LinearLayout(this)
-                nm.orientation = LinearLayout.VERTICAL
-                nm.setPadding(dp(10), 0, dp(6), 0)
-                nm.addView(label(o.optString("name"), 14f, C.text))
-                val port = o.optString("port").takeIf { it.isNotEmpty() && it != "0" }
-                nm.addView(label((if (x == "RUNNING") getString(R.string.svc_ok) else x.lowercase()) + (if (port != null) "  ·  " + port else ""), 11f, if (x == "RUNNING") C.muted else col))
-                r.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                val unit = o.optString("unit")
-                if (unit.isNotEmpty()) r.addView(roundBtn("↻", if (x == "RUNNING") C.accent else col) {
-                    AlertDialog.Builder(this).setMessage(getString(R.string.svc_restart_q, o.optString("name"), s.name))
-                        .setPositiveButton(R.string.restart) { _, _ -> restartSvc(unit, o.optString("name")) }
-                        .setNegativeButton(R.string.cancel, null).show()
-                })
-                cs.addView(r)
-            }
-        }
-
-        // ---- ping from this phone, last 24 hours ----
-        val pl = Pings.list(this, s.id)
-        if (pl.size >= 3) {
-            val cp = card(pane, "◉  " + getString(R.string.ping_24h))
-            val ms = pl.map { it.second }
-            cp.addView(label(getString(R.string.ping_sum, ms.average().toInt(), ms.minOrNull() ?: 0, ms.maxOrNull() ?: 0), 12f, C.muted))
-            val ln = Line(this)
-            ln.color = C.teal
-            ln.values = ms.map { it.toDouble() }.toDoubleArray()
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90))
-            lp.topMargin = dp(8)
-            cp.addView(ln, lp)
-            val f = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-            fun at(t: Long) = java.time.Instant.ofEpochSecond(t).atZone(java.time.ZoneId.systemDefault()).format(f)
-            val tl = LinearLayout(this)
-            tl.addView(label(at(pl.first().first), 10f, C.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            tl.addView(label(at(pl.last().first), 10f, C.muted))
-            cp.addView(tl)
-        }
-
         // ---- quick actions ----
         val c5 = card(pane, getString(R.string.quick_actions))
         val acts = listOf(
@@ -235,6 +184,70 @@ class ServerActivity : Base() {
             val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             lp.setMargins(dp(3), dp(3), dp(3), dp(3))
             ar?.addView(b, lp)
+        }
+
+        // ---- services: small grid, tap one to restart it ----
+        val svcs = st.optJSONArray("svc") ?: JSONArray()
+        if (svcs.length() > 0 && cached == 0L) {
+            val cs = card(pane, "⚙  " + getString(R.string.services))
+            var sr: LinearLayout? = null
+            var n = 0
+            for (k in 0 until svcs.length()) {
+                val o = svcs.optJSONObject(k) ?: continue
+                val x = o.optString("st")
+                if (x == "NOT INSTALLED") continue
+                if (n % 2 == 0) sr = row(cs)
+                n++
+                val col = when (x) { "RUNNING" -> C.green; "FAILED" -> C.red; else -> C.amber }
+                val t = LinearLayout(this)
+                t.orientation = LinearLayout.HORIZONTAL
+                t.gravity = Gravity.CENTER_VERTICAL
+                t.background = press(C.card2, dp(10).toFloat(), if (x == "RUNNING") C.card2 else col, 1)
+                t.setPadding(dp(8), dp(7), dp(8), dp(7))
+                t.addView(label("●", 11f, col))
+                val nm = LinearLayout(this)
+                nm.orientation = LinearLayout.VERTICAL
+                nm.setPadding(dp(6), 0, 0, 0)
+                val tn = label(o.optString("name"), 12f, C.text, true)
+                tn.maxLines = 1; tn.ellipsize = TextUtils.TruncateAt.END
+                nm.addView(tn)
+                val port = o.optString("port").takeIf { it.isNotEmpty() && it != "0" }
+                val tp = label(if (x == "RUNNING") (port ?: getString(R.string.svc_ok)) else x.lowercase(), 10f, if (x == "RUNNING") C.muted else col)
+                tp.maxLines = 1; tp.ellipsize = TextUtils.TruncateAt.END
+                nm.addView(tp)
+                t.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                t.addView(label("↻", 13f, if (x == "RUNNING") C.muted else col))
+                val unit = o.optString("unit")
+                if (unit.isNotEmpty()) t.setOnClickListener {
+                    AlertDialog.Builder(this).setMessage(getString(R.string.svc_restart_q, o.optString("name"), s.name))
+                        .setPositiveButton(R.string.restart) { _, _ -> restartSvc(unit, o.optString("name")) }
+                        .setNegativeButton(R.string.cancel, null).show()
+                }
+                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3))
+                sr!!.addView(t, lp)
+            }
+            if (n % 2 == 1) sr!!.addView(android.view.View(this), LinearLayout.LayoutParams(0, 1, 1f).also { it.setMargins(dp(3), dp(3), dp(3), dp(3)) })
+        }
+
+        // ---- ping from this phone, last 24 hours ----
+        val pl = Pings.list(this, s.id)
+        if (pl.size >= 3) {
+            val cp = card(pane, "◉  " + getString(R.string.ping_24h))
+            val ms = pl.map { it.second }
+            cp.addView(label(getString(R.string.ping_sum, ms.average().toInt(), ms.minOrNull() ?: 0, ms.maxOrNull() ?: 0), 12f, C.muted))
+            val ln = Line(this)
+            ln.color = C.teal
+            ln.values = ms.map { it.toDouble() }.toDoubleArray()
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90))
+            lp.topMargin = dp(8)
+            cp.addView(ln, lp)
+            val f = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+            fun at(t: Long) = java.time.Instant.ofEpochSecond(t).atZone(java.time.ZoneId.systemDefault()).format(f)
+            val tl = LinearLayout(this)
+            tl.addView(label(at(pl.first().first), 10f, C.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tl.addView(label(at(pl.last().first), 10f, C.muted))
+            cp.addView(tl)
         }
 
         // ---- status ----

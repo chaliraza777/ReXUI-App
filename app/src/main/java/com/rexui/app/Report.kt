@@ -91,7 +91,7 @@ object Report {
         val tj = JSONArray()
         for ((k, v) in types.entries.sortedByDescending { it.value[0] }) tj.put(JSONArray().put(k).put(v[0]).put(v[1].toInt()))
         val ij = JSONArray()
-        for ((k, v) in ibs.entries.filter { it.value > 0 }.sortedByDescending { it.value }.take(5)) ij.put(JSONArray().put(k).put(v))
+        for ((k, v) in ibs.entries.filter { it.value >= 1048576 }.sortedByDescending { it.value }.take(5)) ij.put(JSONArray().put(k).put(v))
         val r = JSONObject().put("t", System.currentTimeMillis() / 1000).put("total", total).put("conn", conn).put("all", all)
             .put("new", fresh).put("tomorrow", tomorrow).put("low", low).put("types", tj).put("ibs", ij)
             .put("top", top).put("topb", topB).put("srv", srv).put("off", off)
