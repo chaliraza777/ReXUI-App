@@ -56,7 +56,7 @@ class AlertsActivity : AppCompatActivity() {
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
-    override fun onResume() { super.onResume(); Lock.check(this) { load() } }
+    override fun onResume() { super.onResume(); Lock.check(this) { load(all.isNotEmpty()) } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
 
     private fun drawChips() {
@@ -70,10 +70,10 @@ class AlertsActivity : AppCompatActivity() {
         }
     }
 
-    private fun load() {
+    private fun load(quiet: Boolean = false) {
         val servers = Store.load(this)
         if (servers.isEmpty()) { all = listOf(); draw(); return }
-        swipe.isRefreshing = true
+        if (!quiet) swipe.isRefreshing = true
         val got = Collections.synchronizedList(mutableListOf<A>())
         val left = AtomicInteger(servers.size)
         for (s in servers) pool.execute {

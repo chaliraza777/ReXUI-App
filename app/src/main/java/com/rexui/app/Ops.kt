@@ -7,7 +7,7 @@ import androidx.appcompat.app.AlertDialog
 fun Activity.restartXray(s: Server) {
     Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
     Thread {
-        val err = try { Api.json(s, "api/svc", org.json.JSONObject().put("unit", "xray")); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+        val err = try { Api.json(s, "api/svc", org.json.JSONObject().put("unit", "xray")); null } catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
         runOnUiThread { if (!isFinishing) Toast.makeText(this, err ?: getString(R.string.xray_restarted), Toast.LENGTH_LONG).show() }
     }.start()
 }
@@ -33,7 +33,7 @@ fun Activity.ooklaTest(s: Server) {
                         "upload" -> "↑ " + String.format(java.util.Locale.US, "%.0f Mbps", lv)
                         else -> getString(R.string.speed_running)
                     } + now.optString("sname").let { if (it.isNotEmpty()) "\n$it" else "" }
-                    runOnUiThread { if (d.isShowing) d.setMessage(p) }
+                    runOnUiThread { if (!isFinishing && !isDestroyed && d.isShowing) d.setMessage(p) }
                     continue
                 }
                 val r = now.optJSONObject("res")
@@ -44,8 +44,8 @@ fun Activity.ooklaTest(s: Server) {
                     listOf(r.optString("sname"), r.optString("sloc")).filter { it.isNotEmpty() }.joinToString(", ").let { if (it.isNotEmpty()) "\n$it" else "" }
                 break
             }
-        } catch (e: Net.Msg) { msg = e.message ?: "" } catch (e: Exception) { msg = getString(R.string.offline) }
-        runOnUiThread { if (d.isShowing) d.setMessage(msg) }
+        } catch (e: Net.Msg) { msg = e.message ?: "" } catch (e: Throwable) { msg = getString(R.string.offline) }
+        runOnUiThread { if (!isFinishing && !isDestroyed && d.isShowing) d.setMessage(msg) }
     }.start()
 }
 

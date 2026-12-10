@@ -204,4 +204,10 @@
     <string name="config_qr">کانفیگ و QR</string>
     <string name="tap_expand">برای نمایش کامل بزنید · برای کپی نگه دارید</string>
     <string name="copy">کپی</string>
+    <string name="backup_title">پشتیبان پنل</string>
+    <string name="backup_q">پشتیبان کامل %1$s در گوشی ذخیره شود؟\n\nیک فایل با همه چیز این پنل: کاربران، اینباندها، تنظیمات، کلیدهای OpenVPN / WireGuard / DNS و پیلودها.\n\nبرای بازگردانی: پنل ← تنظیمات ← پشتیبان ← بازگردانی.</string>
+    <string name="backup_take">گرفتن پشتیبان</string>
+    <string name="backup_working">در حال گرفتن پشتیبان از پنل…</string>
+    <string name="backup_saved">پشتیبان ذخیره شد (%1$d KB)</string>
+    <string name="crash_title">برنامه دفعه قبل بسته شد</string>
 </resources>

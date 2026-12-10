@@ -138,11 +138,13 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     }
     h.addView(label(title, 22f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     for ((ic, go) in acts) {
-        val b = label(ic, 17f, C.text)
+        val wide = ic.length > 2
+        val b = label(ic, if (wide) 14f else 17f, if (wide) C.amber else C.text, wide)
         b.gravity = Gravity.CENTER
-        b.background = press(C.card, dp(19).toFloat(), C.line, 1)
+        b.background = if (wide) press(0x26F0B44C, dp(19).toFloat(), 0x66F0B44C, 1) else press(C.card, dp(19).toFloat(), C.line, 1)
+        if (wide) b.setPadding(dp(16), 0, dp(16), 0)
         b.setOnClickListener { go() }
-        val lp = LinearLayout.LayoutParams(dp(38), dp(38))
+        val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(38), dp(38))
         lp.marginStart = dp(6)
         h.addView(b, lp)
     }

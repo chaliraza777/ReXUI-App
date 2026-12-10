@@ -204,4 +204,10 @@
     <string name="config_qr">الإعداد و QR</string>
     <string name="tap_expand">اضغط للعرض الكامل · اضغط مطولًا للنسخ</string>
     <string name="copy">نسخ</string>
+    <string name="backup_title">نسخة احتياطية للوحة</string>
+    <string name="backup_q">حفظ نسخة احتياطية كاملة من %1$s على الهاتف؟\n\nملف واحد بكل ما في هذه اللوحة: المستخدمون، الواردات، الإعدادات، مفاتيح OpenVPN / WireGuard / DNS والحمولات.\n\nللاستعادة: اللوحة ← الإعدادات ← النسخ الاحتياطي ← استعادة.</string>
+    <string name="backup_take">أخذ نسخة</string>
+    <string name="backup_working">جارٍ أخذ النسخة من اللوحة…</string>
+    <string name="backup_saved">تم حفظ النسخة (%1$d KB)</string>
+    <string name="crash_title">أُغلق التطبيق في المرة السابقة</string>
 </resources>

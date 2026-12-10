@@ -204,4 +204,10 @@
     <string name="config_qr">配置和二维码</string>
     <string name="tap_expand">点击展开 · 长按复制</string>
     <string name="copy">复制</string>
+    <string name="backup_title">面板备份</string>
+    <string name="backup_q">将 %1$s 的完整备份保存到手机？\n\n一个文件包含此面板的全部内容：用户、入站、设置、OpenVPN / WireGuard / DNS 密钥和载荷。\n\n恢复：面板 → 设置 → 备份 → 恢复。</string>
+    <string name="backup_take">备份</string>
+    <string name="backup_working">正在从面板获取备份…</string>
+    <string name="backup_saved">备份已保存（%1$d KB）</string>
+    <string name="crash_title">上次应用意外关闭</string>
 </resources>

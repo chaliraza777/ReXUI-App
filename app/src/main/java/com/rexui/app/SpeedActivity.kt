@@ -54,7 +54,7 @@ class SpeedActivity : AppCompatActivity() {
         lv.setPadding(dp(12), dp(12), dp(12), dp(8))
         lv.clipToPadding = false
         lv.setSelector(android.R.color.transparent)
-        lv.setOnItemClickListener { _, _, i, _ -> test(listOf(sorted()[i])) }
+        lv.setOnItemClickListener { _, _, i, _ -> sorted().getOrNull(i)?.let { test(listOf(it)) } }
         root.addView(lv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         go = button("⚡ " + getString(R.string.test_all), true)
         go.setOnClickListener { test(rows) }
@@ -62,8 +62,11 @@ class SpeedActivity : AppCompatActivity() {
         lp.setMargins(dp(16), dp(4), dp(16), dp(16))
         root.addView(go, lp)
         setContentView(root)
-        rows = Store.load(this).map { Row(it) }
+        val one = intent.getStringExtra("id")
+        rows = Store.load(this).filter { one == null || it.id == one }.map { Row(it) }
+        if (one != null) rows.firstOrNull()?.let { title = Net.flag(it.s.cc) + " " + it.s.name; go.text = "⚡ " + getString(R.string.speed_test) }
         for (r in rows) refresh(r)
+        if (one != null) test(rows)
     }
 
     override fun onStart() { super.onStart(); Lock.onStart() }
@@ -91,7 +94,7 @@ class SpeedActivity : AppCompatActivity() {
 
     private fun refresh(r: Row) {
         pool.execute {
-            val p = Net.ping(r.s.url)
+            val p = try { Net.ping(r.s.url) } catch (e: Throwable) { null }
             val j = try { Api.json(r.s, "api/state") } catch (e: Exception) { null }
             val h = try { Api.json(r.s, "api/st-status", JSONObject()).optJSONArray("hist")?.optJSONObject(0) } catch (e: Exception) { null }
             runOnUiThread {
@@ -107,7 +110,7 @@ class SpeedActivity : AppCompatActivity() {
 
     private fun test(list: List<Row>) {
         for (r in list) {
-            if (r.testing || r.off) continue
+            if (r.testing) continue
             r.testing = true
             pool.execute {
                 try {
@@ -125,7 +128,7 @@ class SpeedActivity : AppCompatActivity() {
                         runOnUiThread { if (res != null) take(r, res) else r.err = er.ifEmpty { getString(R.string.offline) } }
                         break
                     }
-                } catch (e: Net.Msg) { runOnUiThread { r.err = e.message ?: "" } } catch (e: Exception) { runOnUiThread { r.err = getString(R.string.offline) } }
+                } catch (e: Net.Msg) { runOnUiThread { r.err = e.message ?: "" } } catch (e: Throwable) { runOnUiThread { if (!isFinishing && !isDestroyed) r.err = getString(R.string.offline) } }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     r.testing = false

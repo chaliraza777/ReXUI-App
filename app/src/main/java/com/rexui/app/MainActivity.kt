@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_RX)
         super.onCreate(savedInstanceState)
+        Crash.install(this)
         supportActionBar?.hide()
 
         val root = LinearLayout(this)
@@ -95,6 +96,7 @@ class MainActivity : AppCompatActivity() {
 
         if (Store.alertsOn(this)) Alerts.schedule(this)
         if (Store.expiryOn(this)) Alerts.scheduleExpiry(this)
+        Crash.showLast(this)
     }
 
     private fun emptyView(): View {
@@ -117,7 +119,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         Lock.check(this) {
-            reload(true)
+            reload(true, st.isNotEmpty())
             askNotify()
             autoUpdate()
         }
@@ -157,13 +159,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun draw() { summary(); ad.notifyDataSetChanged() }
 
-    private fun reload(check: Boolean) {
+    private fun reload(check: Boolean, quiet: Boolean = false) {
         list = Store.load(this)
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         sum.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         if (check && list.isNotEmpty()) {
             pending.set(list.size)
-            swipe.isRefreshing = true
+            if (!quiet) swipe.isRefreshing = true
             for (s in list) status(s)
         } else swipe.isRefreshing = false
         draw()
@@ -200,7 +202,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun status(s: Server) {
         val old = st[s.id]
-        st[s.id] = St(getString(R.string.checking), C.muted, old?.stats, old?.hint ?: "")
+        if (old == null) st[s.id] = St(getString(R.string.checking), C.muted)
         val id = s.id; val url = s.url; val pin = s.pin; val user = s.user; val pass = s.pass
         val needGeo = s.cc.isEmpty()
         val cookie = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
@@ -453,7 +455,12 @@ class MainActivity : AppCompatActivity() {
                 val r1 = LinearLayout(c)
                 r1.orientation = LinearLayout.HORIZONTAL
                 r1.gravity = Gravity.CENTER_VERTICAL
-                r1.addView(label((if (x.ping >= 0) "◉ " + getString(R.string.ms, x.ping) + "   " else "") + "↓ " + speed(stt.rx) + "   ↑ " + speed(stt.tx), 12f, C.text),
+                val sp = android.text.SpannableStringBuilder()
+                fun add(t: String, col: Int) { val a = sp.length; sp.append(t); sp.setSpan(android.text.style.ForegroundColorSpan(col), a, sp.length, 0) }
+                if (x.ping >= 0) add("◉ " + getString(R.string.ms, x.ping) + "     ", if (x.ping < 150) C.green else if (x.ping < 300) C.amber else C.red)
+                add("↓ " + speed(stt.rx) + "     ", C.green)
+                add("↑ " + speed(stt.tx), C.accent)
+                r1.addView(label(sp, 13f, C.text, true),
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 body.addView(r1)
                 val bars = LinearLayout(c)

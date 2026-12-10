@@ -204,4 +204,10 @@
     <string name="config_qr">Конфиг и QR</string>
     <string name="tap_expand">Нажмите, чтобы показать всё · удерживайте для копирования</string>
     <string name="copy">Копировать</string>
+    <string name="backup_title">Бэкап панели</string>
+    <string name="backup_q">Сохранить полный бэкап %1$s на телефон?\n\nОдин файл со всем из этой панели: пользователи, инбаунды, настройки, ключи OpenVPN / WireGuard / DNS и пейлоады.\n\nВосстановить: Панель → Настройки → Бэкап → Восстановить.</string>
+    <string name="backup_take">Сделать бэкап</string>
+    <string name="backup_working">Получаем бэкап с панели…</string>
+    <string name="backup_saved">Бэкап сохранён (%1$d КБ)</string>
+    <string name="crash_title">Приложение закрылось в прошлый раз</string>
 </resources>

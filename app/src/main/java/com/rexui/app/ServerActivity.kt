@@ -49,33 +49,34 @@ class ServerActivity : AppCompatActivity() {
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
-    override fun onResume() { super.onResume(); Lock.check(this) { load() } }
+    private var loaded = false
+    override fun onResume() { super.onResume(); Lock.check(this) { load(loaded) } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
         return super.onOptionsItemSelected(item)
     }
 
-    private fun load() {
-        swipe.isRefreshing = true
+    private fun load(quiet: Boolean = false) {
+        if (!quiet) swipe.isRefreshing = true
         pool.execute {
             var err: String? = null
             var st: JSONObject? = null
             var hist: JSONObject? = null
             var logs: JSONObject? = null
-            val ping = Net.ping(s.url)
+            val ping = try { Net.ping(s.url) } catch (e: Throwable) { null }
             try {
                 st = Api.json(s, "api/state")
                 hist = try { Api.json(s, "api/hist") } catch (e: Exception) { null }
                 logs = try { Api.json(s, "api/logs", JSONObject()) } catch (e: Exception) { null }
             } catch (e: Api.TwoFa) { err = getString(R.string.open_once) }
             catch (e: Net.Msg) { err = if (e.message == "login") getString(R.string.login_bad) else e.message }
-            catch (e: Exception) { err = getString(R.string.offline) }
+            catch (e: Throwable) { err = getString(R.string.offline) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 swipe.isRefreshing = false
                 if (st == null) { head(null, ping?.toInt() ?: -1); pane.addView(msg(err ?: getString(R.string.offline), C.red)) }
-                else show(st, hist, logs, ping?.toInt() ?: -1)
+                else try { loaded = true; show(st, hist, logs, ping?.toInt() ?: -1) } catch (e: Exception) { pane.addView(msg(e.toString(), C.red)) }
             }
         }
     }
@@ -139,7 +140,7 @@ class ServerActivity : AppCompatActivity() {
         val c5 = card(pane, getString(R.string.quick_actions))
         val acts = listOf(
             Triple("🖥", getString(R.string.open_panel)) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
-            Triple("⚡", getString(R.string.speed_test)) { ooklaTest(s) },
+            Triple("⚡", getString(R.string.speed_test)) { startActivity(Intent(this, SpeedActivity::class.java).putExtra("id", s.id)) },
             Triple("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
             Triple("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
             Triple("↻", getString(R.string.restart_xray)) {
@@ -338,16 +339,25 @@ class ServerActivity : AppCompatActivity() {
 
     // ---- backup: download from the panel, then let the user pick where to save it ----
     private fun saveBackup() {
-        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        AlertDialog.Builder(this).setTitle("⬇  " + getString(R.string.backup_title))
+            .setMessage(getString(R.string.backup_q, s.name))
+            .setPositiveButton(R.string.backup_take) { _, _ -> takeBackup() }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun takeBackup() {
+        val wait = AlertDialog.Builder(this).setTitle(R.string.backup_title).setMessage(R.string.backup_working).setCancelable(false).create()
+        wait.show()
         pool.execute {
-            val r = try { Api.call(s, "api/backup", timeout = 60000).body.toByteArray(Charsets.UTF_8) } catch (e: Exception) { null }
+            val r = try { Api.call(s, "api/backup", timeout = 60000).body.toByteArray(Charsets.UTF_8) } catch (e: Throwable) { null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                try { wait.dismiss() } catch (e: Exception) { }
                 if (r == null) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return@runOnUiThread }
                 backup = r
                 val d = java.text.SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(java.util.Date())
                 val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "rexui-" + s.name.replace(Regex("[^A-Za-z0-9_-]"), "") + "-" + d + ".json")
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "rexui-backup-" + s.name.replace(Regex("[^A-Za-z0-9_-]"), "") + "-" + d + ".json")
                 try {
                     @Suppress("DEPRECATION")
                     startActivityForResult(i, 31)
@@ -364,6 +374,6 @@ class ServerActivity : AppCompatActivity() {
         backup = null
         if (requestCode != 31 || resultCode != RESULT_OK || uri == null || b == null) return
         val ok = try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(b) } != null } catch (e: Exception) { false }
-        Toast.makeText(this, if (ok) R.string.saved else R.string.download_fail, Toast.LENGTH_LONG).show()
+        Toast.makeText(this, if (ok) getString(R.string.backup_saved, b.size / 1024) else getString(R.string.download_fail), Toast.LENGTH_LONG).show()
     }
 }

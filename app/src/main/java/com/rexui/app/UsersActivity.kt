@@ -61,7 +61,7 @@ class UsersActivity : AppCompatActivity() {
         outer.orientation = LinearLayout.VERTICAL
         outer.addView(header(getString(R.string.users_title), false,
             "☑" to { setBulk(!bulk) },
-            "⏱" to { trialStart() }))
+            "⏱ " + getString(R.string.trial) to { trialStart() }))
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.setPadding(dp(12), 0, dp(12), 0)
@@ -138,7 +138,7 @@ class UsersActivity : AppCompatActivity() {
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
-    override fun onResume() { super.onResume(); Lock.check(this) { load() } }
+    override fun onResume() { super.onResume(); Lock.check(this) { load(all.isNotEmpty()) } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
