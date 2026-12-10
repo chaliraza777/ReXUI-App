@@ -226,4 +226,19 @@
     <string name="countries">کشورها</string>
     <string name="nobody_online">الان کسی وصل نیست</string>
     <string name="sharing">اشتراک؟ از جاهایی با فاصله %1$d کیلومتر</string>
+    <string name="ban_ip">مسدود کردن IP</string>
+    <string name="ban_note">فقط برای %1$s: این IP دیگر نمی‌تواند از این اکانت استفاده کند. کاربران دیگر روی همین IP آسیبی نمی‌بینند.</string>
+    <string name="ban_1h">۱ ساعت</string>
+    <string name="ban_24h">۲۴ ساعت</string>
+    <string name="ban_7d">۷ روز</string>
+    <string name="ban_always">همیشه</string>
+    <string name="banned_ok">%1$s برای %2$s مسدود شد</string>
+    <string name="banned_ips">IPهای مسدود</string>
+    <string name="ban_left">%1$s مانده</string>
+    <string name="unban">رفع مسدودی</string>
+    <string name="need_217">برای مسدود کردن IP، پنل را به ReXUI 2.1.7 به‌روز کنید</string>
+    <string name="new_uuid">UUID جدید</string>
+    <string name="new_uuid_q">UUID جدید برای %1$s ساخته شود؟\n\nکانفیگ‌های قدیمی کار نمی‌کنند. بعد از این لینک یا QR جدید را برای کاربر بفرستید.</string>
+    <string name="new_sub">لینک اشتراک جدید</string>
+    <string name="new_sub_q">لینک اشتراک جدید برای %1$s ساخته شود؟\n\nلینک قدیمی کار نمی‌کند.</string>
 </resources>

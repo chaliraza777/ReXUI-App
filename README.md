@@ -5,6 +5,8 @@
 Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all your VPS panels in one place and open any of them with one tap.
 
 ### New in 1.1
+- **Ban an IP from one user** (⛔ next to each connected device): 1 hour, 24 hours, 7 days or always. Only that account is closed for the IP, other users on the same IP still work. Banned IPs list with **Unban** on the user screen (needs panel 2.1.7).
+- **New UUID** and **New subscription link** buttons on the user screen.
 - **Online tab:** everyone connected on all servers, where from (flag, city, provider), V2Ray / SSH / OpenVPN / WireGuard, live speed, sharing warning, and **kick one device** (needs panel 2.1.6).
 - **User screen:** action tiles, connected devices with country, city and provider, and ✕ to kick just that device.
 - **Themes:** Dark, Light, Purple (◐ on the Servers tab, or Settings). New logo, rounded popups, Hide screen option.

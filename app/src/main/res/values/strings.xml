@@ -227,4 +227,19 @@
     <string name="countries">Countries</string>
     <string name="nobody_online">Nobody is connected now</string>
     <string name="sharing">Sharing? Used from places %1$d km apart</string>
+    <string name="ban_ip">Ban IP</string>
+    <string name="ban_note">Only for %1$s: this IP can no longer use this account. Other users on the same IP are not affected.</string>
+    <string name="ban_1h">1 hour</string>
+    <string name="ban_24h">24 hours</string>
+    <string name="ban_7d">7 days</string>
+    <string name="ban_always">Always</string>
+    <string name="banned_ok">%1$s banned from %2$s</string>
+    <string name="banned_ips">Banned IPs</string>
+    <string name="ban_left">%1$s left</string>
+    <string name="unban">Unban</string>
+    <string name="need_217">Update the panel to ReXUI 2.1.7 to ban an IP</string>
+    <string name="new_uuid">New UUID</string>
+    <string name="new_uuid_q">Make a new UUID for %1$s?\n\nThe old configs stop working. Send the user the new link or QR after this.</string>
+    <string name="new_sub">New sub link</string>
+    <string name="new_sub_q">Make a new subscription link for %1$s?\n\nThe old link stops working.</string>
 </resources>

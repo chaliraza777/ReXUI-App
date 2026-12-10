@@ -226,4 +226,19 @@
     <string name="countries">الدول</string>
     <string name="nobody_online">لا أحد متصل الآن</string>
     <string name="sharing">مشاركة؟ من أماكن تبعد %1$d كم</string>
+    <string name="ban_ip">حظر IP</string>
+    <string name="ban_note">فقط لـ %1$s: لن يستطيع هذا الـ IP استخدام هذا الحساب. لا يتأثر المستخدمون الآخرون على نفس الـ IP.</string>
+    <string name="ban_1h">ساعة واحدة</string>
+    <string name="ban_24h">24 ساعة</string>
+    <string name="ban_7d">7 أيام</string>
+    <string name="ban_always">دائمًا</string>
+    <string name="banned_ok">تم حظر %1$s من %2$s</string>
+    <string name="banned_ips">عناوين IP المحظورة</string>
+    <string name="ban_left">متبقٍ %1$s</string>
+    <string name="unban">إلغاء الحظر</string>
+    <string name="need_217">حدّث اللوحة إلى ReXUI 2.1.7 لحظر IP</string>
+    <string name="new_uuid">UUID جديد</string>
+    <string name="new_uuid_q">إنشاء UUID جديد لـ %1$s؟\n\nستتوقف الإعدادات القديمة. أرسل للمستخدم الرابط أو QR الجديد بعد ذلك.</string>
+    <string name="new_sub">رابط اشتراك جديد</string>
+    <string name="new_sub_q">إنشاء رابط اشتراك جديد لـ %1$s؟\n\nسيتوقف الرابط القديم.</string>
 </resources>

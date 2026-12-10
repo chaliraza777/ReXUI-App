@@ -50,3 +50,39 @@ fun Activity.ooklaTest(s: Server) {
 }
 
 
+
+/** Error text from the panel; an older panel that does not know the action gets "update the panel". */
+fun Activity.panelErr(e: Throwable, need: Int): String = when {
+    e is Net.Msg && (e.message == "bad request" || e.message == "HTTP 404") -> getString(need)
+    e is Net.Msg -> e.message ?: getString(R.string.offline)
+    e is Api.TwoFa -> getString(R.string.open_once)
+    else -> getString(R.string.offline)
+}
+
+/** Ban one IP from one user's account: 1 h, 24 h, 7 days or always. Other users on that IP are not touched. */
+fun Activity.banSheet(s: Server, user: String, ip: String, done: () -> Unit) {
+    val opts = listOf(1 to R.string.ban_1h, 24 to R.string.ban_24h, 168 to R.string.ban_7d, 0 to R.string.ban_always)
+    sheet("⛔  " + getString(R.string.ban_ip) + " · " + ip, getString(R.string.ban_note, user), opts.map { (h, t) ->
+        SheetItem(if (h == 0) "∞" else "⏱", getString(t), if (h == 0) C.red else C.amber) {
+            Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+            Thread {
+                val err = try { Api.json(s, "api/user/banip", org.json.JSONObject().put("name", user).put("ip", ip).put("hours", h)); null } catch (e: Throwable) { panelErr(e, R.string.need_217) }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    Toast.makeText(this, err ?: getString(R.string.banned_ok, ip, user), Toast.LENGTH_LONG).show()
+                    if (err == null) done()
+                }
+            }.start()
+        }
+    })
+}
+
+/** Small round icon button (✕ kick, ⛔ ban, ...). */
+fun android.content.Context.roundBtn(ic: String, col: Int, go: () -> Unit): android.widget.TextView {
+    val k = label(ic, 14f, col, true)
+    k.gravity = android.view.Gravity.CENTER
+    k.background = press((col and 0x00FFFFFF) or 0x1F000000, dp(17).toFloat())
+    k.setOnClickListener { go() }
+    k.layoutParams = android.widget.LinearLayout.LayoutParams(dp(34), dp(34)).also { it.marginStart = dp(6) }
+    return k
+}

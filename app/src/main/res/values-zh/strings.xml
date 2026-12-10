@@ -226,4 +226,19 @@
     <string name="countries">国家</string>
     <string name="nobody_online">当前无人连接</string>
     <string name="sharing">共享？两地相距 %1$d 公里</string>
+    <string name="ban_ip">封禁 IP</string>
+    <string name="ban_note">仅针对 %1$s：此 IP 将无法再使用该账号，同一 IP 上的其他用户不受影响。</string>
+    <string name="ban_1h">1 小时</string>
+    <string name="ban_24h">24 小时</string>
+    <string name="ban_7d">7 天</string>
+    <string name="ban_always">永久</string>
+    <string name="banned_ok">已禁止 %1$s 使用 %2$s</string>
+    <string name="banned_ips">已封禁 IP</string>
+    <string name="ban_left">剩余 %1$s</string>
+    <string name="unban">解封</string>
+    <string name="need_217">请将面板更新到 ReXUI 2.1.7 以封禁 IP</string>
+    <string name="new_uuid">新 UUID</string>
+    <string name="new_uuid_q">为 %1$s 生成新 UUID？\n\n旧配置将失效，之后请把新链接或二维码发给用户。</string>
+    <string name="new_sub">新订阅链接</string>
+    <string name="new_sub_q">为 %1$s 生成新订阅链接？\n\n旧链接将失效。</string>
 </resources>

@@ -176,9 +176,26 @@ class UserActivity : Base() {
         kv(c2, getString(R.string.devices), d.optInt("dev").let { if (it == 0) getString(R.string.unlimited) else it.toString() })
         if (PUser.hasPw(kind)) kv(c2, getString(R.string.password), d.optString("pw"))
         if (PUser.hasX(kind) && d.optString("uuid").isNotEmpty()) kv(c2, "UUID", d.optString("uuid"))
+        val keys = LinearLayout(this)
+        keys.orientation = LinearLayout.HORIZONTAL
+        keys.setPadding(0, dp(8), 0, 0)
+        fun kb(t: String, go: () -> Unit) {
+            val b = label(t, 12f, C.accent, true)
+            b.gravity = android.view.Gravity.CENTER
+            b.background = press((C.accent and 0x00FFFFFF) or 0x1F000000, dp(16).toFloat())
+            b.setPadding(dp(10), dp(9), dp(10), dp(9))
+            b.setOnClickListener { go() }
+            val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            lp.marginEnd = dp(6)
+            keys.addView(b, lp)
+        }
+        if (PUser.hasX(kind) || kind == "dns") kb("↻ " + getString(R.string.new_uuid)) { confirm(getString(R.string.new_uuid_q, uname)) { act("api/user/newuuid", JSONObject().put("name", uname)) } }
+        kb("🔗 " + getString(R.string.new_sub)) { confirm(getString(R.string.new_sub_q, uname)) { act("api/user/newsub", JSONObject().put("name", uname)) } }
+        c2.addView(keys)
         if (d.optString("note").isNotEmpty()) kv(c2, getString(R.string.note), d.optString("note"))
 
         configs(d)
+        bansCard()
 
     }
 
@@ -263,11 +280,8 @@ class UserActivity : Base() {
             pv.maxLines = 2
             col.addView(pv)
             r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val k = label("✕ " + getString(R.string.kick), 12f, C.red, true)
-            k.background = press((C.red and 0x00FFFFFF) or 0x1F000000, dp(16).toFloat())
-            k.setPadding(dp(12), dp(7), dp(12), dp(7))
-            k.setOnClickListener { confirm(getString(R.string.kick_ip_q, ip, uname)) { kickIp(ip) } }
-            r.addView(k)
+            r.addView(roundBtn("✕", C.amber) { confirm(getString(R.string.kick_ip_q, ip, uname)) { kickIp(ip) } })
+            if (ip != "SSL" && !ip.startsWith("127.") && !ip.startsWith("10.")) r.addView(roundBtn("⛔", C.red) { banSheet(s, uname, ip) { geo.remove(ip); load() } })
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             lp.topMargin = dp(8)
             c.addView(r, lp)
@@ -301,12 +315,47 @@ class UserActivity : Base() {
         }
     }
 
+    // ---- banned IPs of this user, with Unban ----
+    private fun bansCard() {
+        val c = card(pane, "⛔  " + getString(R.string.banned_ips))
+        c.visibility = android.view.View.GONE
+        pool.execute {
+            val a = try { Api.json(s, "api/bans", JSONObject().put("name", uname)).optJSONArray("bans") } catch (e: Throwable) { null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || a == null || a.length() == 0) return@runOnUiThread
+                c.visibility = android.view.View.VISIBLE
+                for (i in 0 until a.length()) {
+                    val o = a.optJSONObject(i) ?: continue
+                    val ip = o.optString("ip")
+                    val r = LinearLayout(this)
+                    r.orientation = LinearLayout.HORIZONTAL
+                    r.gravity = android.view.Gravity.CENTER_VERTICAL
+                    r.background = box(C.card2, dp(12).toFloat())
+                    r.setPadding(dp(12), dp(8), dp(8), dp(8))
+                    val col = LinearLayout(this)
+                    col.orientation = LinearLayout.VERTICAL
+                    col.addView(label(ip, 14f, C.text, true).also { it.setTextIsSelectable(true) })
+                    val left = o.optLong("left")
+                    col.addView(label(if (o.optLong("until") == 0L) getString(R.string.ban_always) else getString(R.string.ban_left, uptime(left.toDouble())), 12f, C.red))
+                    r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    val u = label(getString(R.string.unban), 12f, C.green, true)
+                    u.background = press((C.green and 0x00FFFFFF) or 0x1F000000, dp(16).toFloat())
+                    u.setPadding(dp(14), dp(8), dp(14), dp(8))
+                    u.setOnClickListener { act("api/unban", JSONObject().put("name", uname).put("ip", ip)) }
+                    r.addView(u)
+                    val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    lp.topMargin = dp(8)
+                    c.addView(r, lp)
+                }
+            }
+        }
+    }
+
     private fun kickIp(ip: String) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
         pool.execute {
             val err = try { Api.json(s, "api/user/kickip", JSONObject().put("name", uname).put("ip", ip)); null }
-                catch (e: Net.Msg) { if (e.message == "bad request") getString(R.string.need_216) else e.message }
-                catch (e: Throwable) { getString(R.string.offline) }
+                catch (e: Throwable) { panelErr(e, R.string.need_216) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 Toast.makeText(this, err ?: getString(R.string.kicked_ip, ip), Toast.LENGTH_LONG).show()

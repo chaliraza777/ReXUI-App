@@ -226,4 +226,19 @@
     <string name="countries">Страны</string>
     <string name="nobody_online">Сейчас никто не подключён</string>
     <string name="sharing">Делится? Места в %1$d км друг от друга</string>
+    <string name="ban_ip">Бан IP</string>
+    <string name="ban_note">Только для %1$s: этот IP больше не сможет пользоваться этим аккаунтом. Другие пользователи с тем же IP не затронуты.</string>
+    <string name="ban_1h">1 час</string>
+    <string name="ban_24h">24 часа</string>
+    <string name="ban_7d">7 дней</string>
+    <string name="ban_always">Навсегда</string>
+    <string name="banned_ok">%1$s заблокирован для %2$s</string>
+    <string name="banned_ips">Заблокированные IP</string>
+    <string name="ban_left">осталось %1$s</string>
+    <string name="unban">Разбанить</string>
+    <string name="need_217">Обновите панель до ReXUI 2.1.7, чтобы банить IP</string>
+    <string name="new_uuid">Новый UUID</string>
+    <string name="new_uuid_q">Создать новый UUID для %1$s?\n\nСтарые конфиги перестанут работать. Отправьте пользователю новую ссылку или QR.</string>
+    <string name="new_sub">Новая подписка</string>
+    <string name="new_sub_q">Создать новую ссылку подписки для %1$s?\n\nСтарая ссылка перестанет работать.</string>
 </resources>

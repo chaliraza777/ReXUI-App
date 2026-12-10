@@ -203,11 +203,8 @@ class OnlineActivity : Base() {
                 cc.addView(pv)
                 r.addView(cc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 if (x.ip.isNotEmpty()) {
-                    val k = label("✕", 15f, C.red, true)
-                    k.gravity = Gravity.CENTER
-                    k.background = press((C.red and 0x00FFFFFF) or 0x1F000000, dp(16).toFloat())
-                    k.setOnClickListener { kick(u, x.ip) }
-                    r.addView(k, LinearLayout.LayoutParams(dp(34), dp(34)))
+                    r.addView(roundBtn("✕", C.amber) { kick(u, x.ip) })
+                    if (x.ip != "SSL" && !x.ip.startsWith("127.") && !x.ip.startsWith("10.")) r.addView(roundBtn("⛔", C.red) { banSheet(u.s, u.name, x.ip) { load(true) } })
                 }
                 val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 lp.topMargin = dp(8)
@@ -221,8 +218,7 @@ class OnlineActivity : Base() {
             .setPositiveButton(R.string.kick) { _, _ ->
                 pool.execute {
                     val err = try { Api.json(u.s, "api/user/kickip", JSONObject().put("name", u.name).put("ip", ip)); null }
-                        catch (e: Net.Msg) { if (e.message == "bad request") getString(R.string.need_216) else e.message }
-                        catch (e: Throwable) { getString(R.string.offline) }
+                        catch (e: Throwable) { panelErr(e, R.string.need_216) }
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         Toast.makeText(this, err ?: getString(R.string.kicked_ip, ip), Toast.LENGTH_LONG).show()
