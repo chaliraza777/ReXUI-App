@@ -54,6 +54,7 @@ class AddUserActivity : Base() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         servers = Store.load(this)
         srv = servers.firstOrNull { it.id == intent.getStringExtra("server") } ?: servers.firstOrNull()
+        if (srv == null) { android.widget.Toast.makeText(this, R.string.empty_servers, android.widget.Toast.LENGTH_LONG).show(); finish(); return }
 
         val f = LinearLayout(this)
         f.orientation = LinearLayout.VERTICAL
