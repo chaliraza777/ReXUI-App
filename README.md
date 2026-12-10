@@ -5,6 +5,10 @@
 Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all your VPS panels in one place and open any of them with one tap.
 
 ### New in 1.1
+- **New purple ReXUI logo.**
+- **Add / edit user:** device limit 2 by default (WireGuard 1), **speed limit** (Mbps) for SSH, OpenVPN, UDP and WireGuard users.
+- **How to connect** on the user screen for every type (host, ports, login, OpenVPN, Hysteria2, UDP Custom, WireGuard, DNS, V2Ray ports), copy one or all, and the panel's **WebSocket payloads** for SSH users. WireGuard and UDP Custom in Config & QR.
+- **Update dot** on the Settings tab when a new version is out.
 - **Ban an IP from one user** (⛔ next to each connected device): 1 hour, 24 hours, 7 days or always. Only that account is closed for the IP, other users on the same IP still work. Banned IPs list with **Unban** on the user screen (needs panel 2.1.7).
 - **New UUID** and **New subscription link** buttons on the user screen.
 - **Online tab:** everyone connected on all servers, where from (flag, city, provider), V2Ray / SSH / OpenVPN / WireGuard, live speed, sharing warning, and **kick one device** (needs panel 2.1.6).
