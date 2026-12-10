@@ -247,4 +247,5 @@
     <string name="conn_details">How to connect</string>
     <string name="copy_all">Copy all</string>
     <string name="update_ready">Update ready: v%1$s</string>
+    <string name="ws_payload">WebSocket payload</string>
 </resources>

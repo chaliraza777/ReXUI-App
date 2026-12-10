@@ -246,4 +246,5 @@
     <string name="conn_details">معلومات الاتصال</string>
     <string name="copy_all">نسخ الكل</string>
     <string name="update_ready">تحديث جاهز: v%1$s</string>
+    <string name="ws_payload">حمولة WebSocket</string>
 </resources>

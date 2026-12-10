@@ -457,6 +457,7 @@ class UserActivity : Base() {
         }
         if (rows.isEmpty()) return
         val c = card(pane, "🔌  " + getString(R.string.conn_details))
+        val pays = if (kind == "ssh" || kind == "both") ownPayloads(d, host) else listOf()
         for ((k, v) in rows) {
             val r = LinearLayout(this)
             r.orientation = LinearLayout.HORIZONTAL
@@ -469,12 +470,56 @@ class UserActivity : Base() {
             r.addView(label("⧉", 15f, C.accent).also { it.setPadding(dp(10), 0, dp(4), 0); it.setOnClickListener { _ -> copySecret(v) } })
             c.addView(r)
         }
+        if (pays.isNotEmpty()) {
+            val pb = button("⌁  " + getString(R.string.ws_payload), true)
+            pb.setOnClickListener { showPayloads(pays) }
+            val plp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
+            plp.topMargin = dp(8)
+            c.addView(pb, plp)
+        }
         val all = rows.joinToString("\n") { it.first + ": " + it.second }
         val b = button("⧉  " + getString(R.string.copy_all), false)
         b.setOnClickListener { copySecret(all) }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
         lp.topMargin = dp(8)
         c.addView(b, lp)
+    }
+
+    /** Only payloads that talk to this server itself (Host = the server); ones with another site's host are left out. */
+    private fun ownPayloads(d: JSONObject, host: String): List<Pair<String, String>> {
+        val mine = setOf(host.lowercase(), d.optString("addr").lowercase(), d.optString("whost").lowercase()).filter { it.isNotEmpty() }
+        val out = mutableListOf<Pair<String, String>>()
+        val a = d.optJSONArray("pays") ?: return out
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            if (o.optString("mode") != "ws") continue
+            val t = o.optString("text")
+            val hosts = Regex("(?i)(?:host:\\s*|://)([a-z0-9.\\-]+)").findAll(t).map { it.groupValues[1].lowercase() }.toList()
+            if (hosts.isEmpty() || hosts.any { it !in mine }) continue
+            out.add(o.optString("name") to t)
+        }
+        return out
+    }
+
+    private fun showPayloads(l: List<Pair<String, String>>) {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(8), dp(20), dp(4))
+        for ((n, t) in l) {
+            box.addView(label(n, 13f, C.muted, true).also { it.setPadding(0, dp(8), 0, dp(4)) })
+            val tv = label(t, 12f, C.text)
+            tv.typeface = android.graphics.Typeface.MONOSPACE
+            tv.setTextIsSelectable(true)
+            tv.background = box(C.card2, dp(10).toFloat(), C.line, 1)
+            tv.setPadding(dp(10), dp(8), dp(10), dp(8))
+            box.addView(tv)
+            val cp = button("⧉  " + getString(R.string.copy), false)
+            cp.setOnClickListener { copySecret(t) }
+            box.addView(cp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).also { it.topMargin = dp(6) })
+        }
+        val sv = ScrollView(this)
+        sv.addView(box)
+        AlertDialog.Builder(this).setCustomTitle(dlgTitle(getString(R.string.ws_payload))).setView(sv).setPositiveButton(android.R.string.ok, null).show()
     }
 
     // ---- Config & QR: every link of the user, its QR and the raw text ----
