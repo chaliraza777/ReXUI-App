@@ -285,4 +285,19 @@
     <string name="rep_top">Больше всех: %1$s (%2$s)</string>
     <string name="rep_warn">%1$d закончатся завтра, у %2$d мало трафика</string>
     <string name="rep_off">Нет связи: %1$s</string>
+    <string name="restart">Перезапуск</string>
+    <string name="cached_note">нет связи · сохранённые данные (%1$s)</string>
+    <string name="services">Службы</string>
+    <string name="svc_ok">работает</string>
+    <string name="svc_restart_q">Перезапустить %1$s на %2$s? Пользователи на миг отключатся.</string>
+    <string name="svc_restarted">%1$s перезапущен</string>
+    <string name="ping_24h">Пинг с этого телефона · 24 ч</string>
+    <string name="ping_sum">среднее %1$d мс · лучшее %2$d · худшее %3$d</string>
+    <string name="search_ip">Поиск IP или имени</string>
+    <string name="ip_not_found">Сейчас никто не подключён с «%1$s»</string>
+    <string name="sharing_alert">Совместный доступ</string>
+    <string name="sharing_sub">Один аккаунт из далёких мест или на многих устройствах</string>
+    <string name="sharing_f">Совместно</string>
+    <string name="share_far">%1$s используется в %2$s (%3$d км)</string>
+    <string name="share_dev">%1$s на %2$d устройствах (лимит %3$d)</string>
 </resources>

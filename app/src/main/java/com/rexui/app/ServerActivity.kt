@@ -66,7 +66,7 @@ class ServerActivity : Base() {
             var logs: JSONObject? = null
             val ping = try { Net.ping(s.url) } catch (e: Throwable) { null }
             try {
-                st = Api.json(s, "api/state")
+                st = stateOf(s)
                 hist = try { Api.json(s, "api/hist") } catch (e: Exception) { null }
                 logs = try { Api.json(s, "api/logs", JSONObject()) } catch (e: Exception) { null }
             } catch (e: Api.TwoFa) { err = getString(R.string.open_once) }
@@ -77,6 +77,18 @@ class ServerActivity : Base() {
                 swipe.isRefreshing = false
                 if (st == null) { head(null, ping?.toInt() ?: -1); pane.addView(msg(err ?: getString(R.string.offline), C.red)) }
                 else try { loaded = true; show(st, hist, logs, ping?.toInt() ?: -1) } catch (e: Exception) { pane.addView(msg(e.toString(), C.red)) }
+            }
+        }
+    }
+
+    private fun restartSvc(unit: String, name: String) {
+        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            val err = try { Api.json(s, "api/svc", JSONObject().put("unit", unit)); null } catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                Toast.makeText(this, err ?: getString(R.string.svc_restarted, name), Toast.LENGTH_LONG).show()
+                if (err == null) { buzz(); load(true) }
             }
         }
     }
@@ -135,6 +147,60 @@ class ServerActivity : Base() {
 
     private fun show(st: JSONObject, hist: JSONObject?, logs: JSONObject?, ping: Int) {
         head(st, ping)
+        if (ping >= 0) Pings.record(this, s.id, ping)
+        val cached = st.optLong("_cached", 0L)
+        if (cached > 0) pane.addView(label("⚠  " + getString(R.string.cached_note, ago(cached)), 13f, C.amber, true).also { it.setPadding(dp(4), dp(10), dp(4), 0) })
+
+        // ---- services: status and restart ----
+        val svcs = st.optJSONArray("svc") ?: JSONArray()
+        if (svcs.length() > 0 && cached == 0L) {
+            val cs = card(pane, "⚙  " + getString(R.string.services))
+            for (k in 0 until svcs.length()) {
+                val o = svcs.optJSONObject(k) ?: continue
+                val x = o.optString("st")
+                if (x == "NOT INSTALLED") continue
+                val r = LinearLayout(this)
+                r.orientation = LinearLayout.HORIZONTAL
+                r.gravity = Gravity.CENTER_VERTICAL
+                r.setPadding(0, dp(5), 0, dp(5))
+                val col = when (x) { "RUNNING" -> C.green; "FAILED" -> C.red; else -> C.amber }
+                r.addView(label("●", 14f, col))
+                val nm = LinearLayout(this)
+                nm.orientation = LinearLayout.VERTICAL
+                nm.setPadding(dp(10), 0, dp(6), 0)
+                nm.addView(label(o.optString("name"), 14f, C.text))
+                val port = o.optString("port").takeIf { it.isNotEmpty() && it != "0" }
+                nm.addView(label((if (x == "RUNNING") getString(R.string.svc_ok) else x.lowercase()) + (if (port != null) "  ·  " + port else ""), 11f, if (x == "RUNNING") C.muted else col))
+                r.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                val unit = o.optString("unit")
+                if (unit.isNotEmpty()) r.addView(roundBtn("↻", if (x == "RUNNING") C.accent else col) {
+                    AlertDialog.Builder(this).setMessage(getString(R.string.svc_restart_q, o.optString("name"), s.name))
+                        .setPositiveButton(R.string.restart) { _, _ -> restartSvc(unit, o.optString("name")) }
+                        .setNegativeButton(R.string.cancel, null).show()
+                })
+                cs.addView(r)
+            }
+        }
+
+        // ---- ping from this phone, last 24 hours ----
+        val pl = Pings.list(this, s.id)
+        if (pl.size >= 3) {
+            val cp = card(pane, "◉  " + getString(R.string.ping_24h))
+            val ms = pl.map { it.second }
+            cp.addView(label(getString(R.string.ping_sum, ms.average().toInt(), ms.minOrNull() ?: 0, ms.maxOrNull() ?: 0), 12f, C.muted))
+            val ln = Line(this)
+            ln.color = C.teal
+            ln.values = ms.map { it.toDouble() }.toDoubleArray()
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90))
+            lp.topMargin = dp(8)
+            cp.addView(ln, lp)
+            val f = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+            fun at(t: Long) = java.time.Instant.ofEpochSecond(t).atZone(java.time.ZoneId.systemDefault()).format(f)
+            val tl = LinearLayout(this)
+            tl.addView(label(at(pl.first().first), 10f, C.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tl.addView(label(at(pl.last().first), 10f, C.muted))
+            cp.addView(tl)
+        }
 
         // ---- quick actions ----
         val c5 = card(pane, getString(R.string.quick_actions))

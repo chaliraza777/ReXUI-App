@@ -88,7 +88,8 @@ object Alerts {
 class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val c = applicationContext
-        if (!Store.alertsOn(c)) return Result.success()
+        val al = Store.alertsOn(c); val sh = Sharing.on(c)
+        if (!al && !sh) return Result.success()
         val list = Store.load(c)
         if (list.isEmpty()) return Result.success()
         // If the phone itself has no internet, do not blame the servers.
@@ -97,10 +98,18 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val down = Store.down(c).toMutableSet()
         down.retainAll(list.map { it.id }.toSet())
         for (s in list) {
+            val t0 = System.currentTimeMillis()
             var up = alive(s)
+            if (up) Pings.record(c, s.id, (System.currentTimeMillis() - t0).toInt())
             if (!up) { Thread.sleep(5000); up = alive(s) }
-            if (!up && s.id !in down) { down.add(s.id); Alerts.show(c, s, false) }
-            else if (up && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
+            if (al) {
+                if (!up && s.id !in down) { down.add(s.id); Alerts.show(c, s, false) }
+                else if (up && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
+            }
+            if (up && sh) {
+                val st = try { Api.json(s, "api/state") } catch (e: Exception) { null }
+                if (st != null) for (h in Sharing.find(c, s, st)) Sharing.notify(c, h)
+            }
         }
         Store.setDown(c, down)
         return Result.success()

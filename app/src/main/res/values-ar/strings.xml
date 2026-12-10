@@ -285,4 +285,19 @@
     <string name="rep_top">الأكثر: %1$s (%2$s)</string>
     <string name="rep_warn">%1$d تنتهي غدًا، و%2$d بياناتهم شبه منتهية</string>
     <string name="rep_off">تعذر الوصول: %1$s</string>
+    <string name="restart">إعادة تشغيل</string>
+    <string name="cached_note">غير متصل · بيانات محفوظة منذ %1$s</string>
+    <string name="services">الخدمات</string>
+    <string name="svc_ok">يعمل</string>
+    <string name="svc_restart_q">إعادة تشغيل %1$s على %2$s؟ سينقطع مستخدموه للحظة.</string>
+    <string name="svc_restarted">تمت إعادة تشغيل %1$s</string>
+    <string name="ping_24h">البينغ من هذا الهاتف · 24 ساعة</string>
+    <string name="ping_sum">المتوسط %1$d ms · الأفضل %2$d · الأسوأ %3$d</string>
+    <string name="search_ip">ابحث عن IP أو اسم</string>
+    <string name="ip_not_found">لا أحد متصل بـ «%1$s» الآن</string>
+    <string name="sharing_alert">تنبيه المشاركة</string>
+    <string name="sharing_sub">حساب واحد من أماكن بعيدة أو أجهزة كثيرة</string>
+    <string name="sharing_f">مشاركة</string>
+    <string name="share_far">%1$s يُستخدم في %2$s (%3$d كم)</string>
+    <string name="share_dev">%1$s على %2$d أجهزة (الحد %3$d)</string>
 </resources>

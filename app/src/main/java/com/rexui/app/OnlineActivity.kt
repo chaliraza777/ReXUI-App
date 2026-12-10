@@ -28,6 +28,7 @@ class OnlineActivity : Base() {
     private var notes = listOf<String>()
     private var servers = listOf<Server>()
     private var srv: String? = null
+    private var q = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +36,15 @@ class OnlineActivity : Base() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.addView(header(getString(R.string.tab_online), false, "↻" to { load(false) }))
+        val sb = input(getString(R.string.search_ip), android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        sb.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { q = s?.toString()?.trim()?.lowercase() ?: ""; draw() }
+        })
+        val sl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        sl.setMargins(dp(14), 0, dp(14), dp(6))
+        root.addView(sb, sl)
         pane = LinearLayout(this)
         pane.orientation = LinearLayout.VERTICAL
         pane.setPadding(dp(14), 0, dp(14), dp(24))
@@ -150,7 +160,11 @@ class OnlineActivity : Base() {
             pane.addView(hs)
         }
         if (srv != null && servers.none { it.id == srv }) srv = null
-        val all = this.all.filter { srv == null || it.s.id == srv }
+        val all = this.all.filter { (srv == null || it.s.id == srv) && (q.isEmpty() || it.name.lowercase().contains(q) || it.conns.any { c -> c.ip.lowercase().contains(q) }) }
+        if (q.isNotEmpty() && all.isEmpty()) {
+            pane.addView(emptyBox("🔍", getString(R.string.ip_not_found, q)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            return
+        }
         val sum = LinearLayout(this)
         sum.orientation = LinearLayout.HORIZONTAL
         val devs = all.sumOf { it.conns.size.coerceAtLeast(1) }
@@ -200,7 +214,8 @@ class OnlineActivity : Base() {
                 val r = LinearLayout(this)
                 r.orientation = LinearLayout.HORIZONTAL
                 r.gravity = Gravity.CENTER_VERTICAL
-                r.background = box(C.card2, dp(12).toFloat())
+                val hit = q.isNotEmpty() && x.ip.lowercase().contains(q)
+                r.background = box(C.card2, dp(12).toFloat(), if (hit) C.accent else C.card2, if (hit) dp(2) else 0)
                 r.setPadding(dp(8), dp(8), dp(6), dp(8))
                 r.addView(flagBox(x.cc, 34))
                 val cc = LinearLayout(this)

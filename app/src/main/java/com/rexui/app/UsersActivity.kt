@@ -208,8 +208,11 @@ class UsersActivity : Base() {
         val left = AtomicInteger(servers.size)
         for (s in servers) pool.execute {
             try {
-                val a = Api.json(s, "api/state").optJSONArray("users")
+                val st = stateOf(s)
+                val a = st.optJSONArray("users")
                 if (a != null) for (i in 0 until a.length()) a.optJSONObject(i)?.let { got.add(PUser(s, it)) }
+                val ct = st.optLong("_cached", 0L)
+                if (ct > 0) notes.add(Net.flag(s.cc) + " " + s.name + ": " + getString(R.string.cached_note, ago(ct)))
             } catch (e: Api.TwoFa) {
                 notes.add(Net.flag(s.cc) + " " + s.name + ": " + getString(R.string.open_once))
             } catch (e: Net.Msg) {

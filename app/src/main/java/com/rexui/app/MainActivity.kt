@@ -94,7 +94,7 @@ class MainActivity : Base() {
         }
         lv.setOnItemLongClickListener { _, _, p, _ -> val i = p - lv.headerViewsCount; if (i in list.indices) menu(i); true }
 
-        if (Store.alertsOn(this)) Alerts.schedule(this)
+        if (Store.alertsOn(this) || Sharing.on(this)) Alerts.schedule(this)
         if (Store.expiryOn(this)) Alerts.scheduleExpiry(this)
         if (Report.on(this)) Report.schedule(this)
         Crash.showLast(this)
@@ -217,6 +217,7 @@ class MainActivity : Base() {
                 if (r.code in 200..499) {
                     val png = Net.ping(url) ?: r.ms
                     res = St(getString(R.string.online), C.green, ping = png.toInt())
+                    Pings.record(this, s.id, png.toInt())
                     res.stats = try { Net.stats(url, pin, cookie) } catch (e: Exception) { null }
                     if (res.stats == null && mayLogin) {
                         lastLogin[id] = System.currentTimeMillis()

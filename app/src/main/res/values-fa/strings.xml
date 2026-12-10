@@ -285,4 +285,19 @@
     <string name="rep_top">بیشترین: %1$s (%2$s)</string>
     <string name="rep_warn">%1$d فردا تمام می‌شوند، %2$d داده‌شان رو به اتمام است</string>
     <string name="rep_off">در دسترس نبود: %1$s</string>
+    <string name="restart">راه‌اندازی مجدد</string>
+    <string name="cached_note">آفلاین · داده ذخیره‌شده از %1$s</string>
+    <string name="services">سرویس‌ها</string>
+    <string name="svc_ok">در حال اجرا</string>
+    <string name="svc_restart_q">%1$s روی %2$s راه‌اندازی مجدد شود؟ کاربرانش لحظه‌ای قطع می‌شوند.</string>
+    <string name="svc_restarted">%1$s راه‌اندازی مجدد شد</string>
+    <string name="ping_24h">پینگ از این گوشی · ۲۴ ساعت</string>
+    <string name="ping_sum">میانگین %1$d ms · بهترین %2$d · بدترین %3$d</string>
+    <string name="search_ip">جستجوی IP یا نام</string>
+    <string name="ip_not_found">الان کسی با «%1$s» وصل نیست</string>
+    <string name="sharing_alert">هشدار اشتراک حساب</string>
+    <string name="sharing_sub">یک حساب از جاهای دور یا دستگاه‌های زیاد</string>
+    <string name="sharing_f">اشتراک</string>
+    <string name="share_far">%1$s در %2$s استفاده می‌شود (%3$d کیلومتر فاصله)</string>
+    <string name="share_dev">%1$s روی %2$d دستگاه است (حد %3$d)</string>
 </resources>

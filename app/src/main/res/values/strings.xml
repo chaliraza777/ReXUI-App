@@ -286,4 +286,19 @@
     <string name="rep_top">Top: %1$s (%2$s)</string>
     <string name="rep_warn">%1$d end tomorrow, %2$d almost out of data</string>
     <string name="rep_off">Not reached: %1$s</string>
+    <string name="restart">Restart</string>
+    <string name="cached_note">offline · saved data from %1$s</string>
+    <string name="services">Services</string>
+    <string name="svc_ok">running</string>
+    <string name="svc_restart_q">Restart %1$s on %2$s? Its users are cut off for a moment.</string>
+    <string name="svc_restarted">%1$s restarted</string>
+    <string name="ping_24h">Ping from this phone · 24 h</string>
+    <string name="ping_sum">average %1$d ms · best %2$d · worst %3$d</string>
+    <string name="search_ip">Search IP or name</string>
+    <string name="ip_not_found">Nobody connected with "%1$s" now</string>
+    <string name="sharing_alert">Sharing alert</string>
+    <string name="sharing_sub">One account used from far places or too many devices</string>
+    <string name="sharing_f">Sharing</string>
+    <string name="share_far">%1$s is used in %2$s (%3$d km apart)</string>
+    <string name="share_dev">%1$s is on %2$d devices (limit %3$d)</string>
 </resources>

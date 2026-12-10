@@ -1,3 +1,7 @@
-- Daily report at 12 at night (Settings → Notifications): today's data, users connected, new users, data by type (SSH, V2Ray, OpenVPN...) and by protocol, top user, users ending tomorrow, servers not reached
-- Reports stay in the Alerts tab (new Reports filter, last 30 days) even after the notification is cleared
-- "Make a report now" button, and report time can be changed (9, 10, 11 PM or 12 AM)
+- Daily report at 12 at night: today's data, users connected, new users, data by type and protocol, top user, users ending tomorrow (kept in Alerts → Reports, "Make a report now" button)
+- Sharing alert: notification when one account is used from far places or on more devices than its limit (Alerts → Sharing filter)
+- Online tab: search by IP or name across all servers, the matching device is marked
+- Server screen: Services card with status and restart for each service (SSH, Xray, OpenVPN, HAProxy, DNS tunnels...)
+- Server screen: ping from your phone for the last 24 hours (average, best, worst)
+- Offline: when a server can not be reached, the last saved users list and server data are shown with an "offline" note
+- Each notification type (server down, expiry, daily report, sharing) has its own switch in Settings and its own Android channel

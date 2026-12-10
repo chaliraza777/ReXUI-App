@@ -285,4 +285,19 @@
     <string name="rep_top">最多:%1$s(%2$s)</string>
     <string name="rep_warn">%1$d 个明天到期,%2$d 个流量将用完</string>
     <string name="rep_off">无法连接:%1$s</string>
+    <string name="restart">重启</string>
+    <string name="cached_note">离线 · %1$s 的保存数据</string>
+    <string name="services">服务</string>
+    <string name="svc_ok">运行中</string>
+    <string name="svc_restart_q">在 %2$s 上重启 %1$s?其用户会短暂断开。</string>
+    <string name="svc_restarted">%1$s 已重启</string>
+    <string name="ping_24h">本机 Ping · 24 小时</string>
+    <string name="ping_sum">平均 %1$d ms · 最好 %2$d · 最差 %3$d</string>
+    <string name="search_ip">搜索 IP 或名称</string>
+    <string name="ip_not_found">现在没有人用“%1$s”连接</string>
+    <string name="sharing_alert">共享提醒</string>
+    <string name="sharing_sub">一个账号在很远的地方或太多设备上使用</string>
+    <string name="sharing_f">共享</string>
+    <string name="share_far">%1$s 在 %2$s 使用(相距 %3$d 公里)</string>
+    <string name="share_dev">%1$s 在 %2$d 台设备上(限 %3$d)</string>
 </resources>

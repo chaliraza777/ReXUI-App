@@ -80,7 +80,13 @@ class SettingsActivity : Base() {
         item(c1, "🔔", getString(R.string.alerts), getString(R.string.alerts_sub), Store.alertsOn(this)) {
             val on = !Store.alertsOn(this)
             Store.setAlerts(this, on)
-            if (on) { Alerts.schedule(this); askPerm() } else Alerts.cancel(this)
+            if (on) { Alerts.schedule(this); askPerm() } else if (!Sharing.on(this)) Alerts.cancel(this)
+            draw()
+        }
+        item(c1, "⚠", getString(R.string.sharing_alert), getString(R.string.sharing_sub), Sharing.on(this)) {
+            val on = !Sharing.on(this)
+            Sharing.setOn(this, on)
+            if (on) { Alerts.schedule(this); askPerm() } else if (!Store.alertsOn(this)) Alerts.cancel(this)
             draw()
         }
         item(c1, "📅", getString(R.string.expiry_reminder), getString(R.string.expiry_sub), Store.expiryOn(this)) {

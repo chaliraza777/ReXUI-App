@@ -67,7 +67,7 @@ class AlertsActivity : Base() {
 
     private fun drawChips() {
         chips.removeAllViews()
-        for ((k, t) in listOf("all" to R.string.f_all, "report" to R.string.reports, "problem" to R.string.problems, "expiring" to R.string.f_expiring, "activity" to R.string.activity)) {
+        for ((k, t) in listOf("all" to R.string.f_all, "report" to R.string.reports, "problem" to R.string.problems, "sharing" to R.string.sharing_f, "expiring" to R.string.f_expiring, "activity" to R.string.activity)) {
             val c = chip(getString(t), filter == k)
             c.setOnClickListener { filter = k; drawChips(); draw() }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -107,6 +107,7 @@ class AlertsActivity : Base() {
                         u.lowData -> got.add(A(s, now - 3, getString(R.string.user_low, u.name, (u.usedPart * 100).toInt()), C.amber, "expiring", u.name))
                     }
                 }
+                for (h in Sharing.find(this, s, st)) got.add(A(s, now - 4, h.text, C.amber, "sharing", h.user))
                 try {
                     val act = Api.json(s, "api/logs", JSONObject()).optJSONArray("activity") ?: JSONArray()
                     for (i in 0 until minOf(30, act.length())) {
