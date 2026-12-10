@@ -34,7 +34,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URLConnection
 
-class PanelActivity : AppCompatActivity() {
+class PanelActivity : Base() {
     private lateinit var wv: WebView
     private lateinit var s: Server
     private var tried = false
@@ -58,6 +58,9 @@ class PanelActivity : AppCompatActivity() {
         st.domStorageEnabled = true
         st.setSupportMultipleWindows(false)
         st.allowFileAccess = false
+        st.allowContentAccess = false
+        st.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        st.setGeolocationEnabled(false)
         CookieManager.getInstance().setAcceptCookie(true)
         wv.addJavascriptInterface(Bridge(), "RxApp")
         applyDesktop()
@@ -238,12 +241,16 @@ class PanelActivity : AppCompatActivity() {
 
     /** Called from the panel page (JavaScript). Only the panel's own pages are loaded in this WebView. */
     inner class Bridge {
+        /** only the panel's own page may use these */
+        private fun ok() = try { same(Uri.parse(wv.url ?: "")) } catch (e: Exception) { false }
+
         @JavascriptInterface
-        fun save(name: String, mime: String, b64: String) { runOnUiThread { saveFile(name, mime, b64) } }
+        fun save(name: String, mime: String, b64: String) { runOnUiThread { if (ok()) saveFile(name, mime, b64) } }
 
         @JavascriptInterface
         fun shareText(t: String) {
             runOnUiThread {
+                if (!ok()) return@runOnUiThread
                 try {
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
                 } catch (e: Exception) { }
@@ -253,6 +260,7 @@ class PanelActivity : AppCompatActivity() {
         @JavascriptInterface
         fun shareFile(name: String, mime: String, b64: String, text: String) {
             runOnUiThread {
+                if (!ok()) return@runOnUiThread
                 try { shareBytes(name, mime, Base64.decode(b64, Base64.DEFAULT), text) } catch (e: Exception) { }
             }
         }
@@ -260,8 +268,9 @@ class PanelActivity : AppCompatActivity() {
         @JavascriptInterface
         fun copy(t: String) {
             runOnUiThread {
+                if (!ok()) return@runOnUiThread
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("ReXUI", t))
+                copySecret(t)
                 if (Build.VERSION.SDK_INT < 33) Toast.makeText(this@PanelActivity, R.string.copied, Toast.LENGTH_SHORT).show()
             }
         }

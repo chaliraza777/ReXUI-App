@@ -51,7 +51,7 @@ class Bars(ctx: Context) : View(ctx) {
         for (i in 0 until n) {
             val v = values[i]
             r.set(i * w + gap, top, (i + 1) * w - gap, top + ch)
-            p.color = 0x14FFFFFF
+            p.color = C.track
             canvas.drawRoundRect(r, rad, rad, p)
             if (v > 0) {
                 val bh = maxOf(3 * d, (v / max * ch).toFloat())

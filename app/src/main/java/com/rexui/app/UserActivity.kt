@@ -18,7 +18,7 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /** One user: status, 30-day usage chart, connected IPs, and every action. */
-class UserActivity : AppCompatActivity() {
+class UserActivity : Base() {
     private val pool = Executors.newSingleThreadExecutor()
     private lateinit var s: Server
     private lateinit var uname: String
@@ -323,9 +323,7 @@ class UserActivity : AppCompatActivity() {
     }
 
     private fun copy(t: String) {
-        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        cm.setPrimaryClip(android.content.ClipData.newPlainText("ReXUI", t))
-        if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        copySecret(t)
     }
 
     private fun fmt(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else v.toString()

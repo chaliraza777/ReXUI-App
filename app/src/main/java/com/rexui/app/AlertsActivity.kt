@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Alerts tab: problems and recent activity of every server in one list. */
-class AlertsActivity : AppCompatActivity() {
+class AlertsActivity : Base() {
     private class A(val s: Server, val t: Long, val text: String, val color: Int, val kind: String, val user: String = "")
 
     private val pool = Executors.newFixedThreadPool(4)

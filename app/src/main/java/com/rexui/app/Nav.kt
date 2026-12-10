@@ -21,16 +21,16 @@ object Nav {
     fun bar(a: Activity, current: Int): LinearLayout {
         val b = LinearLayout(a)
         b.orientation = LinearLayout.HORIZONTAL
-        b.setBackgroundColor(0xFF0E1322.toInt())
+        b.setBackgroundColor(C.nav)
         b.setPadding(a.dp(6), a.dp(8), a.dp(6), a.dp(8))
         TABS.forEachIndexed { i, (t, cls) ->
             val col = LinearLayout(a)
             col.orientation = LinearLayout.VERTICAL
             col.gravity = Gravity.CENTER_HORIZONTAL
             val on = i == current
-            val tint = if (on) 0xFF7AA5FF.toInt() else C.muted
+            val tint = if (on) C.navOn else C.muted
             val pillw = FrameLayout(a)
-            if (on) pillw.background = box(0x2E4C8DFF, a.dp(16).toFloat())
+            if (on) pillw.background = box((C.accent and 0x00FFFFFF) or 0x2E000000, a.dp(16).toFloat())
             val ic = Icon(a, i)
             ic.color = tint
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
@@ -41,7 +41,7 @@ object Nav {
             val tl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             tl.topMargin = a.dp(3)
             col.addView(tv, tl)
-            col.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x18FFFFFF), null, null)
+            col.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(C.ripple), null, null)
             col.setOnClickListener {
                 if (i != current) {
                     a.startActivity(Intent(a, cls).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -92,10 +92,10 @@ class Snack(private val a: Activity, private val frame: FrameLayout) {
         val s = LinearLayout(a)
         s.orientation = LinearLayout.HORIZONTAL
         s.gravity = Gravity.CENTER_VERTICAL
-        s.background = box(0xFF1F2940.toInt(), a.dp(12).toFloat(), 0xFF33405E.toInt(), 1)
+        s.background = box(C.snack, a.dp(12).toFloat(), C.snack, 1)
         s.setPadding(a.dp(14), a.dp(10), a.dp(14), a.dp(10))
         s.elevation = a.dp(8).toFloat()
-        s.addView(a.label(text, 13f, C.text), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        s.addView(a.label(text, 13f, 0xFFE5E9F0.toInt()), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         var undone = false
         if (onUndo != null) {
             val u: TextView = a.label(a.getString(R.string.undo), 13f, 0xFF7AA5FF.toInt(), true)

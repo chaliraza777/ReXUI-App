@@ -18,7 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import java.util.concurrent.Executors
 
 /** Settings tab: alerts, app lock, servers backup, updates. */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : Base() {
     private val pool = Executors.newSingleThreadExecutor()
     private var pendingPw = ""
     private lateinit var pane: LinearLayout
@@ -97,6 +97,38 @@ class SettingsActivity : AppCompatActivity() {
             if (on) Lock.markUnlocked()
             draw()
         }
+        item(c2, "▣", getString(R.string.hide_screen), getString(R.string.hide_screen_sub), Store.flag(this, "secure")) {
+            Store.setFlagTo(this, "secure", !Store.flag(this, "secure"))
+            recreate()
+        }
+        val ct = card(pane, getString(R.string.theme))
+        val t = Themes.get(this)
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        for ((i, sw) in listOf(0 to intArrayOf(0xFF0B0F19.toInt(), 0xFF4C8DFF.toInt()), 1 to intArrayOf(0xFFF3F5FA.toInt(), 0xFF2F6FED.toInt()), 2 to intArrayOf(0xFF120B1F.toInt(), 0xFFA78BFA.toInt()))) {
+            val b = LinearLayout(this)
+            b.orientation = LinearLayout.VERTICAL
+            b.gravity = Gravity.CENTER
+            b.background = press(sw[0], dp(14).toFloat(), if (i == t) C.accent else C.line, if (i == t) dp(2) else 1)
+            b.setPadding(dp(6), dp(14), dp(6), dp(12))
+            val dot = TextView(this)
+            dot.background = box(sw[1], dp(12).toFloat())
+            b.addView(dot, LinearLayout.LayoutParams(dp(24), dp(24)))
+            val n = label(Themes.name(this, i), 13f, if (i == 1) 0xFF0F172A.toInt() else 0xFFE5E9F0.toInt(), i == t)
+            n.setPadding(0, dp(8), 0, 0)
+            b.addView(n)
+            b.setOnClickListener {
+                if (i != Themes.get(this)) {
+                    getSharedPreferences("rexui", MODE_PRIVATE).edit().putInt("theme", i).apply()
+                    C.set(i)
+                    recreate()
+                }
+            }
+            val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            lp.setMargins(dp(4), dp(2), dp(4), dp(2))
+            row.addView(b, lp)
+        }
+        ct.addView(row)
         val c3 = card(pane, getString(R.string.servers_backup))
         item(c3, "⬆", getString(R.string.export), getString(R.string.export_sub), null) { exportStart() }
         item(c3, "⬇", getString(R.string.import_), getString(R.string.import_sub), null) { importStart() }

@@ -210,4 +210,10 @@
     <string name="backup_working">正在从面板获取备份…</string>
     <string name="backup_saved">备份已保存（%1$d KB）</string>
     <string name="crash_title">上次应用意外关闭</string>
+    <string name="theme">主题</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_purple">紫色</string>
+    <string name="hide_screen">隐藏屏幕</string>
+    <string name="hide_screen_sub">禁止截屏，最近任务中显示空白</string>
 </resources>

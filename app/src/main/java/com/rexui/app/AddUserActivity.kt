@@ -18,7 +18,7 @@ import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 /** Make a user of any type on any server, then show what to send him. */
-class AddUserActivity : AppCompatActivity() {
+class AddUserActivity : Base() {
     private val pool = Executors.newSingleThreadExecutor()
     private var servers = listOf<Server>()
     private var srv: Server? = null

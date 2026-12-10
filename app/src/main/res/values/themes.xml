@@ -1,16 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0E1117</color>
+    <color name="bg">#0B0F19</color>
     <color name="ic_bg">#1F6FEB</color>
+
+    <!-- Dark (default) -->
     <style name="Theme.RX" parent="Theme.AppCompat">
-        <item name="colorPrimary">#161B24</item>
-        <item name="colorPrimaryDark">#0E1117</item>
+        <item name="colorPrimary">#131A2A</item>
+        <item name="colorPrimaryDark">#0B0F19</item>
         <item name="colorAccent">#4C8DFF</item>
+        <item name="colorControlNormal">#5B6578</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">#0E1117</item>
-        <item name="android:navigationBarColor">#0E1117</item>
+        <item name="android:statusBarColor">#0B0F19</item>
+        <item name="android:navigationBarColor">#0E1322</item>
+        <item name="alertDialogTheme">@style/RX.Dialog</item>
     </style>
     <style name="Theme.RX.Splash">
         <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+    <style name="RX.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dlg_dark</item>
+        <item name="colorAccent">#4C8DFF</item>
+        <item name="colorControlNormal">#5B6578</item>
+        <item name="android:textColorPrimary">#E5E9F0</item>
+        <item name="android:textColorSecondary">#9AA3B5</item>
+        <item name="android:textColorHint">#6B7488</item>
+        <item name="buttonBarPositiveButtonStyle">@style/RX.Btn</item>
+        <item name="buttonBarNegativeButtonStyle">@style/RX.Btn.Neg</item>
+        <item name="buttonBarNeutralButtonStyle">@style/RX.Btn.Neg</item>
+    </style>
+    <style name="RX.Btn" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/colorAccent</item>
+    </style>
+    <style name="RX.Btn.Neg">
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <!-- Purple -->
+    <style name="Theme.RX.Purple">
+        <item name="colorPrimary">#1C1330</item>
+        <item name="colorPrimaryDark">#120B1F</item>
+        <item name="colorAccent">#A78BFA</item>
+        <item name="android:windowBackground">@color/bg_purple</item>
+        <item name="android:statusBarColor">#120B1F</item>
+        <item name="android:navigationBarColor">#170F28</item>
+        <item name="alertDialogTheme">@style/RX.Dialog.Purple</item>
+    </style>
+    <color name="bg_purple">#120B1F</color>
+    <style name="RX.Dialog.Purple">
+        <item name="android:windowBackground">@drawable/dlg_purple</item>
+        <item name="colorAccent">#A78BFA</item>
+    </style>
+
+    <!-- Light -->
+    <style name="Theme.RX.Light" parent="Theme.AppCompat.Light">
+        <item name="colorPrimary">#FFFFFF</item>
+        <item name="colorPrimaryDark">#F3F5FA</item>
+        <item name="colorAccent">#2F6FED</item>
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="android:statusBarColor">#F3F5FA</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="alertDialogTheme">@style/RX.Dialog.Light</item>
+    </style>
+    <color name="bg_light">#F3F5FA</color>
+    <style name="RX.Dialog.Light" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dlg_light</item>
+        <item name="colorAccent">#2F6FED</item>
+        <item name="android:textColorPrimary">#0F172A</item>
+        <item name="android:textColorSecondary">#64748B</item>
+        <item name="buttonBarPositiveButtonStyle">@style/RX.Btn</item>
+        <item name="buttonBarNegativeButtonStyle">@style/RX.Btn.Neg</item>
+        <item name="buttonBarNeutralButtonStyle">@style/RX.Btn.Neg</item>
     </style>
 </resources>

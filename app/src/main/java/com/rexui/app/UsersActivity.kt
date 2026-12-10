@@ -27,7 +27,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Users of all servers in one list: search, filters, renew, +GB, enable / disable, delete, share. */
-class UsersActivity : AppCompatActivity() {
+class UsersActivity : Base() {
     private val pool = Executors.newFixedThreadPool(4)
     private var all = listOf<PUser>()
     private var shown = listOf<PUser>()
@@ -170,11 +170,8 @@ class UsersActivity : AppCompatActivity() {
     }
 
     private fun pickServer() {
-        val names = arrayOf(getString(R.string.all_servers)) + servers.map { Net.flag(it.cc) + " " + it.name }
-        AlertDialog.Builder(this).setItems(names) { _, w ->
-            srv = if (w == 0) null else servers[w - 1].id
-            drawChips(); apply()
-        }.show()
+        sheet(getString(R.string.server), "", listOf(SheetItem("🌐", getString(R.string.all_servers), if (srv == null) C.accent else C.text) { srv = null; drawChips(); apply() }) +
+            servers.map { sv -> SheetItem(Net.flag(sv.cc), sv.name, if (srv == sv.id) C.accent else C.text) { srv = sv.id; drawChips(); apply() } })
     }
 
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
@@ -245,26 +242,27 @@ class UsersActivity : AppCompatActivity() {
         if (list.isEmpty()) return
         val one = list.firstOrNull { it.id == srv }
         if (one != null || list.size == 1) trialType(one ?: list[0])
-        else AlertDialog.Builder(this).setTitle(R.string.server)
-            .setItems(list.map { Net.flag(it.cc) + " " + it.name }.toTypedArray()) { _, w -> trialType(list[w]) }.show()
+        else sheet("⏱ " + getString(R.string.trial), getString(R.string.server), list.map { sv -> SheetItem(Net.flag(sv.cc), sv.name) { trialType(sv) } })
     }
 
     private fun trialType(s: Server) {
         val ks = PUser.KINDS
-        AlertDialog.Builder(this).setTitle(getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name)
-            .setItems(ks.map { PUser.kindName(it) }.toTypedArray()) { _, w ->
-                Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
-                pool.execute {
-                    var name = ""
-                    val err = try { name = Api.json(s, "api/trial", JSONObject().put("kind", ks[w])).optString("name"); null }
-                        catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
-                        else startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", name).putExtra("new", true))
-                    }
-                }
-            }.show()
+        val icons = mapOf("v2ray" to "◈", "ssh" to "⌁", "ovpn" to "◎", "hy2" to "⚡", "wg" to "◆", "dns" to "◉")
+        sheet("⏱ " + getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name, "24 h · 2 GB", ks.map { k -> SheetItem(icons[k] ?: "•", PUser.kindName(k), C.amber) { trialMake(s, k) } })
+    }
+
+    private fun trialMake(s: Server, kind: String) {
+        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            var name = ""
+            val err = try { name = Api.json(s, "api/trial", JSONObject().put("kind", kind)).optString("name"); null }
+                catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
+                else startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", name).putExtra("new", true))
+            }
+        }
     }
 
     // ---- actions ----
@@ -437,7 +435,7 @@ class UsersActivity : AppCompatActivity() {
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
             val sel = bulk && key(u) in picked
-            card.background = press(if (sel) 0xFF1A2747.toInt() else C.card, dp(16).toFloat(), if (sel) C.accent else C.line, 1)
+            card.background = press(if (sel) C.sel else C.card, dp(16).toFloat(), if (sel) C.accent else C.line, 1)
             card.setPadding(dp(12), dp(10), dp(4), dp(10))
             if (bulk) {
                 val cb = label(if (sel) "☑" else "☐", 20f, if (sel) C.accent else C.muted)

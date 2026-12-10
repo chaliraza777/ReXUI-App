@@ -24,7 +24,7 @@ import java.net.URLEncoder
 import java.util.concurrent.Executors
 
 /** Everything to send a user: his page link + QR, password, SSH details, WireGuard / OpenVPN files. */
-class ShareActivity : AppCompatActivity() {
+class ShareActivity : Base() {
     private val pool = Executors.newSingleThreadExecutor()
     private lateinit var s: Server
     private lateinit var uname: String
@@ -172,9 +172,7 @@ class ShareActivity : AppCompatActivity() {
     }
 
     private fun copy(t: String) {
-        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("ReXUI", t))
-        if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        copySecret(t)
     }
 
     private fun shareText(t: String) {

@@ -210,4 +210,10 @@
     <string name="backup_working">جارٍ أخذ النسخة من اللوحة…</string>
     <string name="backup_saved">تم حفظ النسخة (%1$d KB)</string>
     <string name="crash_title">أُغلق التطبيق في المرة السابقة</string>
+    <string name="theme">المظهر</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_purple">بنفسجي</string>
+    <string name="hide_screen">إخفاء الشاشة</string>
+    <string name="hide_screen_sub">لا لقطات شاشة، فارغ في التطبيقات الأخيرة</string>
 </resources>

@@ -211,4 +211,10 @@
     <string name="backup_working">Taking the backup from the panel…</string>
     <string name="backup_saved">Backup saved (%1$d KB)</string>
     <string name="crash_title">The app closed last time</string>
+    <string name="theme">Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_purple">Purple</string>
+    <string name="hide_screen">Hide screen</string>
+    <string name="hide_screen_sub">No screenshots, blank in recent apps</string>
 </resources>

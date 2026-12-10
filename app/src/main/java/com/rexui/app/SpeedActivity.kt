@@ -18,7 +18,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /** All servers ranked by speed: ping, live traffic, last speed test, and a button to test them all. */
-class SpeedActivity : AppCompatActivity() {
+class SpeedActivity : Base() {
     private class Row(val s: Server) {
         var ping: Long? = null
         var rx = 0.0
@@ -166,7 +166,7 @@ class SpeedActivity : AppCompatActivity() {
             val top = LinearLayout(c)
             top.orientation = LinearLayout.HORIZONTAL
             top.gravity = Gravity.CENTER_VERTICAL
-            val rank = label("#" + (position + 1), 14f, if (position < 3) Color.BLACK else C.text, true)
+            val rank = label("#" + (position + 1), 14f, if (position < 3) 0xFF111111.toInt() else C.text, true)
             rank.gravity = Gravity.CENTER
             rank.background = box(when (position) { 0 -> 0xFFF0B44C.toInt(); 1 -> 0xFFB8C0CC.toInt(); 2 -> 0xFFC98B5B.toInt(); else -> C.card2 }, dp(10).toFloat())
             top.addView(rank, LinearLayout.LayoutParams(dp(40), dp(32)))

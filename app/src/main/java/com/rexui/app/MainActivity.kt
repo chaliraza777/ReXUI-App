@@ -35,7 +35,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Servers tab: summary on top, one card per server. Tap = server screen, ⋮ / long press = actions. */
-class MainActivity : AppCompatActivity() {
+class MainActivity : Base() {
     private class St(var text: String, var color: Int, var stats: Net.Stats? = null, var hint: String = "", var ping: Int = -1)
 
     private var list = mutableListOf<Server>()
@@ -52,7 +52,6 @@ class MainActivity : AppCompatActivity() {
     private val ad = Ad()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.Theme_RX)
         super.onCreate(savedInstanceState)
         Crash.install(this)
         supportActionBar?.hide()
@@ -60,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.addView(header("ReXUI", true,
+            "◐" to { Themes.next(this); Toast.makeText(this, Themes.name(this, Themes.get(this)), Toast.LENGTH_SHORT).show(); recreate() },
             "⚡" to { startActivity(Intent(this, SpeedActivity::class.java)) },
             "↻" to { reload(true) }))
 
@@ -262,11 +262,7 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
             },
             SheetItem("✎", getString(R.string.edit)) { edit(s) },
-            SheetItem("⧉", getString(R.string.copy_link)) {
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("ReXUI", s.url))
-                if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
-            },
+            SheetItem("⧉", getString(R.string.copy_link)) { copySecret(s.url) },
             SheetItem("🌐", getString(R.string.open_browser)) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.url))) } catch (e: Exception) { } },
             SheetItem("↑", getString(R.string.move_up)) { if (i > 0) { list.add(i - 1, list.removeAt(i)); Store.save(this, list); reload(false) } },
             SheetItem("🗑", getString(R.string.delete), C.red) {
@@ -324,7 +320,7 @@ class MainActivity : AppCompatActivity() {
         val sv = ScrollView(this)
         sv.addView(box)
         val d = AlertDialog.Builder(this)
-            .setTitle(if (old == null) R.string.add_server else R.string.edit_server)
+            .setCustomTitle(dlgTitle(getString(if (old == null) R.string.add_server else R.string.edit_server)))
             .setView(sv)
             .setPositiveButton(R.string.check_save, null)
             .setNegativeButton(R.string.cancel, null)

@@ -210,4 +210,10 @@
     <string name="backup_working">Получаем бэкап с панели…</string>
     <string name="backup_saved">Бэкап сохранён (%1$d КБ)</string>
     <string name="crash_title">Приложение закрылось в прошлый раз</string>
+    <string name="theme">Тема</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_purple">Фиолетовая</string>
+    <string name="hide_screen">Скрывать экран</string>
+    <string name="hide_screen_sub">Без скриншотов, пусто в недавних</string>
 </resources>

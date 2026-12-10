@@ -17,7 +17,7 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /** Change a user: password, days (add / set / never), GB, devices, inbounds, note. */
-class EditUserActivity : AppCompatActivity() {
+class EditUserActivity : Base() {
     private val pool = Executors.newSingleThreadExecutor()
     private lateinit var s: Server
     private lateinit var uname: String

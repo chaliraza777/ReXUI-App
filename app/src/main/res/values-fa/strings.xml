@@ -210,4 +210,10 @@
     <string name="backup_working">در حال گرفتن پشتیبان از پنل…</string>
     <string name="backup_saved">پشتیبان ذخیره شد (%1$d KB)</string>
     <string name="crash_title">برنامه دفعه قبل بسته شد</string>
+    <string name="theme">پوسته</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_purple">بنفش</string>
+    <string name="hide_screen">مخفی کردن صفحه</string>
+    <string name="hide_screen_sub">بدون اسکرین‌شات، خالی در برنامه‌های اخیر</string>
 </resources>

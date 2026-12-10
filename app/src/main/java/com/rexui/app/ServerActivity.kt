@@ -19,7 +19,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /** One server: status, today's traffic by hour, 24 h speed, protocols, quick actions, recent activity. */
-class ServerActivity : AppCompatActivity() {
+class ServerActivity : Base() {
     private val pool = Executors.newSingleThreadExecutor()
     private lateinit var s: Server
     private lateinit var pane: LinearLayout

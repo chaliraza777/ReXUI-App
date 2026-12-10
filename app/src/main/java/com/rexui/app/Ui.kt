@@ -4,21 +4,42 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import java.util.Locale
 
-/** ReXUI panel dark colors. */
+/** App colours; set by the theme (dark, light, purple). */
 object C {
-    val bg = 0xFF0B0F19.toInt()
-    val card = 0xFF131A2A.toInt()
-    val card2 = 0xFF1C2436.toInt()
-    val line = 0xFF222B3D.toInt()
-    val text = 0xFFE5E9F0.toInt()
-    val muted = 0xFF8B94A5.toInt()
-    val accent = 0xFF4C8DFF.toInt()
-    val purple = 0xFF8B5CF6.toInt()
-    val teal = 0xFF14B8A6.toInt()
-    val pink = 0xFFEC4899.toInt()
-    val green = 0xFF3FD18B.toInt()
-    val red = 0xFFF26B6B.toInt()
-    val amber = 0xFFF0B44C.toInt()
+    var bg = 0; var card = 0; var card2 = 0; var line = 0; var text = 0; var muted = 0
+    var accent = 0; var purple = 0; var teal = 0; var pink = 0; var green = 0; var red = 0; var amber = 0
+    var nav = 0; var navOn = 0; var ripple = 0; var track = 0; var snack = 0; var sel = 0
+    var light = false
+    init { set(0) }
+
+    fun set(t: Int) {
+        light = t == 1
+        teal = 0xFF14B8A6.toInt(); pink = 0xFFEC4899.toInt()
+        when (t) {
+            1 -> { // light
+                bg = 0xFFF3F5FA.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFEEF2F8.toInt(); line = 0xFFE2E8F0.toInt()
+                text = 0xFF0F172A.toInt(); muted = 0xFF64748B.toInt(); accent = 0xFF2F6FED.toInt(); purple = 0xFF7C3AED.toInt()
+                green = 0xFF12A867.toInt(); red = 0xFFE5484D.toInt(); amber = 0xFFD98E04.toInt()
+                nav = 0xFFFFFFFF.toInt(); navOn = accent; ripple = 0x1F000000; track = 0x12000000
+                snack = 0xFF1E293B.toInt(); sel = 0xFFE3ECFF.toInt()
+            }
+            2 -> { // purple
+                bg = 0xFF120B1F.toInt(); card = 0xFF1C1330.toInt(); card2 = 0xFF271B42.toInt(); line = 0xFF33264F.toInt()
+                text = 0xFFEDE9FE.toInt(); muted = 0xFF9F94B8.toInt(); accent = 0xFFA78BFA.toInt(); purple = 0xFFEC4899.toInt()
+                green = 0xFF3FD18B.toInt(); red = 0xFFF26B6B.toInt(); amber = 0xFFF0B44C.toInt()
+                nav = 0xFF170F28.toInt(); navOn = 0xFFC4B5FD.toInt(); ripple = 0x22FFFFFF; track = 0x14FFFFFF
+                snack = 0xFF2E2150.toInt(); sel = 0xFF2E2150.toInt()
+            }
+            else -> { // dark
+                bg = 0xFF0B0F19.toInt(); card = 0xFF131A2A.toInt(); card2 = 0xFF1C2436.toInt(); line = 0xFF222B3D.toInt()
+                text = 0xFFE5E9F0.toInt(); muted = 0xFF8B94A5.toInt(); accent = 0xFF4C8DFF.toInt(); purple = 0xFF8B5CF6.toInt()
+                green = 0xFF3FD18B.toInt(); red = 0xFFF26B6B.toInt(); amber = 0xFFF0B44C.toInt()
+                nav = 0xFF0E1322.toInt(); navOn = 0xFF7AA5FF.toInt(); ripple = 0x22FFFFFF; track = 0x14FFFFFF
+                snack = 0xFF1F2940.toInt(); sel = 0xFF1A2747.toInt()
+            }
+        }
+        PAL[0] = purple; PAL[1] = green; PAL[2] = accent; PAL[3] = amber; PAL[4] = pink; PAL[5] = teal
+    }
 }
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -138,7 +159,7 @@ fun grad(a: Int, b: Int, radius: Float): GradientDrawable {
 }
 
 /** Colours for avatars / chart slices. */
-val PAL = intArrayOf(C.purple, C.green, C.accent, C.amber, C.pink, C.teal)
+val PAL = IntArray(6)
 
 fun Context.avatar(name: String, color: Int, sizeDp: Int = 34): android.widget.TextView {
     val t = label(name.take(1).uppercase(), 14f, android.graphics.Color.WHITE, true)
@@ -216,4 +237,32 @@ fun dayLabel(d: String): String = try {
 
 /** Card background that shows a soft ripple when pressed. */
 fun Context.press(color: Int, radius: Float, stroke: Int = 0, strokeW: Int = 0): android.graphics.drawable.Drawable =
-    android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF), box(color, radius, stroke, strokeW), box(-0x1, radius))
+    android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(C.ripple), box(color, radius, stroke, strokeW), box(-0x1, radius))
+
+/** Copy text marked as sensitive, so Android 13+ hides it in the clipboard preview and keyboard suggestions. */
+fun Context.copySecret(t: String) {
+    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    val clip = android.content.ClipData.newPlainText("ReXUI", t)
+    if (android.os.Build.VERSION.SDK_INT >= 24) {
+        val ex = android.os.PersistableBundle()
+        ex.putBoolean(if (android.os.Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
+        clip.description.extras = ex
+    }
+    cm.setPrimaryClip(clip)
+    if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(this, R.string.copied, android.widget.Toast.LENGTH_SHORT).show()
+}
+
+/** Dialog title with the ReXUI logo. */
+fun Context.dlgTitle(text: String): android.view.View {
+    val r = android.widget.LinearLayout(this)
+    r.orientation = android.widget.LinearLayout.HORIZONTAL
+    r.gravity = android.view.Gravity.CENTER_VERTICAL
+    r.setPadding(dp(24), dp(22), dp(24), dp(4))
+    val iv = android.widget.ImageView(this)
+    iv.setImageResource(R.drawable.logo)
+    val lp = android.widget.LinearLayout.LayoutParams(dp(34), dp(34))
+    lp.marginEnd = dp(12)
+    r.addView(iv, lp)
+    r.addView(label(text, 19f, C.text, true))
+    return r
+}
