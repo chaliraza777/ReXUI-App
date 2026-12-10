@@ -247,4 +247,5 @@
     <string name="copy_all">کپی همه</string>
     <string name="update_ready">به‌روزرسانی آماده: v%1$s</string>
     <string name="ws_payload">پیلود WebSocket</string>
+    <string name="payloads">پیلودها</string>
 </resources>

@@ -197,6 +197,7 @@ class UserActivity : Base() {
         details(d, kind)
         configs(d)
         bansCard()
+        payloadsCard(d, kind)
 
     }
 
@@ -457,7 +458,6 @@ class UserActivity : Base() {
         }
         if (rows.isEmpty()) return
         val c = card(pane, "🔌  " + getString(R.string.conn_details))
-        val pays = if (kind == "ssh" || kind == "both") ownPayloads(d, host) else listOf()
         for ((k, v) in rows) {
             val r = LinearLayout(this)
             r.orientation = LinearLayout.HORIZONTAL
@@ -470,13 +470,6 @@ class UserActivity : Base() {
             r.addView(label("⧉", 15f, C.accent).also { it.setPadding(dp(10), 0, dp(4), 0); it.setOnClickListener { _ -> copySecret(v) } })
             c.addView(r)
         }
-        if (pays.isNotEmpty()) {
-            val pb = button("⌁  " + getString(R.string.ws_payload), true)
-            pb.setOnClickListener { showPayloads(pays) }
-            val plp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
-            plp.topMargin = dp(8)
-            c.addView(pb, plp)
-        }
         val all = rows.joinToString("\n") { it.first + ": " + it.second }
         val b = button("⧉  " + getString(R.string.copy_all), false)
         b.setOnClickListener { copySecret(all) }
@@ -485,41 +478,66 @@ class UserActivity : Base() {
         c.addView(b, lp)
     }
 
-    /** Only payloads that talk to this server itself (Host = the server); ones with another site's host are left out. */
-    private fun ownPayloads(d: JSONObject, host: String): List<Pair<String, String>> {
-        val mine = setOf(host.lowercase(), d.optString("addr").lowercase(), d.optString("whost").lowercase()).filter { it.isNotEmpty() }
-        val out = mutableListOf<Pair<String, String>>()
-        val a = d.optJSONArray("pays") ?: return out
+    /** Payloads of the panel whose every host is this server (its IP, its domain or a name under the same domain).
+     *  When the panel shows none, the plain WebSocket handshakes for this server. */
+    private fun ownPayloads(d: JSONObject, ips: Set<String>): List<Triple<String, String, String>> {
+        val names = listOf(d.optString("addr"), d.optString("whost"), d.optString("plaindomain"), try { java.net.URL(s.url).host } catch (e: Exception) { "" })
+            .map { it.lowercase().trim() }.filter { it.isNotEmpty() }
+        fun base(h: String) = if (h.any { it.isLetter() }) h.split('.').takeLast(2).joinToString(".") else h
+        val bases = names.filter { it.any { c -> c.isLetter() } }.map { base(it) }.toSet()
+        fun own(h: String) = h in names || h in ips || (h.any { it.isLetter() } && base(h) in bases)
+        val modes = mapOf("ws" to "WebSocket", "wstls" to "WebSocket TLS", "ssl" to "SSL / TLS", "proxy" to "HTTP proxy")
+        val out = mutableListOf<Triple<String, String, String>>()
+        val a = d.optJSONArray("pays") ?: JSONArray()
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
-            if (o.optString("mode") != "ws") continue
             val t = o.optString("text")
-            val hosts = Regex("(?i)(?:host:\\s*|://)([a-z0-9.\\-]+)").findAll(t).map { it.groupValues[1].lowercase() }.toList()
-            if (hosts.isEmpty() || hosts.any { it !in mine }) continue
-            out.add(o.optString("name") to t)
+            val hosts = Regex("(?i)(?:host:\\s*|://|connect\\s+)([a-z0-9.\\-]+)").findAll(t).map { it.groupValues[1].lowercase().trimEnd('.') }.toList()
+            if (hosts.any { !own(it) }) continue
+            out.add(Triple(o.optString("name"), modes[o.optString("mode")] ?: o.optString("mode"), t))
+        }
+        if (out.isEmpty()) {
+            val h = d.optString("whost").ifEmpty { d.optString("addr") }
+            val p = d.optJSONObject("ports") ?: JSONObject()
+            val hs = "GET / HTTP/1.1[crlf]Host: $h[crlf]Upgrade: websocket[crlf][crlf]"
+            if (p.optString("WS_PORT").isNotEmpty()) out.add(Triple("WebSocket", "WebSocket · " + h + ":" + p.optString("WS_PORT"), hs))
+            if (p.optString("WSTLS_PORT").isNotEmpty()) out.add(Triple("WebSocket TLS", "WebSocket TLS · " + h + ":" + p.optString("WSTLS_PORT"), hs))
         }
         return out
     }
 
-    private fun showPayloads(l: List<Pair<String, String>>) {
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(20), dp(8), dp(20), dp(4))
-        for ((n, t) in l) {
-            box.addView(label(n, 13f, C.muted, true).also { it.setPadding(0, dp(8), 0, dp(4)) })
-            val tv = label(t, 12f, C.text)
-            tv.typeface = android.graphics.Typeface.MONOSPACE
-            tv.setTextIsSelectable(true)
-            tv.background = box(C.card2, dp(10).toFloat(), C.line, 1)
-            tv.setPadding(dp(10), dp(8), dp(10), dp(8))
-            box.addView(tv)
-            val cp = button("⧉  " + getString(R.string.copy), false)
-            cp.setOnClickListener { copySecret(t) }
-            box.addView(cp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).also { it.topMargin = dp(6) })
+    private fun payloadsCard(d: JSONObject, kind: String) {
+        if (kind != "ssh" && kind != "both") return
+        val c = card(pane, "⌁  " + getString(R.string.payloads))
+        c.addView(label(getString(R.string.checking), 12f, C.muted))
+        val names = listOf(d.optString("addr"), d.optString("whost"), try { java.net.URL(s.url).host } catch (e: Exception) { "" }).filter { it.isNotEmpty() }
+        pool.execute {
+            val ips = HashSet<String>()
+            for (n in names) try { java.net.InetAddress.getAllByName(n).forEach { ips.add(it.hostAddress ?: "") } } catch (e: Throwable) { }
+            val l = ownPayloads(d, ips)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                while (c.childCount > 1) c.removeViewAt(1)
+                for ((n, m, t) in l) {
+                    val top = LinearLayout(this)
+                    top.gravity = android.view.Gravity.CENTER_VERTICAL
+                    top.setPadding(0, dp(10), 0, dp(6))
+                    top.addView(label(n, 14f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    top.addView(pill(m, C.accent))
+                    c.addView(top)
+                    val tv = label(t, 12f, C.text)
+                    tv.typeface = android.graphics.Typeface.MONOSPACE
+                    tv.setTextIsSelectable(true)
+                    tv.background = box(C.bg, dp(10).toFloat(), C.line, 1)
+                    tv.setPadding(dp(10), dp(8), dp(10), dp(8))
+                    c.addView(tv)
+                    val cp = label("⧉  " + getString(R.string.copy), 13f, C.accent, true)
+                    cp.setPadding(dp(4), dp(8), dp(4), dp(4))
+                    cp.setOnClickListener { copySecret(t) }
+                    c.addView(cp)
+                }
+            }
         }
-        val sv = ScrollView(this)
-        sv.addView(box)
-        AlertDialog.Builder(this).setCustomTitle(dlgTitle(getString(R.string.ws_payload))).setView(sv).setPositiveButton(android.R.string.ok, null).show()
     }
 
     // ---- Config & QR: every link of the user, its QR and the raw text ----

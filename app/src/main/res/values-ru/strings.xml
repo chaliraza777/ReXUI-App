@@ -247,4 +247,5 @@
     <string name="copy_all">Копировать всё</string>
     <string name="update_ready">Доступно обновление: v%1$s</string>
     <string name="ws_payload">WebSocket payload</string>
+    <string name="payloads">Пейлоады</string>
 </resources>

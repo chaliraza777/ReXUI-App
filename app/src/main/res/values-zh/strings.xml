@@ -247,4 +247,5 @@
     <string name="copy_all">全部复制</string>
     <string name="update_ready">有新版本：v%1$s</string>
     <string name="ws_payload">WebSocket 载荷</string>
+    <string name="payloads">载荷</string>
 </resources>
