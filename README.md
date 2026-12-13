@@ -48,3 +48,11 @@ Needs Android 8 or newer. Works with every ReXUI version, no change on the serve
 ## Download
 
 Get the latest APK from **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**, open it on the phone and install.
+
+## 📄 License
+
+ReXUI App is free software under the **GNU General Public License v3.0**, with **additional terms under section 7(b)** (see [NOTICE](NOTICE)): a copy or changed version must stay GPL-3.0 with its source public, keep the copyright **© 2026 Ali (chaliraza777)**, show "Based on ReXUI App by Ali (chaliraza777)" in the app, and not use the ReXUI App name or logo as its own.
+
+Security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+© 2026 Ali ([chaliraza777](https://github.com/chaliraza777))

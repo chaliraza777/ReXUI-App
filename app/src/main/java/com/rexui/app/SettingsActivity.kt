@@ -173,7 +173,7 @@ class SettingsActivity : Base() {
         val nv = Updater.pending(this)
         item(c4, if (nv != null) "●" else "⟳", if (nv != null) getString(R.string.update_ready, nv) else getString(R.string.check_update), "ReXUI App v$v", null) { checkUpdate(true) }
         item(c4, "✨", getString(R.string.whats_new), "v$v", null) { showWhatsNew() }
-        item(c4, "★", "GitHub", "github.com/chaliraza777/ReXUI-App", null) {
+        item(c4, "★", "GitHub", "© 2026 Ali (chaliraza777) · GPL-3.0\ngithub.com/chaliraza777/ReXUI-App", null) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
         }
     }

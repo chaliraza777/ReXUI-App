@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md']
+    paths-ignore: ['README.md', 'LICENSE', 'NOTICE', 'SECURITY.md', '.github/dependabot.yml']
   workflow_dispatch:
 
 permissions:
@@ -40,28 +40,13 @@ jobs:
         env:
           SK: ${{ secrets.SIGNING_KEY }}
         run: |
-          if [ -z "$SK" ]; then
-            P=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore "$RUNNER_TEMP/new.jks" -storetype PKCS12 -alias rexui -keyalg RSA -keysize 2048 \
-              -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=ReXUI App" 2>/dev/null
-            SK="$P|$(base64 -w0 "$RUNNER_TEMP/new.jks")"
-            mkdir -p "$RUNNER_TEMP/key" && printf '%s' "$SK" > "$RUNNER_TEMP/key/SIGNING_KEY.txt"
-            echo "NEWKEY=1" >> "$GITHUB_ENV"
-            echo "::warning::A new signing key was made. Download the 'signing-key' artifact and save its text as the SIGNING_KEY secret, then delete this run."
-          fi
+          # no key = no build: an APK is never signed with another key (users could not update, and it would not be ours)
+          if [ -z "$SK" ]; then echo "::error::SIGNING_KEY secret is missing: build stopped"; exit 1; fi
           P="${SK%%|*}"
           echo "::add-mask::$P"
           echo "${SK#*|}" | base64 -d > "$RUNNER_TEMP/rx.jks"
           echo "RX_KS=$RUNNER_TEMP/rx.jks" >> "$GITHUB_ENV"
           echo "RX_PW=$P" >> "$GITHUB_ENV"
-
-      - name: Save the new signing key
-        if: env.NEWKEY == '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: signing-key
-          path: ${{ runner.temp }}/key/SIGNING_KEY.txt
-          retention-days: 1
 
       - name: Build
         env:
@@ -79,7 +64,8 @@ jobs:
           path: out/*.apk
 
       - name: Release
-        if: env.NEWKEY != '1'
+        # only a commit with [release] in its message makes a release; other pushes just build (users get no update)
+        if: contains(github.event.head_commit.message, '[release]')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.1.${{ github.run_number }}
