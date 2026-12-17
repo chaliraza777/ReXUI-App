@@ -1,53 +1,103 @@
-<p align="center"><img src="assets/rexui-logo.png" alt="ReXUI" width="520"></p>
+<p align="center"><img src="assets/banner.png" alt="ReXUI App" width="100%"></p>
 
-# ReXUI App
+<p align="center"><b>All your <a href="https://github.com/chaliraza777/ReXUI">ReXUI</a> panels in one Android app.</b><br>
+Servers, users, online devices and alerts — one tap away.</p>
 
-Android app for [ReXUI](https://github.com/chaliraza777/ReXUI) panels: keep all your VPS panels in one place and open any of them with one tap.
+<p align="center">
+<a href="https://github.com/chaliraza777/ReXUI-App/releases/latest"><img src="https://img.shields.io/github/v/release/chaliraza777/ReXUI-App?style=for-the-badge&label=version&color=1677ff" alt="Latest version"></a>
+<a href="https://github.com/chaliraza777/ReXUI-App/releases"><img src="https://img.shields.io/github/downloads/chaliraza777/ReXUI-App/total?style=for-the-badge&color=16a34a&label=downloads" alt="Downloads"></a>
+<a href="#-license"><img src="https://img.shields.io/badge/license-GPL--3.0-7c3aed?style=for-the-badge" alt="License GPL-3.0"></a>
+<img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
+</p>
 
-### New in 1.1
-- **New purple ReXUI logo.**
-- **Add / edit user:** device limit 2 by default (WireGuard 1), **speed limit** (Mbps) for SSH, OpenVPN, UDP and WireGuard users.
-- **How to connect** on the user screen for every type (host, ports, login, OpenVPN, Hysteria2, UDP Custom, WireGuard, DNS, V2Ray ports), copy one or all, and the panel's **WebSocket payloads** for SSH users. WireGuard and UDP Custom in Config & QR.
-- **Update dot** on the Settings tab when a new version is out.
-- **Ban an IP from one user** (⛔ next to each connected device): 1 hour, 24 hours, 7 days or always. Only that account is closed for the IP, other users on the same IP still work. Banned IPs list with **Unban** on the user screen (needs panel 2.1.7).
-- **New UUID** and **New subscription link** buttons on the user screen.
-- **Online tab:** everyone connected on all servers, where from (flag, city, provider), V2Ray / SSH / OpenVPN / WireGuard, live speed, sharing warning, and **kick one device** (needs panel 2.1.6).
-- **User screen:** action tiles, connected devices with country, city and provider, and ✕ to kick just that device.
-- **Themes:** Dark, Light, Purple (◐ on the Servers tab, or Settings). New logo, rounded popups, Hide screen option.
-- **New look** with bottom tabs: **Servers · Users · Alerts · Settings**, and a round **+** button.
-- **Servers:** summary on top (servers online, users online, today's traffic, average ping) and new cards with CPU / RAM bars, live speed line, users online and today / month traffic.
-- **Server screen** (tap a card): ping, uptime, CPU, RAM, disk, today's traffic by hour (vs yesterday), 24 h speed chart, protocols of the last 30 days, quick actions (open panel, Speedtest by Ookla, users, add user, restart Xray, **backup download**) and recent alerts.
-- **Users:** grouped by server (tap a header to fold it), avatar, data bar with %, coloured days left and status. **⋮ quick menu** with Edit, +30 days, Disable and **UNDO**. **Select many** (☑) for +30 days, +10 GB or disable.
-- **Config & QR** on the user screen: every link of the user (VLESS, VMess, Trojan, … and the subscription) with its QR, the raw text, Copy and Share.
-- **Alerts tab:** problems of all servers in one list (offline, service stopped, high CPU / RAM / disk, users expiring or almost out of data) and the panel's activity log.
-- **Settings tab:** alerts, expiry reminder, app lock, export / import, updates.
+<p align="center">
+<a href="#-download"><b>⬇️ Download</b></a> &nbsp;·&nbsp; <a href="#-features"><b>✨ Features</b></a> &nbsp;·&nbsp; <a href="#-user-types"><b>👤 User types</b></a> &nbsp;·&nbsp; <a href="#-privacy--security"><b>🔒 Security</b></a> &nbsp;·&nbsp; <a href="#-whats-new"><b>🆕 What's new</b></a> &nbsp;·&nbsp; <a href="#-rex-family"><b>🧩 ReX family</b></a>
+</p>
 
-- Add a server with its **panel link, username and password**. The app checks the link and the login first.
-- Flag, city and provider of each server are found by themselves.
-- Server cards in the panel's dark style: online / offline, ping, **users, online now, CPU, RAM and today's traffic**. Pull down to refresh.
-- **Users of all servers in one place:** search, filters (expiring, low data, online, disabled), **+30 days, +10 GB**, enable / disable, delete.
-- **Add a user of any type** from the app: V2Ray, SSH, SSH + V2Ray, OpenVPN, UDP Custom, WireGuard, DNS + V2Ray. Pick the server, the inbounds and a template (30 days · 50 GB …).
-- **User screen:** usage of the last 30 days as a chart, connected IPs, and every action: edit, +30 days, +10 GB, kick, reset data, enable / disable, delete.
-- **Edit a user:** password, days (add / set from today / never), GB, devices, inbounds, note.
-- **Trial** in one tap, the panel's own trial: 24 hours, 2 GB, deleted by itself at the end.
-- **Share a user** in one tap: his page link + QR, password, SSH host and ports, WireGuard / OpenVPN file, straight to WhatsApp.
-- **Daily expiry reminder** at 9:00: users that end in 3 days or are almost out of data.
-- **Offline alerts:** a notification when a server stops answering, and again when it is back (checked about every 15 minutes).
-- **Updates:** the app tells you when a new version is out.
-- **Export / import** the server list in a password-protected file, to move to a new phone.
-- Long press a server (or ⋮): open panel, edit, copy the panel link, open in browser, move up, remove.
-- The panel opens inside the app and logs in by itself (2FA and captcha still work).
-- Downloads (backups, configs, QR codes), share and copy work inside the app.
-- Self-signed panel certificates are saved when you add the server. If the certificate changes later, the app asks first.
-- Links, usernames and passwords are saved only on the phone, encrypted with the Android Keystore.
-- Optional **App lock** with fingerprint or the phone's screen lock (Settings → App lock).
-- English, فارسی, Русский, 中文, العربية (follows the phone's language).
+<p align="center"><b>🌐 English · فارسی · Русский · 中文 · العربية</b></p>
 
-Needs Android 8 or newer. Works with every ReXUI version, no change on the server.
 
-## Download
+<p align="center">
+<a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
+<a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-1677ff?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
+<a href="https://github.com/chaliraza777/ReXTunnel"><img src="https://img.shields.io/badge/ReX%20Tunnel-VPN%20for%20users-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="ReX Tunnel"></a>
+</p>
 
-Get the latest APK from **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**, open it on the phone and install.
+---
+
+## ⬇️ Download
+
+1. Get the latest APK from **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**.
+2. Open it on the phone and install.
+3. Tap **+**, enter your **panel link, username and password**. The app checks the link and the login first.
+
+Needs **Android 8 or newer**. Works with every ReXUI version, no change on the server.
+
+## ✨ Features
+
+### 🖥️ Servers
+- Summary on top: servers online, users online, today's traffic, average ping
+- Cards with flag, city, provider, ping, **CPU / RAM bars**, live speed, users online, today / month traffic
+- Server screen: uptime, disk, traffic by hour (vs yesterday), 24 h speed chart, protocols of the last 30 days
+- Quick actions: open panel, speed test, restart services, **backup download**
+- The panel opens inside the app and logs in by itself (2FA and captcha still work)
+
+### 👥 Users
+- **Users of all servers in one place**: search, filters (expiring, low data, online, disabled), grouped by server
+- **+30 days, +10 GB**, enable / disable, delete — also for many users at once, with **UNDO**
+- User screen: 30-day usage chart, connected devices (country, city, provider), **kick one device**, **ban an IP**
+- **Config & QR** for every link of the user, and **share** in one tap (page link, QR, login, files) straight to WhatsApp
+- **Trial** in one tap (the panel's own trial: 24 h, 2 GB, deletes itself)
+
+### 🟢 Online & alerts
+- Everyone connected on all servers: where from, protocol, live speed, sharing warning
+- Alerts tab: offline servers, stopped services, high CPU / RAM / disk, users expiring or almost out of data
+- **Offline notification** when a server stops answering, and again when it is back
+- **Daily expiry reminder** at 9:00
+
+### 🎨 App
+- Themes: **Dark · Light · Purple**, bottom tabs **Servers · Users · Alerts · Settings**
+- **Update dot** when a new version is out
+- **Export / import** the server list in a password-protected file, to move to a new phone
+
+## 👤 User types
+
+<p align="center">
+<img src="https://img.shields.io/badge/V2Ray-1677ff?style=for-the-badge" alt="V2Ray"> <img src="https://img.shields.io/badge/SSH-111827?style=for-the-badge&logo=gnubash&logoColor=white" alt="SSH"> <img src="https://img.shields.io/badge/OpenVPN-EA7E20?style=for-the-badge&logo=openvpn&logoColor=white" alt="OpenVPN"> <img src="https://img.shields.io/badge/WireGuard-88171A?style=for-the-badge&logo=wireguard&logoColor=white" alt="WireGuard"> <img src="https://img.shields.io/badge/UDP%20Custom-0891b2?style=for-the-badge" alt="UDP Custom"> <img src="https://img.shields.io/badge/DNS%20%2B%20V2Ray-7c3aed?style=for-the-badge" alt="DNS + V2Ray">
+</p>
+
+Pick the server, the inbounds and a template (30 days · 50 GB …). Device limit and speed limit (Mbps) per user. **How to connect** card with every detail for SSH, UDP, DNS and other non-V2Ray users.
+
+## 🔒 Privacy & security
+
+- Links, usernames and passwords stay **only on your phone**, encrypted with the Android Keystore
+- Optional **App lock** with fingerprint or the phone's screen lock
+- Self-signed panel certificates are saved when you add a server; if one changes later, the app asks first
+- No ads, no analytics, no account
+
+## 🆕 What's new
+
+See **[WHATSNEW.md](WHATSNEW.md)** and the [Releases](https://github.com/chaliraza777/ReXUI-App/releases) page.
+
+<details>
+<summary><b>Version 1.1 highlights</b></summary>
+
+- New purple ReXUI logo and new look with bottom tabs and a round **+** button
+- Add / edit user: device limit, **speed limit**, How to connect for every type
+- Ban an IP from one user (1 h, 24 h, 7 days or always), with Unban (needs panel 2.1.7)
+- Online tab with kick one device (needs panel 2.1.6)
+- New UUID and New subscription link buttons
+</details>
+
+## 🧩 ReX family
+
+<p align="center">
+<a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
+<a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-1677ff?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
+<a href="https://github.com/chaliraza777/ReXTunnel"><img src="https://img.shields.io/badge/ReX%20Tunnel-VPN%20for%20users-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="ReX Tunnel"></a>
+</p>
+
+<p align="center"><b>ReXUI Panel</b>: one-file VPS panel for SSH, V2Ray, OpenVPN, UDP, WireGuard and DNS tunnels.<br><b>ReXUI App</b>: all your ReXUI servers in one Android app (users, online, alerts, backups).<br><b>ReX Tunnel</b>: the VPN app for your users: subscriptions, V2Ray, DNS tunnels, UDP Custom, Hysteria2, WireGuard and OpenVPN, with Game mode.</p>
 
 ## 📄 License
 
@@ -55,4 +105,4 @@ ReXUI App is free software under the **GNU General Public License v3.0**, with *
 
 Security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
-© 2026 Ali ([chaliraza777](https://github.com/chaliraza777))
+<p align="center">Made with 💜 by <a href="https://github.com/chaliraza777">Ali (chaliraza777)</a> · Part of the <a href="https://github.com/chaliraza777/ReXUI">ReXUI</a> family</p>
