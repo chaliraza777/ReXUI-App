@@ -1,3 +1,6 @@
-- Server screen: Quick actions on top, Services as a small grid (tap a service to restart it)
-- Alerts → All: "Make a report now" button on top
-- Report: protocols with very little data (under 1 MB) are left out
+- Server screen: one-tap ReXUI panel update and Xray update, with a live percentage, progress bar, step and time
+- Server screen: the panel's own 7-day uptime and the last times something went down
+- Settings → Servers backup: weekly auto backup (Wi-Fi or mobile data), each panel backup saved as .json in Android/data/com.rexui.app/files/Backups (last 4 kept)
+- Servers show the last numbers at once when the app opens; one request per server
+- Online check fixed on slow mobile data (working servers no longer shown as offline)
+- Theme follows the phone (dark/light) by default; ⬆ badge on a server card when its panel has an update
