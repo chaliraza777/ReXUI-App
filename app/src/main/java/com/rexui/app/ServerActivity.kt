@@ -480,25 +480,33 @@ class ServerActivity : Base() {
 
     /** Start the panel's own signed update, then follow it until it is done (the panel restarts meanwhile). */
     private fun runRx(v: String) {
-        val tv = label(getString(R.string.upd_running), 13f, C.text)
-        tv.setPadding(dp(22), dp(12), dp(22), 0)
-        val d = AlertDialog.Builder(this).setTitle("⬆  ReXUI v$v").setView(tv).setCancelable(false)
-            .setNegativeButton(R.string.upd_hide, null).create()
-        d.show()
+        val box = UpdBox(this, "⬆  ReXUI v$v")
         pool.execute {
             var err: String? = try { Api.json(s, "api/rx-update", JSONObject()); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
             var ok = false
             if (err == null) {
+                box.phase(3f, 8f, getString(R.string.upd_running))
                 val t0 = System.currentTimeMillis()
+                var seen = false
                 while (System.currentTimeMillis() - t0 < 8 * 60_000L) {
-                    try { Thread.sleep(4000) } catch (e: InterruptedException) { break }
+                    try { Thread.sleep(2500) } catch (e: InterruptedException) { break }
                     val st = try { Api.json(s, "api/rx-upd-status", JSONObject()) } catch (e: Exception) { null }   // fails while the panel restarts
                     if (st != null) {
                         val step = st.optJSONArray("step")
-                        val line = if (step != null && step.length() >= 3) "[" + step.optString(0) + "/" + step.optString(1) + "] " + step.optString(2) else getString(R.string.upd_running)
-                        runOnUiThread { tv.text = line }
-                        if (st.optBoolean("done")) { ok = st.optBoolean("ok"); if (!ok) err = st.optString("tail").takeLast(300); break }
+                        if (step != null && step.length() >= 3) {
+                            val i = step.optString(0).toFloatOrNull() ?: 0f
+                            val n = (step.optString(1).toFloatOrNull() ?: 11f).coerceAtLeast(1f)
+                            seen = true
+                            box.phase(5f + (i - 1) / n * 80f, 5f + i / n * 80f, "[" + step.optString(0) + "/" + step.optString(1) + "] " + step.optString(2))
+                        }
+                        if (st.optBoolean("done")) {
+                            ok = st.optBoolean("ok"); if (!ok) err = st.optString("tail").takeLast(300)
+                            if (ok && st.optString("cur") != v) { box.phase(88f, 97f, getString(R.string.upd_restart)); ok = false; continue }
+                            break
+                        }
+                        if (st.optString("cur") == v) { ok = true; break }
                     } else {
+                        if (seen) box.phase(88f, 97f, getString(R.string.upd_restart))
                         // panel back with the new version?
                         val cur = try { Api.json(s, "api/state").optJSONObject("rxup")?.optString("cur") } catch (e: Exception) { null }
                         if (cur == v) { ok = true; break }
@@ -506,14 +514,15 @@ class ServerActivity : Base() {
                 }
                 if (!ok && err == null) err = getString(R.string.upd_slow)
             }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                try { d.dismiss() } catch (e: Exception) { }
-                AlertDialog.Builder(this).setTitle(if (ok) "✅ ReXUI v$v" else "⚠  ReXUI")
-                    .setMessage(if (ok) getString(R.string.upd_done, s.name, v) else err ?: getString(R.string.offline))
-                    .setPositiveButton(android.R.string.ok, null).show()
-                load(true)
+            val fin = {
+                if (!(isFinishing || isDestroyed)) {
+                    AlertDialog.Builder(this).setTitle(if (ok) "✅ ReXUI v$v" else "⚠  ReXUI")
+                        .setMessage(if (ok) getString(R.string.upd_done, s.name, v) else err ?: getString(R.string.offline))
+                        .setPositiveButton(android.R.string.ok, null).show()
+                    load(true)
+                }
             }
+            if (ok) box.done(fin) else { box.close(); runOnUiThread { fin() } }
         }
     }
 
@@ -539,36 +548,35 @@ class ServerActivity : Base() {
 
     /** The panel updates Xray itself (and puts the old one back if the new one fails). */
     private fun runXray(v: String) {
-        val tv = label(getString(R.string.upd_running), 13f, C.text)
-        tv.setPadding(dp(22), dp(12), dp(22), 0)
-        val d = AlertDialog.Builder(this).setTitle("⬆  Xray v$v").setView(tv).setCancelable(false)
-            .setNegativeButton(R.string.upd_hide, null).create()
-        d.show()
+        val box = UpdBox(this, "⬆  Xray v$v")
+        box.phase(2f, 10f, getString(R.string.upd_running))
         pool.execute {
             var msg: String? = try { Api.json(s, "api/xupdate", JSONObject()); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
             var ok = false
             if (msg == null) {
+                box.phase(10f, 92f)
                 val t0 = System.currentTimeMillis()
                 while (System.currentTimeMillis() - t0 < 5 * 60_000L) {
-                    try { Thread.sleep(3000) } catch (e: InterruptedException) { break }
-                    val st = try { Api.json(s, "api/state") } catch (e: Exception) { null } ?: continue
-                    val xu = st.optJSONObject("xup")
-                    xu?.optString("msg")?.takeIf { it.isNotEmpty() }?.let { m -> runOnUiThread { tv.text = m } }
+                    val st = try { Api.json(s, "api/state") } catch (e: Exception) { null }
+                    val xu = st?.optJSONObject("xup")
+                    xu?.optString("msg")?.takeIf { it.isNotEmpty() }?.let { m -> box.phase(10f, 92f, m) }
                     if (xu != null && xu.optInt("run") == 0) {
-                        ok = st.optJSONObject("xray")?.optString("ver")?.trimStart('v') == v
+                        ok = st!!.optJSONObject("xray")?.optString("ver")?.trimStart('v') == v
                         msg = xu.optString("msg")
                         break
                     }
+                    try { Thread.sleep(2500) } catch (e: InterruptedException) { break }
                 }
             }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                try { d.dismiss() } catch (e: Exception) { }
-                AlertDialog.Builder(this).setTitle(if (ok) "✅ Xray v$v" else "⚠  Xray")
-                    .setMessage(if (ok) getString(R.string.upd_x_done, s.name, v) else msg?.ifEmpty { null } ?: getString(R.string.upd_slow))
-                    .setPositiveButton(android.R.string.ok, null).show()
-                load(true)
+            val fin = {
+                if (!(isFinishing || isDestroyed)) {
+                    AlertDialog.Builder(this).setTitle(if (ok) "✅ Xray v$v" else "⚠  Xray")
+                        .setMessage(if (ok) getString(R.string.upd_x_done, s.name, v) else msg?.ifEmpty { null } ?: getString(R.string.upd_slow))
+                        .setPositiveButton(android.R.string.ok, null).show()
+                    load(true)
+                }
             }
+            if (ok) box.done(fin) else { box.close(); runOnUiThread { fin() } }
         }
     }
 

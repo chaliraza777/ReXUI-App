@@ -318,16 +318,12 @@
     <string name="up_none">لم يتوقف شيء</string>
     <string name="up_now_down">متوقف الآن</string>
     <string name="up_min">%1$d دقيقة</string>
-    <string name="pb_title">النسخ الاحتياطية</string>
-    <string name="pb_weekly">نسخ احتياطي أسبوعي إلى هذا الهاتف</string>
-    <string name="pb_sub">كل أسبوع عبر Wi-Fi: تُحفظ نسخة كل لوحة مشفّرة على هذا الهاتف (آخر 4)</string>
-    <string name="pb_now">نسخ كل الخوادم الآن</string>
-    <string name="pb_now_sub">يأخذ نسخة جديدة من كل لوحة</string>
-    <string name="pb_save">حفظ النسخ</string>
-    <string name="pb_save_sub">أحدث نسخة لـ %1$d خادم في ملف ‎.zip (ملفات ‎.json للاستعادة)</string>
+    <string name="pb_weekly">نسخ احتياطي تلقائي أسبوعي</string>
+    <string name="pb_sub">كل أسبوع عبر Wi-Fi أو بيانات الجوال تُحفظ نسخة كل لوحة (.json) في %1$s (آخر 4)</string>
     <string name="pb_working">جارٍ أخذ النسخ…</string>
-    <string name="pb_done">تم حفظ نسخ %1$d خادم على هذا الهاتف</string>
+    <string name="pb_done">تم حفظ نسخ %1$d خادم في %2$s</string>
     <string name="pb_some_failed">تعذّر النسخ: %1$s</string>
-    <string name="pb_none">لا توجد نسخ على هذا الهاتف بعد</string>
-    <string name="pb_saved">تم الحفظ (%1$d KB)</string>
+    <string name="upd_start">جارٍ البدء…</string>
+    <string name="upd_restart">تتم إعادة تشغيل اللوحة…</string>
+    <string name="upd_elapsed">مضى %1$s</string>
 </resources>

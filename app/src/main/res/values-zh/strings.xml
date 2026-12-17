@@ -318,16 +318,12 @@
     <string name="up_none">没有中断</string>
     <string name="up_now_down">当前中断</string>
     <string name="up_min">%1$d 分钟</string>
-    <string name="pb_title">备份</string>
-    <string name="pb_weekly">每周备份到此手机</string>
-    <string name="pb_sub">每周在 Wi-Fi 下：每个面板的备份加密保存在此手机（保留最近 4 份）</string>
-    <string name="pb_now">立即备份所有服务器</string>
-    <string name="pb_now_sub">为每个面板做一次新备份</string>
-    <string name="pb_save">保存备份</string>
-    <string name="pb_save_sub">%1$d 台服务器的最新备份打包为一个 .zip（.json 文件，可用于恢复）</string>
+    <string name="pb_weekly">每周自动备份</string>
+    <string name="pb_sub">每周通过 Wi-Fi 或移动数据，将每个面板的备份 (.json) 保存到 %1$s（保留最近 4 份）</string>
     <string name="pb_working">正在备份…</string>
-    <string name="pb_done">已在此手机保存 %1$d 台服务器的备份</string>
+    <string name="pb_done">已将 %1$d 台服务器的备份保存到 %2$s</string>
     <string name="pb_some_failed">无法备份：%1$s</string>
-    <string name="pb_none">此手机上还没有备份</string>
-    <string name="pb_saved">已保存（%1$d KB）</string>
+    <string name="upd_start">正在开始…</string>
+    <string name="upd_restart">面板正在重启…</string>
+    <string name="upd_elapsed">已用 %1$s</string>
 </resources>

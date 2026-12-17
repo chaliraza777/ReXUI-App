@@ -318,16 +318,12 @@
     <string name="up_none">Ничего не падало</string>
     <string name="up_now_down">сейчас не работает</string>
     <string name="up_min">%1$d мин</string>
-    <string name="pb_title">Резервные копии</string>
-    <string name="pb_weekly">Еженедельные копии на этот телефон</string>
-    <string name="pb_sub">Раз в неделю по Wi-Fi: копия каждой панели сохраняется зашифрованной на телефоне (хранятся последние 4)</string>
-    <string name="pb_now">Сделать копии всех серверов сейчас</string>
-    <string name="pb_now_sub">Свежая копия каждой панели</string>
-    <string name="pb_save">Сохранить копии</string>
-    <string name="pb_save_sub">Последние копии %1$d сервер(ов) в одном .zip (файлы .json для восстановления)</string>
+    <string name="pb_weekly">Еженедельная автокопия</string>
+    <string name="pb_sub">Раз в неделю по Wi-Fi или мобильной сети копия каждой панели (.json) сохраняется в %1$s (хранятся последние 4)</string>
     <string name="pb_working">Делаю копии…</string>
-    <string name="pb_done">Копии %1$d сервер(ов) сохранены на телефоне</string>
+    <string name="pb_done">Копии %1$d сервер(ов) сохранены в %2$s</string>
     <string name="pb_some_failed">Не удалось: %1$s</string>
-    <string name="pb_none">На телефоне пока нет копий</string>
-    <string name="pb_saved">Сохранено (%1$d КБ)</string>
+    <string name="upd_start">Запуск…</string>
+    <string name="upd_restart">Панель перезапускается…</string>
+    <string name="upd_elapsed">прошло %1$s</string>
 </resources>

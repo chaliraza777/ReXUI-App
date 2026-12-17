@@ -318,16 +318,12 @@
     <string name="up_none">هیچ قطعی نبود</string>
     <string name="up_now_down">اکنون قطع است</string>
     <string name="up_min">%1$d دقیقه</string>
-    <string name="pb_title">پشتیبان‌ها</string>
-    <string name="pb_weekly">پشتیبان هفتگی روی این گوشی</string>
-    <string name="pb_sub">هر هفته با Wi-Fi: پشتیبان هر پنل رمزنگاری‌شده روی این گوشی ذخیره می‌شود (۴ تای آخر)</string>
-    <string name="pb_now">اکنون از همه سرورها پشتیبان بگیر</string>
-    <string name="pb_now_sub">از هر پنل یک پشتیبان تازه می‌گیرد</string>
-    <string name="pb_save">ذخیره پشتیبان‌ها</string>
-    <string name="pb_save_sub">آخرین پشتیبان %1$d سرور در یک ‎.zip (فایل‌های ‎.json برای بازیابی)</string>
+    <string name="pb_weekly">پشتیبان خودکار هفتگی</string>
+    <string name="pb_sub">هر هفته با Wi-Fi یا داده همراه، پشتیبان هر پنل (.json) در %1$s ذخیره می‌شود (۴ تای آخر)</string>
     <string name="pb_working">در حال پشتیبان‌گیری…</string>
-    <string name="pb_done">پشتیبان %1$d سرور روی این گوشی ذخیره شد</string>
+    <string name="pb_done">پشتیبان %1$d سرور در %2$s ذخیره شد</string>
     <string name="pb_some_failed">پشتیبان‌گیری نشد: %1$s</string>
-    <string name="pb_none">هنوز پشتیبانی روی این گوشی نیست</string>
-    <string name="pb_saved">ذخیره شد (%1$d KB)</string>
+    <string name="upd_start">در حال شروع…</string>
+    <string name="upd_restart">پنل در حال راه‌اندازی مجدد است…</string>
+    <string name="upd_elapsed">%1$s گذشته</string>
 </resources>
