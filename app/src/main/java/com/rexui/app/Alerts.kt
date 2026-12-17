@@ -116,7 +116,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
     }
 
     private fun alive(s: Server) = try {
-        Net.req(s.url, s.pin, timeout = 10000).code in 200..499
+        Net.alive(s.url, s.pin, timeout = 10000)
     } catch (e: Net.PinError) {
         true
     } catch (e: Exception) {

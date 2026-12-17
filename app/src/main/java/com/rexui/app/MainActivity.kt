@@ -213,9 +213,9 @@ class MainActivity : Base() {
             var res = St(getString(R.string.offline), C.red)
             var sid = ""
             try {
-                val r = Net.req(url, pin, timeout = 6000)
-                if (r.code in 200..499) {
-                    val png = Net.ping(url) ?: r.ms
+                val t0 = System.currentTimeMillis()
+                if (Net.alive(url, pin, timeout = 7000)) {
+                    val png = Net.ping(url) ?: (System.currentTimeMillis() - t0)
                     res = St(getString(R.string.online), C.green, ping = png.toInt())
                     Pings.record(this, s.id, png.toInt())
                     res.stats = try { Net.stats(url, pin, cookie) } catch (e: Exception) { null }

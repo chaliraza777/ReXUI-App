@@ -91,6 +91,23 @@ object Net {
         override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
     }
 
+    /**
+     * Is the panel answering? Asks for a tiny address under the panel path (any 2xx–4xx answer
+     * = the panel is up) instead of the panel page, which is hundreds of KB and timed out on slow
+     * mobile data, so a working server was shown as offline. Tries twice before saying no.
+     * Throws PinError when the certificate changed.
+     */
+    fun alive(url: String, pin: String, timeout: Int = 8000): Boolean {
+        val probe = (if (url.endsWith("/")) url else "$url/") + "api/alive"
+        for (i in 0..1) {
+            try { if (req(probe, pin, timeout = if (i == 0) timeout else timeout + 6000).code in 200..499) return true }
+            catch (e: PinError) { throw e }
+            catch (e: Exception) { }
+            if (i == 0) try { Thread.sleep(1500) } catch (e: InterruptedException) { return false }
+        }
+        return false
+    }
+
     fun req(url: String, pin: String, method: String = "GET", json: String? = null, timeout: Int = 8000, tofu: Boolean = false, cookie: String? = null): Res {
         val tm = Tm(pin, tofu)
         val t0 = System.currentTimeMillis()
