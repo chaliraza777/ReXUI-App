@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 /** 0 dark, 1 light, 2 purple. One tap on the header button goes to the next one. */
 object Themes {
-    fun get(c: Context) = c.getSharedPreferences("rexui", Context.MODE_PRIVATE).getInt("theme", 0)
+    fun get(c: Context) = c.getSharedPreferences("rexui", Context.MODE_PRIVATE).getInt("theme", 3)   // new installs follow the phone (dark / light)
     /** 4: theme 3 = follow the phone (dark or light). */
     fun effective(c: Context): Int {
         val t = get(c)
@@ -27,6 +27,7 @@ object Themes {
 /** Every screen: the chosen theme, and no screenshots / recent-apps preview when "Hide screen" is on. */
 open class Base : AppCompatActivity() {
     private var shown = -1
+    private var shownEff = -1
     private var font = 1f
     private var secure = false
 
@@ -35,6 +36,7 @@ open class Base : AppCompatActivity() {
         font = Fonts.scale
         shown = Themes.get(this)
         val eff = Themes.effective(this)
+        shownEff = eff
         C.set(eff)
         setTheme(Themes.style(eff))
         super.onCreate(savedInstanceState)
@@ -48,7 +50,7 @@ open class Base : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (Themes.get(this) != shown || Fonts.scale != font) { recreate(); return }
+        if (Themes.get(this) != shown || Themes.effective(this) != shownEff || Fonts.scale != font) { recreate(); return }
         if (Store.flag(this, "secure") != secure) applySecure()
     }
 }

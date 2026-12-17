@@ -97,6 +97,7 @@ class MainActivity : Base() {
         if (Store.alertsOn(this) || Sharing.on(this)) Alerts.schedule(this)
         if (Store.expiryOn(this)) Alerts.scheduleExpiry(this)
         if (Report.on(this)) Report.schedule(this)
+        if (PhoneBackup.on(this)) PhoneBackup.schedule(this)
         Crash.showLast(this)
     }
 
@@ -204,7 +205,11 @@ class MainActivity : Base() {
 
     private fun status(s: Server) {
         val old = st[s.id]
-        if (old == null) st[s.id] = St(getString(R.string.checking), C.muted)
+        if (old == null) {
+            // last numbers from the previous visit at once (muted), fresh ones replace them in a moment
+            val k = cardCache(s.id)
+            st[s.id] = if (k != null) St(getString(R.string.checking), C.muted, k.first, ping = k.second) else St(getString(R.string.checking), C.muted)
+        }
         val id = s.id; val url = s.url; val pin = s.pin; val user = s.user; val pass = s.pass
         val needGeo = s.cc.isEmpty()
         val cookie = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
@@ -214,11 +219,13 @@ class MainActivity : Base() {
             var sid = ""
             try {
                 val t0 = System.currentTimeMillis()
-                if (Net.alive(url, pin, timeout = 7000)) {
+                // one request when the session is still good: the stats answer itself proves the panel is up
+                val first = try { Net.stats(url, pin, cookie) } catch (e: Net.PinError) { throw e } catch (e: Exception) { null }
+                if (first != null || Net.alive(url, pin, timeout = 7000)) {
                     val png = Net.ping(url) ?: (System.currentTimeMillis() - t0)
                     res = St(getString(R.string.online), C.green, ping = png.toInt())
                     Pings.record(this, s.id, png.toInt())
-                    res.stats = try { Net.stats(url, pin, cookie) } catch (e: Exception) { null }
+                    res.stats = first
                     if (res.stats == null && mayLogin) {
                         lastLogin[id] = System.currentTimeMillis()
                         try {
@@ -242,7 +249,7 @@ class MainActivity : Base() {
                     CookieManager.getInstance().flush()
                 }
                 st[id] = res
-                res.stats?.let { addSpark(id, it) }
+                res.stats?.let { addSpark(id, it); saveCardCache(id, it, res.ping) }
                 if (g != null) list.firstOrNull { it.id == id }?.let { it.cc = g.first; it.loc = g.second; Store.save(this, list) }
                 if (pending.decrementAndGet() <= 0) swipe.isRefreshing = false
                 draw()
@@ -251,6 +258,17 @@ class MainActivity : Base() {
     }
 
     private fun host(u: String) = try { URL(u).host } catch (e: Exception) { u }
+
+    /** Card numbers of the last visit (kept 2 days), shown at once when the app opens. */
+    private fun cardCache(id: String): Pair<Net.Stats, Int>? = try {
+        val j = org.json.JSONObject(Store.str(this, "card_$id"))
+        if (System.currentTimeMillis() - j.optLong("t") > 2 * 86400_000L) null
+        else Net.Stats.fromJson(j.getJSONObject("s")) to j.optInt("ping", -1)
+    } catch (e: Exception) { null }
+
+    private fun saveCardCache(id: String, x: Net.Stats, ping: Int) {
+        try { Store.setStr(this, "card_$id", org.json.JSONObject().put("t", System.currentTimeMillis()).put("ping", ping).put("s", x.toJson()).toString()) } catch (e: Exception) { }
+    }
 
     private fun menu(i: Int) {
         val s = list[i]
@@ -441,6 +459,12 @@ class MainActivity : Base() {
             if (x != null) {
                 val pl = pill("● " + x.text, x.color)
                 top.addView(pl)
+            }
+            // a newer ReXUI on GitHub: small badge, tap opens the server screen (Update there)
+            x?.stats?.rxNew?.takeIf { it.isNotEmpty() }?.let { nv ->
+                val ub = pill("⬆ v$nv", C.amber)
+                ub.setOnClickListener { startActivity(Intent(c, ServerActivity::class.java).putExtra("id", s.id)) }
+                top.addView(ub, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.marginStart = dp(6) })
             }
             val more = label("⋮", 20f, C.muted)
             more.gravity = Gravity.CENTER

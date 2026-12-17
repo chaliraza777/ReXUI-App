@@ -107,6 +107,17 @@ class SettingsActivity : Base() {
                 Report.setTime(this, m); Report.schedule(this, true); draw()
             } })
         }
+        val cb = card(pane, getString(R.string.pb_title))
+        item(cb, "💾", getString(R.string.pb_weekly), getString(R.string.pb_sub), PhoneBackup.on(this)) {
+            val on = !PhoneBackup.on(this)
+            PhoneBackup.setOn(this, on)
+            if (on) backupNow()
+            draw()
+        }
+        if (PhoneBackup.on(this)) {
+            item(cb, "⬇", getString(R.string.pb_now), getString(R.string.pb_now_sub), null) { backupNow() }
+            item(cb, "📦", getString(R.string.pb_save), getString(R.string.pb_save_sub, PhoneBackup.count(this)), null) { saveBackups() }
+        }
         val c2 = card(pane, getString(R.string.security))
         item(c2, "🔒", getString(R.string.app_lock), getString(R.string.lock_sub), Store.lockOn(this)) {
             val on = !Store.lockOn(this)
@@ -246,10 +257,53 @@ class SettingsActivity : Base() {
         } catch (e: Exception) { }
     }
 
+    /** Backup of every server to this phone now (in the background). */
+    private fun backupNow() {
+        Toast.makeText(this, R.string.pb_working, Toast.LENGTH_SHORT).show()
+        val c = applicationContext
+        pool.execute {
+            val servers = Store.load(c)
+            val bad = servers.mapNotNull { s -> PhoneBackup.take(c, s)?.let { s.name } }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                Toast.makeText(this, if (bad.isEmpty()) getString(R.string.pb_done, servers.size) else getString(R.string.pb_some_failed, bad.joinToString(", ")), Toast.LENGTH_LONG).show()
+                draw()
+            }
+        }
+    }
+
+    private var pendingZip: ByteArray? = null
+
+    /** The newest backup of every server as plain .json files in one zip (to keep on a PC or restore). */
+    private fun saveBackups() {
+        pool.execute {
+            val z = try { PhoneBackup.zip(applicationContext) } catch (e: Exception) { null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (z == null) { Toast.makeText(this, R.string.pb_none, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                pendingZip = z
+                val d = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+                val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip").putExtra(Intent.EXTRA_TITLE, "rexui-backups-$d.zip")
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(i, 23)
+                } catch (e: Exception) { }
+            }
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data
+        if (requestCode == 23) {
+            val z = pendingZip; pendingZip = null
+            if (resultCode != RESULT_OK || uri == null || z == null) return
+            val ok = try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(z) } != null } catch (e: Exception) { false }
+            Toast.makeText(this, if (ok) getString(R.string.pb_saved, z.size / 1024) else getString(R.string.download_fail), Toast.LENGTH_LONG).show()
+            return
+        }
         if (resultCode != RESULT_OK || uri == null) return
         if (requestCode == 21) {
             val pw = pendingPw

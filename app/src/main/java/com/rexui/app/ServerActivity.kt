@@ -186,6 +186,8 @@ class ServerActivity : Base() {
             ar?.addView(b, lp)
         }
 
+        if (cached == 0L) updatesCard(st)
+
         // ---- services: small grid, tap one to restart it ----
         val svcs = st.optJSONArray("svc") ?: JSONArray()
         if (svcs.length() > 0 && cached == 0L) {
@@ -418,6 +420,158 @@ class ServerActivity : Base() {
     }
 
     // ---- backup: download from the panel, then let the user pick where to save it ----
+    // ---- ReXUI and Xray updates, and the panel's own uptime (not the phone's guess) ----
+    private fun updatesCard(st: JSONObject) {
+        val c = card(pane, "⬆  " + getString(R.string.upd_title))
+        val rx = st.optJSONObject("rxup")
+        val cur = rx?.optString("cur").orEmpty()
+        val new = if (rx?.optBoolean("new") == true) rx.optString("latest") else ""
+        c.addView(updRow("ReXUI", if (cur.isEmpty()) "–" else "v$cur",
+            if (new.isNotEmpty()) getString(R.string.upd_new, new) else getString(R.string.upd_latest),
+            if (new.isNotEmpty()) C.amber else C.green, if (new.isNotEmpty()) getString(R.string.upd_now) else null) { askRx(new) })
+        val xv = st.optJSONObject("xray")?.optString("ver").orEmpty()
+        val xl = st.optJSONObject("xup")?.optString("latest").orEmpty().trimStart('v')
+        val xnew = xl.isNotEmpty() && xv.isNotEmpty() && xl != xv
+        c.addView(updRow("Xray", if (xv.isEmpty()) "–" else "v$xv",
+            if (xnew) getString(R.string.upd_new, xl) else if (xl.isEmpty()) getString(R.string.upd_unknown) else getString(R.string.upd_latest),
+            if (xnew) C.amber else if (xl.isEmpty()) C.muted else C.green, getString(if (xnew) R.string.upd_now else R.string.upd_check)) {
+            if (xnew) askXray(xl) else checkXray()
+        })
+        val up = st.optJSONObject("up") ?: return
+        if (up.isNull("pct")) return
+        val pct = up.optDouble("pct", -1.0)
+        if (pct < 0) return
+        c.addView(label(getString(R.string.up_panel), 11f, C.muted).also { it.setPadding(0, dp(12), 0, dp(2)) })
+        c.addView(label(String.format(Locale.US, "%.2f%%", pct), 20f, if (pct >= 99.5) C.green else if (pct >= 97) C.amber else C.red, true))
+        val last = up.optJSONArray("last") ?: JSONArray()
+        if (last.length() == 0) c.addView(label("✓ " + getString(R.string.up_none), 12f, C.green))
+        for (i in 0 until minOf(3, last.length())) {
+            val e = last.optJSONObject(i) ?: continue
+            val t = e.optString("t") + " · " + e.optString("name") + " · " + (if (e.optBoolean("open")) getString(R.string.up_now_down) else getString(R.string.up_min, e.optInt("min")))
+            c.addView(label("▾ $t", 12f, if (e.optBoolean("open")) C.red else C.muted))
+        }
+    }
+
+    private fun updRow(name: String, ver: String, note: String, col: Int, btn: String?, go: () -> Unit): LinearLayout {
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.gravity = Gravity.CENTER_VERTICAL
+        r.setPadding(0, dp(6), 0, dp(6))
+        val col1 = LinearLayout(this); col1.orientation = LinearLayout.VERTICAL
+        col1.addView(label("$name  $ver", 14f, C.text, true))
+        col1.addView(label(note, 12f, col))
+        r.addView(col1, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (btn != null) {
+            val b = label(btn, 13f, if (col == C.amber) 0xFFFFFFFF.toInt() else C.accent, true)
+            b.gravity = Gravity.CENTER
+            b.background = press(if (col == C.amber) C.accent else C.card2, dp(10).toFloat())
+            b.setPadding(dp(14), dp(8), dp(14), dp(8))
+            b.setOnClickListener { go() }
+            r.addView(b)
+        }
+        return r
+    }
+
+    private fun askRx(v: String) {
+        AlertDialog.Builder(this).setTitle("⬆  ReXUI v$v")
+            .setMessage(getString(R.string.upd_rx_q, s.name, v))
+            .setPositiveButton(R.string.upd_now) { _, _ -> runRx(v) }.setNegativeButton(R.string.cancel, null).show()
+    }
+
+    /** Start the panel's own signed update, then follow it until it is done (the panel restarts meanwhile). */
+    private fun runRx(v: String) {
+        val tv = label(getString(R.string.upd_running), 13f, C.text)
+        tv.setPadding(dp(22), dp(12), dp(22), 0)
+        val d = AlertDialog.Builder(this).setTitle("⬆  ReXUI v$v").setView(tv).setCancelable(false)
+            .setNegativeButton(R.string.upd_hide, null).create()
+        d.show()
+        pool.execute {
+            var err: String? = try { Api.json(s, "api/rx-update", JSONObject()); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+            var ok = false
+            if (err == null) {
+                val t0 = System.currentTimeMillis()
+                while (System.currentTimeMillis() - t0 < 8 * 60_000L) {
+                    try { Thread.sleep(4000) } catch (e: InterruptedException) { break }
+                    val st = try { Api.json(s, "api/rx-upd-status", JSONObject()) } catch (e: Exception) { null }   // fails while the panel restarts
+                    if (st != null) {
+                        val step = st.optJSONArray("step")
+                        val line = if (step != null && step.length() >= 3) "[" + step.optString(0) + "/" + step.optString(1) + "] " + step.optString(2) else getString(R.string.upd_running)
+                        runOnUiThread { tv.text = line }
+                        if (st.optBoolean("done")) { ok = st.optBoolean("ok"); if (!ok) err = st.optString("tail").takeLast(300); break }
+                    } else {
+                        // panel back with the new version?
+                        val cur = try { Api.json(s, "api/state").optJSONObject("rxup")?.optString("cur") } catch (e: Exception) { null }
+                        if (cur == v) { ok = true; break }
+                    }
+                }
+                if (!ok && err == null) err = getString(R.string.upd_slow)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                try { d.dismiss() } catch (e: Exception) { }
+                AlertDialog.Builder(this).setTitle(if (ok) "✅ ReXUI v$v" else "⚠  ReXUI")
+                    .setMessage(if (ok) getString(R.string.upd_done, s.name, v) else err ?: getString(R.string.offline))
+                    .setPositiveButton(android.R.string.ok, null).show()
+                load(true)
+            }
+        }
+    }
+
+    private fun checkXray() {
+        Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            val r = try { Api.json(s, "api/xcheck", JSONObject()) } catch (e: Exception) { null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (r == null) { Toast.makeText(this, R.string.offline, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                val cur = r.optString("cur").trimStart('v'); val lat = r.optString("latest").trimStart('v')
+                if (lat.isNotEmpty() && lat != cur) askXray(lat) else Toast.makeText(this, getString(R.string.upd_x_latest, cur), Toast.LENGTH_LONG).show()
+                load(true)
+            }
+        }
+    }
+
+    private fun askXray(v: String) {
+        AlertDialog.Builder(this).setTitle("⬆  Xray v$v")
+            .setMessage(getString(R.string.upd_x_q, s.name, v))
+            .setPositiveButton(R.string.upd_now) { _, _ -> runXray(v) }.setNegativeButton(R.string.cancel, null).show()
+    }
+
+    /** The panel updates Xray itself (and puts the old one back if the new one fails). */
+    private fun runXray(v: String) {
+        val tv = label(getString(R.string.upd_running), 13f, C.text)
+        tv.setPadding(dp(22), dp(12), dp(22), 0)
+        val d = AlertDialog.Builder(this).setTitle("⬆  Xray v$v").setView(tv).setCancelable(false)
+            .setNegativeButton(R.string.upd_hide, null).create()
+        d.show()
+        pool.execute {
+            var msg: String? = try { Api.json(s, "api/xupdate", JSONObject()); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+            var ok = false
+            if (msg == null) {
+                val t0 = System.currentTimeMillis()
+                while (System.currentTimeMillis() - t0 < 5 * 60_000L) {
+                    try { Thread.sleep(3000) } catch (e: InterruptedException) { break }
+                    val st = try { Api.json(s, "api/state") } catch (e: Exception) { null } ?: continue
+                    val xu = st.optJSONObject("xup")
+                    xu?.optString("msg")?.takeIf { it.isNotEmpty() }?.let { m -> runOnUiThread { tv.text = m } }
+                    if (xu != null && xu.optInt("run") == 0) {
+                        ok = st.optJSONObject("xray")?.optString("ver")?.trimStart('v') == v
+                        msg = xu.optString("msg")
+                        break
+                    }
+                }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                try { d.dismiss() } catch (e: Exception) { }
+                AlertDialog.Builder(this).setTitle(if (ok) "✅ Xray v$v" else "⚠  Xray")
+                    .setMessage(if (ok) getString(R.string.upd_x_done, s.name, v) else msg?.ifEmpty { null } ?: getString(R.string.upd_slow))
+                    .setPositiveButton(android.R.string.ok, null).show()
+                load(true)
+            }
+        }
+    }
+
     private fun saveBackup() {
         AlertDialog.Builder(this).setTitle("⬇  " + getString(R.string.backup_title))
             .setMessage(getString(R.string.backup_q, s.name))

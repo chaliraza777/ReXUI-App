@@ -23,7 +23,18 @@ object Net {
     class Res(val code: Int, val body: String, val ms: Long, val pin: String, val pinned: Boolean, val sid: String = "")
 
     class Stats(val users: Int, val online: Int, val cpu: Int, val ram: Int, val today: Double,
-                val month: Double, val rx: Double, val tx: Double, val uptime: Double = 0.0)
+                val month: Double, val rx: Double, val tx: Double, val uptime: Double = 0.0,
+                /** panel's own ReXUI version / newer one on GitHub ("" = none), Xray version, panel uptime % (7 days, -1 unknown). */
+                val rxCur: String = "", val rxNew: String = "", val xver: String = "", val upPct: Double = -1.0) {
+        fun toJson(): JSONObject = JSONObject().put("users", users).put("online", online).put("cpu", cpu).put("ram", ram)
+            .put("today", today).put("month", month).put("rx", rx).put("tx", tx).put("uptime", uptime)
+            .put("rxCur", rxCur).put("rxNew", rxNew).put("xver", xver).put("upPct", upPct)
+        companion object {
+            fun fromJson(j: JSONObject) = Stats(j.optInt("users"), j.optInt("online"), j.optInt("cpu"), j.optInt("ram"),
+                j.optDouble("today", 0.0), j.optDouble("month", 0.0), 0.0, 0.0, j.optDouble("uptime", 0.0),
+                j.optString("rxCur"), j.optString("rxNew"), j.optString("xver"), j.optDouble("upPct", -1.0))
+        }
+    }
 
     /** users count per panel, so later calls can skip the big user list (?uh=). */
     private val userCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Int>>()
@@ -163,8 +174,13 @@ object Net {
         val months = j.optJSONObject("stats")?.optJSONArray("months")
         val lm = if (months != null && months.length() > 0) months.optJSONArray(months.length() - 1) else null
         val month = if (lm != null) lm.optDouble(1) + lm.optDouble(2) else 0.0
+        val rx = j.optJSONObject("rxup")
+        val rxNew = if (rx != null && rx.optBoolean("new")) rx.optString("latest") else ""
+        val up = j.optJSONObject("up")
         return Stats(users, j.optJSONArray("online")?.length() ?: 0, j.optDouble("cpu").toInt(), ramP, today,
-            month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0), j.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0)
+            month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0), j.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0,
+            rx?.optString("cur") ?: "", rxNew, j.optJSONObject("xray")?.optString("ver") ?: "",
+            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0)
     }
 
     /** Log in like the panel's login page. Returns "sid=..." or "" (2FA on), throws Msg on a wrong password. */
