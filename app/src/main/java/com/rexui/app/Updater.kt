@@ -52,12 +52,86 @@ object Updater {
             val a = j.optJSONArray("assets")
             if (a != null) for (i in 0 until a.length()) {
                 val o = a.optJSONObject(i) ?: continue
-                if (o.optString("name").endsWith(".apk")) { url = o.optString("browser_download_url"); break }
+                val u = o.optString("browser_download_url")
+                if (o.optString("name").endsWith(".apk") && u.startsWith(DL)) { url = u; break }   // only this repo's own files
             }
             if (n == null) null else Rel(n, tag.removePrefix("v"), url, clean(j.optString("body")))
         }
     } catch (e: Exception) {
         null
+    } ?: fromPage()
+
+    private const val DL = "https://github.com/chaliraza777/ReXUI-App/releases/download/"
+    /** GitHub's API allows few checks per IP: the releases page tells the latest tag too. */
+    fun fromPage(): Rel? = try {
+        val c = java.net.URL("https://github.com/chaliraza777/ReXUI-App/releases/latest").openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 8000; c.instanceFollowRedirects = false; c.setRequestProperty("User-Agent", "ReXUI-App")
+        val loc = try { c.responseCode; c.getHeaderField("Location") ?: "" } finally { c.disconnect() }
+        val tag = loc.substringAfter("/releases/tag/", "").substringBefore('?')
+        val n = tag.substringAfterLast('.').toLongOrNull()
+        if (n == null || !tag.matches(Regex("v\\d+\\.\\d+\\.\\d+"))) null
+        else Rel(n, tag.removePrefix("v"), DL + tag + "/ReXUI-App-" + tag.removePrefix("v") + ".apk")
+    } catch (e: Exception) { null }
+
+    /** Download the APK (progress 0..100, -1 unknown), hand it to the installer, delete the file. */
+    fun install(a: android.app.Activity, apk: String, cancel: () -> Boolean, progress: (Int, Long) -> Unit, done: (String?) -> Unit) {
+        Thread {
+            val f = java.io.File(a.cacheDir, "update.apk")
+            var err: String? = null
+            try {
+                var url = apk; var h: java.net.HttpURLConnection? = null
+                for (hop in 0 until 6) {   // GitHub sends the file from another address
+                    val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = false
+                    c.setRequestProperty("User-Agent", "ReXUI-App")
+                    val code = c.responseCode
+                    if (code in 300..399) { url = java.net.URL(java.net.URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); continue }
+                    if (code != 200) throw Exception("HTTP $code")
+                    h = c; break
+                }
+                val c = h ?: throw Exception("too many redirects")
+                val total = c.contentLengthLong
+                try {
+                    c.inputStream.use { inp -> f.outputStream().use { out ->
+                        val b = ByteArray(65536); var got = 0L; var last = -2
+                        while (true) {
+                            if (cancel()) throw Exception("cancelled")
+                            val k = inp.read(b); if (k < 0) break
+                            out.write(b, 0, k); got += k
+                            val pct = if (total > 0) (got * 100 / total).toInt() else -1
+                            if (pct != last) { last = pct; val g = got; a.runOnUiThread { progress(pct, g) } }
+                        }
+                        if (total > 0 && got < total) throw Exception("download cut off")
+                    } }
+                } finally { c.disconnect() }
+                val pi = a.packageManager.packageInstaller
+                val sp = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                sp.setAppPackageName(a.packageName)
+                if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                val sid = pi.createSession(sp)
+                pi.openSession(sid).use { s ->
+                    s.openWrite("base.apk", 0, f.length()).use { out -> f.inputStream().use { it.copyTo(out, 65536) }; s.fsync(out) }
+                    val fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+                    s.commit(android.app.PendingIntent.getBroadcast(a, sid, android.content.Intent(a, InstallReceiver::class.java), fl).intentSender)
+                }
+            } catch (e: Throwable) {
+                err = if (e.message == "cancelled") "" else "Update failed: " + (e.message ?: "download error")
+            } finally { f.delete() }   // the downloaded APK never stays on the phone
+            a.runOnUiThread { done(err) }
+        }.start()
+    }
+}
+
+/** The installer answers here: ask the user to confirm, or say what went wrong. */
+class InstallReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(c: Context, i: android.content.Intent) {
+        val st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE)
+        if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)
+            if (confirm != null) { confirm.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(confirm) } catch (e: Exception) { } }
+        } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS && st != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) {
+            android.widget.Toast.makeText(c, "Update not installed" + (i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { ": $it" } ?: ""), android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 }
 
@@ -72,13 +146,38 @@ fun android.app.Activity.checkUpdate(manual: Boolean) {
             if (r != null && r.code > cur) {
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.update_title)
                     .setMessage(getString(R.string.update_msg, r.name) + (if (r.notes.isNotEmpty()) "\n\n" + getString(R.string.whats_new) + "\n" + r.notes else ""))
-                    .setPositiveButton(R.string.download) { _, _ ->
-                        try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.url))) } catch (e: Exception) { }
-                    }
+                    .setPositiveButton(R.string.download) { _, _ -> updateInApp(r) }
                     .setNegativeButton(R.string.later, null).show()
             } else if (manual) android.widget.Toast.makeText(this, if (r == null) R.string.offline else R.string.latest, android.widget.Toast.LENGTH_SHORT).show()
         }
     }.start()
+}
+
+/** Update inside the app: progress, install, the APK is deleted after. */
+fun android.app.Activity.updateInApp(r: Updater.Rel) {
+    if (!r.url.endsWith(".apk")) { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.url))) } catch (e: Exception) { }; return }
+    if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+        android.widget.Toast.makeText(this, "Allow ReXUI App to install updates, then tap Download again", android.widget.Toast.LENGTH_LONG).show()
+        try { startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName"))) } catch (e: Exception) { }
+        return
+    }
+    val pad = (20 * resources.displayMetrics.density).toInt()
+    val col = android.widget.LinearLayout(this); col.orientation = android.widget.LinearLayout.VERTICAL; col.setPadding(pad, pad / 2, pad, 0)
+    val t = android.widget.TextView(this); t.text = "Downloading v" + r.name + "…"; col.addView(t)
+    val bar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.max = 100; col.addView(bar)
+    var cancelled = false
+    val d = androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.update_title).setView(col).setCancelable(false)
+        .setNegativeButton(android.R.string.cancel) { _, _ -> cancelled = true }.show()
+    Updater.install(this, r.url, { cancelled },
+        progress = { pct, got ->
+            bar.isIndeterminate = pct < 0; if (pct >= 0) bar.progress = pct
+            t.text = "Downloading v" + r.name + "…  " + (if (pct >= 0) "$pct%  ·  " else "") + String.format(java.util.Locale.US, "%.1f MB", got / 1048576.0)
+        },
+        done = { err ->
+            try { d.dismiss() } catch (e: Exception) { }
+            if (err == null) android.widget.Toast.makeText(this, "Installing…", android.widget.Toast.LENGTH_SHORT).show()
+            else if (err.isNotEmpty()) android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+        })
 }
 
 /** "What's new" in this version (from its GitHub release). */

@@ -1,3 +1,3 @@
-- Users screen: the ⋮ menu no longer jumps to another row or to the top of the screen while the live numbers refresh
-- The ⋮ menu has a clean rounded shadow (no grey box around it) and opens above the row when there is no room below
-- The menu closes cleanly when you leave the screen
+- **Update inside the app**: tap Download → it downloads with a progress bar and installs; the downloaded APK is deleted afterwards, nothing stays on the phone
+- The update check also works when GitHub's limit is reached (it asks the releases page)
+- Updates are taken only from this app's own GitHub releases
