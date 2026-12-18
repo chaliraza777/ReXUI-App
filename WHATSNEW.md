@@ -1,6 +1,3 @@
-- Server screen: one-tap ReXUI panel update and Xray update, with a live percentage, progress bar, step and time
-- Server screen: the panel's own 7-day uptime and the last times something went down
-- Settings → Servers backup: weekly auto backup (Wi-Fi or mobile data), each panel backup saved as .json in Android/data/com.rexui.app/files/Backups (last 4 kept)
-- Servers show the last numbers at once when the app opens; one request per server
-- Online check fixed on slow mobile data (working servers no longer shown as offline)
-- Theme follows the phone (dark/light) by default; ⬆ badge on a server card when its panel has an update
+- Users screen: the ⋮ menu no longer jumps to another row or to the top of the screen while the live numbers refresh
+- The ⋮ menu has a clean rounded shadow (no grey box around it) and opens above the row when there is no room below
+- The menu closes cleanly when you leave the screen

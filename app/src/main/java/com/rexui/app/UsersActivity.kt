@@ -193,9 +193,10 @@ class UsersActivity : Base() {
 
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
-        override fun run() { if (!swipe.isRefreshing) load(true); live.postDelayed(this, 3000) }
+        // no live refresh while a ⋮ menu is open: the list redraw moved the menu to another row
+        override fun run() { if (!swipe.isRefreshing && menu == null) load(true); live.postDelayed(this, 3000) }
     }
-    override fun onPause() { super.onPause(); live.removeCallbacks(tick); snack.flush() }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick); snack.flush(); menu?.dismiss(); menu = null }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
 
     private fun load(quiet: Boolean = false) {
@@ -336,12 +337,12 @@ class UsersActivity : Base() {
     }
 
     // ---- quick menu (⋮), undo and bulk ----
+    private var menu: PopupWindow? = null
     private fun quick(anchor: View, u: PUser) {
+        menu?.dismiss()
         val pb = LinearLayout(this)
         pb.orientation = LinearLayout.VERTICAL
-        pb.background = box(C.card2, dp(14).toFloat(), C.line, 1)
         pb.setPadding(dp(6), dp(6), dp(6), dp(6))
-        pb.elevation = dp(10).toFloat()
         val pw = PopupWindow(pb, dp(210), ViewGroup.LayoutParams.WRAP_CONTENT, true)
         fun add(ic: String, t: String, col: Int, go: () -> Unit) {
             val r = LinearLayout(this)
@@ -360,8 +361,21 @@ class UsersActivity : Base() {
             later(listOf(u), getString(if (u.disabled) R.string.done_enabled else R.string.done_disabled, u.name)) { toggle(it) }
         }
         add("⋯", getString(R.string.more), C.muted) { actions(u) }
-        pw.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        pw.showAsDropDown(anchor, -dp(170), 0)
+        // rounded card with its shadow on the window itself (no grey square around the menu)
+        pw.setBackgroundDrawable(box(C.card2, dp(14).toFloat(), C.line, 1))
+        pw.elevation = dp(10).toFloat()
+        pw.isOutsideTouchable = true
+        pw.setOnDismissListener { if (menu === pw) menu = null }
+        menu = pw
+        // fixed place from the ⋮ position now (a redrawn list row must not drag the menu), above it when there is no room below
+        pb.measure(View.MeasureSpec.makeMeasureSpec(dp(210), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val h = pb.measuredHeight
+        val loc = IntArray(2); anchor.getLocationInWindow(loc)
+        val root = window.decorView
+        val x = (loc[0] + anchor.width - dp(210)).coerceIn(dp(8), maxOf(dp(8), root.width - dp(218)))
+        val below = loc[1] + anchor.height
+        val y = if (below + h > root.height - dp(16)) maxOf(dp(24), loc[1] - h) else below
+        try { pw.showAtLocation(root, Gravity.NO_GRAVITY, x, y) } catch (e: Exception) { menu = null }
     }
 
     /** Run a change after the UNDO message goes away (4 s), unless UNDO is tapped. */
