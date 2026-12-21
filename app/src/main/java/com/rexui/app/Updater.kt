@@ -75,17 +75,18 @@ object Updater {
 
     /** Download the APK (progress 0..100, -1 unknown), hand it to the installer, delete the file. */
     /** Same package, newer version, and signed by the same key as the installed app. */
+    @Suppress("DEPRECATION")
     private fun verifyApk(a: android.app.Activity, f: java.io.File) {
         val pm = a.packageManager
         val flags = if (Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
-            else @Suppress("DEPRECATION") android.content.pm.PackageManager.GET_SIGNATURES
+            else android.content.pm.PackageManager.GET_SIGNATURES
         val info = pm.getPackageArchiveInfo(f.absolutePath, flags) ?: throw Exception("bad update file")
         if (info.packageName != a.packageName) throw Exception("wrong app in update")
-        val newCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        val newCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
         if (newCode <= current(a)) throw Exception("update is not newer")
         fun certs(pi: android.content.pm.PackageInfo): Set<String> =
             if (Build.VERSION.SDK_INT >= 28) pi.signingInfo?.apkContentsSigners?.map { Net.sha256(it.toByteArray()) }?.toSet() ?: emptySet()
-            else @Suppress("DEPRECATION") pi.signatures?.map { Net.sha256(it.toByteArray()) }?.toSet() ?: emptySet()
+            else pi.signatures?.map { Net.sha256(it.toByteArray()) }?.toSet() ?: emptySet()
         val mine = certs(pm.getPackageInfo(a.packageName, flags))
         val theirs = certs(info)
         if (mine.isEmpty() || theirs.isEmpty() || mine.intersect(theirs).isEmpty()) throw Exception("update signature does not match")
