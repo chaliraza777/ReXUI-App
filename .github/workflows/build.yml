@@ -7,25 +7,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unpack the source zip (first upload only)
-        run: |
-          if [ -f ReXUI-App-src.zip ]; then
-            unzip -o -q ReXUI-App-src.zip
-            git rm -q ReXUI-App-src.zip
-            git config user.name "github-actions"
-            git config user.email "github-actions@users.noreply.github.com"
-            git add -A
-            git commit -q -m "Add the app source"
-            git push
-          fi
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v4
         with:
@@ -36,22 +26,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Signing key
+      - name: Build (signed)
         env:
           SK: ${{ secrets.SIGNING_KEY }}
+          RX_VC: ${{ github.run_number }}
         run: |
-          # no key = no build: an APK is never signed with another key (users could not update, and it would not be ours)
+          # no key = no build: an APK is never signed with another key
           if [ -z "$SK" ]; then echo "::error::SIGNING_KEY secret is missing: build stopped"; exit 1; fi
           P="${SK%%|*}"
           echo "::add-mask::$P"
-          echo "${SK#*|}" | base64 -d > "$RUNNER_TEMP/rx.jks"
-          echo "RX_KS=$RUNNER_TEMP/rx.jks" >> "$GITHUB_ENV"
-          echo "RX_PW=$P" >> "$GITHUB_ENV"
-
-      - name: Build
-        env:
-          RX_VC: ${{ github.run_number }}
-        run: gradle assembleRelease --no-daemon
+          KS="$RUNNER_TEMP/rx.jks"
+          trap 'rm -f "$KS"' EXIT
+          echo "${SK#*|}" | base64 -d > "$KS"
+          RX_KS="$KS" RX_PW="$P" gradle assembleRelease --no-daemon
 
       - name: Rename
         run: |
@@ -63,10 +50,25 @@ jobs:
           name: ReXUI-App-1.1.${{ github.run_number }}
           path: out/*.apk
 
-      - name: Release
-        # only a commit with [release] in its message makes a release; other pushes just build (users get no update)
-        if: contains(github.event.head_commit.message, '[release]')
-        uses: softprops/action-gh-release@v2
+  release:
+    # only a commit with [release] in its message makes a release; other pushes just build
+    if: contains(github.event.head_commit.message, '[release]')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: WHATSNEW.md
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ReXUI-App-1.1.${{ github.run_number }}
+          path: out
+
+      - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.1.${{ github.run_number }}
           name: ReXUI App 1.1.${{ github.run_number }}
