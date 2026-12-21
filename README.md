@@ -20,7 +20,6 @@ Servers, users, online devices and alerts — one tap away.</p>
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
 <a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-1677ff?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
-<a href="https://github.com/chaliraza777/ReXTunnel"><img src="https://img.shields.io/badge/ReX%20Tunnel-VPN%20for%20users-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="ReX Tunnel"></a>
 </p>
 
 ---
@@ -94,10 +93,9 @@ See **[WHATSNEW.md](WHATSNEW.md)** and the [Releases](https://github.com/chalira
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
 <a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-1677ff?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
-<a href="https://github.com/chaliraza777/ReXTunnel"><img src="https://img.shields.io/badge/ReX%20Tunnel-VPN%20for%20users-7c3aed?style=for-the-badge&logo=android&logoColor=white" alt="ReX Tunnel"></a>
 </p>
 
-<p align="center"><b>ReXUI Panel</b>: one-file VPS panel for SSH, V2Ray, OpenVPN, UDP, WireGuard and DNS tunnels.<br><b>ReXUI App</b>: all your ReXUI servers in one Android app (users, online, alerts, backups).<br><b>ReX Tunnel</b>: the VPN app for your users: subscriptions, V2Ray, DNS tunnels, UDP Custom, Hysteria2, WireGuard and OpenVPN, with Game mode.</p>
+<p align="center"><b>ReXUI Panel</b>: one-file VPS panel for SSH, V2Ray, OpenVPN, UDP, WireGuard and DNS tunnels.<br><b>ReXUI App</b>: all your ReXUI servers in one Android app (users, online, alerts, backups).</p>
 
 ## 📄 License
 
