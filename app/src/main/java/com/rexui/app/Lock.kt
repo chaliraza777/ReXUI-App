@@ -25,7 +25,21 @@ object Lock {
 
     fun check(a: FragmentActivity, ok: () -> Unit) {
         val view = a.window.decorView
-        if (!Store.lockOn(a) || !can(a)) { view.alpha = 1f; ok(); return }
+        if (!Store.lockOn(a)) { view.alpha = 1f; ok(); return }
+        if (!can(a)) {
+            // lock is on but the phone has no screen lock any more: do not silently unlock
+            view.alpha = 0f
+            if (busy) return
+            busy = true
+            androidx.appcompat.app.AlertDialog.Builder(a)
+                .setTitle(R.string.app_lock)
+                .setMessage("App lock is on, but this phone has no screen lock set. Set a phone screen lock, or turn app lock off.")
+                .setCancelable(false)
+                .setPositiveButton("Turn off app lock") { _, _ -> busy = false; Store.setLock(a, false); view.alpha = 1f; ok() }
+                .setNegativeButton(R.string.cancel) { _, _ -> busy = false; a.finishAffinity() }
+                .show()
+            return
+        }
         if (unlocked && (leftAt == 0L || System.currentTimeMillis() - leftAt < 60_000)) {
             leftAt = 0; view.alpha = 1f; ok(); return
         }

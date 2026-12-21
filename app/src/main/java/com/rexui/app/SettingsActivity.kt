@@ -172,6 +172,7 @@ class SettingsActivity : Base() {
             if (on) backupNow()
             draw()
         }
+        if (PhoneBackup.hasAny(this)) item(c3, "⤴", "Share latest panel backup", "Newest weekly backup as a .json file for restore", null) { shareLatestBackup() }
         item(c3, "⬆", getString(R.string.export), getString(R.string.export_sub), null) { exportStart() }
         item(c3, "⬇", getString(R.string.import_), getString(R.string.import_sub), null) { importStart() }
         val c4 = card(pane, getString(R.string.about))
@@ -181,6 +182,20 @@ class SettingsActivity : Base() {
         item(c4, "✨", getString(R.string.whats_new), "v$v", null) { showWhatsNew() }
         item(c4, "★", "GitHub", "© 2026 Ali (chaliraza777) · GPL-3.0\ngithub.com/chaliraza777/ReXUI-App", null) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
+        }
+    }
+
+    private fun shareLatestBackup() {
+        pool.execute {
+            val f = PhoneBackup.latestPlain(applicationContext)
+            runOnUiThread {
+                if (f == null) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                try {
+                    val uri = androidx.core.content.FileProvider.getUriForFile(this, "com.rexui.app.files", f)
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json")
+                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+                } catch (e: Exception) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show() }
+            }
         }
     }
 

@@ -13,9 +13,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Weekly auto backup (Settings → Servers backup). Every week, on any network, each
- * server's panel backup is saved as a plain .json (the panel's own backup file, ready
- * for a restore) in Android/data/com.rexui.app/files/Backups. The last 4 of each server are kept.
- * Other apps can not read that folder; Android deletes it when the app is uninstalled.
+ * server's panel backup is saved ENCRYPTED (Android Keystore) in the app's private
+ * storage. The last 4 of each server are kept. Settings can share the newest one
+ * as a normal .json for a restore. Old plain copies are deleted.
  */
 object PhoneBackup {
     private const val WORK = "phone-backup"
@@ -26,42 +26,62 @@ object PhoneBackup {
 
     fun schedule(c: Context, replace: Boolean = false) {
         if (!on(c)) return
-        // the first version kept Keystore-encrypted copies in the private folder
+        // old versions kept plain .json copies other apps/file managers could read: remove them
+        try { File(c.getExternalFilesDir(null) ?: c.filesDir, "Backups").listFiles()?.forEach { it.delete() } } catch (e: Exception) { }
         File(c.filesDir, "pbackups").takeIf { it.exists() }?.deleteRecursively()
         val req = PeriodicWorkRequest.Builder(PhoneBackupWorker::class.java, 7, TimeUnit.DAYS)
             .setInitialDelay(10, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        val upd = Store.str(c, "pb_v") != "2"
-        if (upd) Store.setStr(c, "pb_v", "2")
+        val upd = Store.str(c, "pb_v") != "3"
+        if (upd) Store.setStr(c, "pb_v", "3")
         WorkManager.getInstance(c).enqueueUniquePeriodicWork(WORK,
             if (replace || upd) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
     fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork(WORK) }
 
-    fun folder(c: Context): File = File(c.getExternalFilesDir(null) ?: c.filesDir, "Backups").also { it.mkdirs() }
+    private fun folder(c: Context): File = File(c.filesDir, "BackupsEnc").also { it.mkdirs() }
 
-    /** The folder as a user sees it in a file manager. */
-    fun where(c: Context) = "Android/data/" + c.packageName + "/files/Backups"
+    /** Shown in Settings. */
+    fun where(c: Context) = "private app storage (encrypted)"
 
     private fun safe(n: String) = n.replace(Regex("[^A-Za-z0-9_-]"), "").ifEmpty { "server" }
+    private fun prefix(s: Server) = safe(s.name) + "_" + safe(s.id).take(6) + "_"
 
     /** Take one backup of [s] now. Returns null when it worked, else a short reason. */
     fun take(c: Context, s: Server): String? = try {
         val body = Api.call(s, "api/backup", timeout = 90000).body.toByteArray(Charsets.UTF_8)
         if (body.size < 20 || body[0] != '{'.code.toByte()) throw Exception("not a backup")
         val d = folder(c)
-        val pre = safe(s.name) + "_" + safe(s.id).take(6) + "_"
-        val t = java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.US).format(java.util.Date())
-        val f = File(d, "$pre$t.json")
+        val pre = prefix(s)
+        val t = java.text.SimpleDateFormat("yyyy-MM-dd_HHmmss", java.util.Locale.US).format(java.util.Date())
+        val f = File(d, "$pre$t.json.enc")
         val tmp = File(d, "$pre$t.tmp")
-        tmp.writeBytes(body)
-        if (!tmp.renameTo(f)) { f.writeBytes(body); tmp.delete() }
-        d.listFiles { x -> x.name.startsWith(pre) && x.name.endsWith(".json") }?.sortedByDescending { it.name }?.drop(KEEP)?.forEach { it.delete() }
+        tmp.writeBytes(Store.encBytes(body))
+        if (!tmp.renameTo(f)) { f.writeBytes(Store.encBytes(body)); tmp.delete() }
+        d.listFiles { x -> x.name.startsWith(pre) && x.name.endsWith(".enc") }?.sortedByDescending { it.name }?.drop(KEEP)?.forEach { it.delete() }
         Store.setLong(c, "pb_last_" + s.id, System.currentTimeMillis())
         null
     } catch (e: Exception) { e.message ?: "error" }
+
+    fun hasAny(c: Context) = folder(c).listFiles { x -> x.name.endsWith(".enc") }?.isNotEmpty() == true
+
+    /** Newest backup decrypted to a shareable .json in cache, or null. */
+    fun latestPlain(c: Context): File? = try {
+        val f = folder(c).listFiles { x -> x.name.endsWith(".enc") }?.maxByOrNull { it.lastModified() } ?: return null
+        val dir = File(c.cacheDir, "share").also { it.mkdirs() }
+        val out = File(dir, f.name.removeSuffix(".enc"))
+        out.writeBytes(Store.decBytes(f.readBytes()))
+        out
+    } catch (e: Exception) { null }
+
+    fun deleteFor(c: Context, id: String) {
+        try {
+            val tag = "_" + safe(id).take(6) + "_"
+            folder(c).listFiles { x -> x.name.contains(tag) }?.forEach { it.delete() }
+        } catch (e: Exception) { }
+    }
 }
 
 class PhoneBackupWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
@@ -70,7 +90,6 @@ class PhoneBackupWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, pa
         if (!PhoneBackup.on(c)) return Result.success()
         val servers = Store.load(c)
         val bad = servers.count { PhoneBackup.take(c, it) != null }
-        // all failed (no internet yet) → try again later, not in a week
         return if (servers.isNotEmpty() && bad == servers.size && runAttemptCount < 3) Result.retry() else Result.success()
     }
 }

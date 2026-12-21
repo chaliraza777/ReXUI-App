@@ -261,13 +261,13 @@ class MainActivity : Base() {
 
     /** Card numbers of the last visit (kept 2 days), shown at once when the app opens. */
     private fun cardCache(id: String): Pair<Net.Stats, Int>? = try {
-        val j = org.json.JSONObject(Store.str(this, "card_$id"))
+        val j = org.json.JSONObject(Store.secretStr(this, "card_$id"))
         if (System.currentTimeMillis() - j.optLong("t") > 2 * 86400_000L) null
         else Net.Stats.fromJson(j.getJSONObject("s")) to j.optInt("ping", -1)
     } catch (e: Exception) { null }
 
     private fun saveCardCache(id: String, x: Net.Stats, ping: Int) {
-        try { Store.setStr(this, "card_$id", org.json.JSONObject().put("t", System.currentTimeMillis()).put("ping", ping).put("s", x.toJson()).toString()) } catch (e: Exception) { }
+        try { Store.setSecretStr(this, "card_$id", org.json.JSONObject().put("t", System.currentTimeMillis()).put("ping", ping).put("s", x.toJson()).toString()) } catch (e: Exception) { }
     }
 
     private fun menu(i: Int) {
@@ -290,7 +290,7 @@ class MainActivity : Base() {
             SheetItem("↓", getString(R.string.move_down)) { if (i < list.size - 1) { list.add(i + 1, list.removeAt(i)); Store.save(this, list); buzz(); reload(false) } },
             SheetItem("🗑", getString(R.string.delete), C.red) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.delete_q, s.name))
-                    .setPositiveButton(R.string.delete) { _, _ -> list.removeAll { it.id == s.id }; Store.save(this, list); st.remove(s.id); reload(false) }
+                    .setPositiveButton(R.string.delete) { _, _ -> list.removeAll { it.id == s.id }; Store.save(this, list); Store.removeServerData(this, s); st.remove(s.id); reload(false) }
                     .setNegativeButton(R.string.cancel, null).show()
             },
         ))
@@ -299,7 +299,8 @@ class MainActivity : Base() {
     private fun normalize(raw: String): String? {
         var u = raw.trim()
         if (u.isEmpty()) return null
-        if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://$u"
+        if (u.startsWith("http://")) u = "https://" + u.substring(7)
+        if (!u.startsWith("https://")) u = "https://$u"
         u = u.substringBefore('#').substringBefore('?')
         if (!u.endsWith("/")) u += "/"
         return try { if (URL(u).host.isNullOrEmpty()) null else u } catch (e: Exception) { null }
@@ -360,19 +361,26 @@ class MainActivity : Base() {
                 val h = host(u)
                 val nm = name.text.toString().trim().ifEmpty { if (h.any { it.isLetter() }) h.substringBefore('.') else h }
                 msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false
+                fun attempt(allowChanged: Boolean) {
                 Thread {
                     var pin = ""
                     var note = ""
                     var sid = ""
                     var geo: Pair<String, String>? = null
+                    var changed = false
                     val error: String? = try {
                         val r = Net.req(u, "", timeout = 10000, tofu = true)
                         if (r.code != 200 || !r.body.contains("ReXUI")) throw Net.Msg(getString(R.string.err_notpanel))
                         if (r.pinned) pin = r.pin
-                        sid = try { Net.login(u, pin, us, pw) } catch (e: Net.Msg) { throw Net.Msg(getString(R.string.err_login, e.message ?: "")) }
-                        if (sid.isEmpty()) note = getString(R.string.note_2fa)
-                        geo = Net.geo(h)
-                        null
+                        // same panel, different certificate: ask simply, before any password is sent
+                        if (!allowChanged && old != null && old.pin.isNotEmpty() && host(old.url) == h && r.pin != old.pin) {
+                            changed = true; null
+                        } else {
+                            sid = try { Net.login(u, pin, us, pw) } catch (e: Net.Msg) { throw Net.Msg(getString(R.string.err_login, e.message ?: "")) }
+                            if (sid.isEmpty()) note = getString(R.string.note_2fa)
+                            geo = Net.geo(h)
+                            null
+                        }
                     } catch (e: Net.Msg) {
                         e.message
                     } catch (e: Exception) {
@@ -380,6 +388,13 @@ class MainActivity : Base() {
                     }
                     runOnUiThread {
                         ok.isEnabled = true
+                        if (changed) {
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle(R.string.cert_title).setMessage(R.string.cert_msg).setCancelable(false)
+                                .setPositiveButton(R.string.yes_continue) { _, _ -> msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false; attempt(true) }
+                                .setNegativeButton(R.string.no_cancel, null).show()
+                            return@runOnUiThread
+                        }
                         if (error != null) { err(error); return@runOnUiThread }
                         val s = Server(old?.id ?: UUID.randomUUID().toString(), nm, u, us, pw, pin,
                             geo?.first ?: (old?.cc ?: ""), geo?.second ?: (old?.loc ?: ""))
@@ -395,6 +410,8 @@ class MainActivity : Base() {
                         reload(true)
                     }
                 }.start()
+                }
+                attempt(false)
             }
         }
         d.show()

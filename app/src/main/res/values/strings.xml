@@ -32,8 +32,10 @@
     <string name="copied">Copied</string>
     <string name="unlock">Unlock ReXUI</string>
     <string name="lock_none">Set a screen lock (PIN or fingerprint) on the phone first.</string>
-    <string name="cert_title">Certificate changed</string>
-    <string name="cert_msg">This server shows a different certificate than before. Continue only if you reinstalled the server or changed its certificate yourself.</string>
+    <string name="cert_title">Panel changed</string>
+    <string name="cert_msg">Panel changed. Did you reinstall it?</string>
+    <string name="yes_continue">Yes, continue</string>
+    <string name="no_cancel">No, cancel</string>
     <string name="trust">Continue</string>
     <string name="hint_add">The link, username and password are saved only on this phone, encrypted.</string>
     <string name="download_fail">Download failed</string>
@@ -320,7 +322,7 @@
     <string name="up_now_down">down now</string>
     <string name="up_min">%1$d min</string>
     <string name="pb_weekly">Weekly auto backup</string>
-    <string name="pb_sub">Every week on Wi-Fi or mobile data, each panel backup (.json) is saved to %1$s (last 4 kept)</string>
+    <string name="pb_sub">Every week on Wi-Fi or mobile data, each panel backup is saved encrypted in %1$s (last 4 kept)</string>
     <string name="pb_working">Taking backups…</string>
     <string name="pb_done">Backups of %1$d server(s) saved to %2$s</string>
     <string name="pb_some_failed">Could not back up: %1$s</string>

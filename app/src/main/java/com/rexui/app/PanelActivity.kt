@@ -38,6 +38,8 @@ class PanelActivity : Base() {
     private lateinit var wv: WebView
     private lateinit var s: Server
     private var tried = false
+    private var allowInject = false
+    private var loginRetry = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private val pend = mutableListOf<SslErrorHandler>()
     private var asking = false
@@ -74,13 +76,13 @@ class PanelActivity : Base() {
                 asking = true
                 AlertDialog.Builder(this@PanelActivity)
                     .setTitle(R.string.cert_title)
-                    .setMessage(getString(R.string.cert_msg) + "\n\nSHA-256:\n" + (fp ?: "?"))
+                    .setMessage(R.string.cert_msg)
                     .setCancelable(false)
-                    .setPositiveButton(R.string.trust) { _, _ ->
+                    .setPositiveButton(R.string.yes_continue) { _, _ ->
                         if (fp != null) { s.pin = fp; Store.put(this@PanelActivity, s) }
                         pend.forEach { it.proceed() }; pend.clear(); asking = false
                     }
-                    .setNegativeButton(R.string.cancel) { _, _ ->
+                    .setNegativeButton(R.string.no_cancel) { _, _ ->
                         pend.forEach { it.cancel() }; pend.clear(); asking = false; finish()
                     }
                     .show()
@@ -97,7 +99,9 @@ class PanelActivity : Base() {
                 view.evaluateJavascript(HELPERS, null)
                 if (Store.flag(this@PanelActivity, "desktop")) view.evaluateJavascript(
                     "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=1280'})()", null)
-                if ((url ?: "").startsWith(s.url)) {
+                if (!allowInject && (url ?: "").startsWith(s.url))
+                    view.evaluateJavascript("(function(){var f=document.getElementById('lf'),a=document.getElementById('app');if(f&&f.offsetParent!==null&&(!a||a.hidden))RxApp.loginNeeded()})()", null)
+                if (allowInject && (url ?: "").startsWith(s.url)) {
                     view.evaluateJavascript(
                         "rxLogin(" + JSONObject.quote(s.user) + "," + JSONObject.quote(s.pass) + "," + (!tried) + ")", null
                     )
@@ -131,7 +135,41 @@ class PanelActivity : Base() {
             }
         })
 
-        if (savedInstanceState != null) wv.restoreState(savedInstanceState) else wv.loadUrl(s.url)
+        if (savedInstanceState != null) wv.restoreState(savedInstanceState) else startPanel()
+    }
+
+    /** Check the certificate and log in natively first, so the password is not given to the page.
+     *  Only if that cannot log in (2FA/captcha) does the page get the old auto-fill. */
+    private fun startPanel() {
+        Thread {
+            var changedPin: String? = null
+            var changedPinned = false
+            try {
+                if (s.pin.isNotEmpty()) {
+                    val r = Net.req(s.url, "", timeout = 10000, tofu = true)
+                    if (r.pin.isNotEmpty() && r.pin != s.pin) { changedPin = r.pin; changedPinned = r.pinned }
+                }
+                if (changedPin == null) {
+                    val ck = try { CookieManager.getInstance().getCookie(s.url) } catch (e: Exception) { null }
+                    if (ck.isNullOrEmpty() || !ck.contains("sid=")) {
+                        val sid = Net.login(s.url, s.pin, s.user, s.pass)
+                        if (sid.isNotEmpty()) Api.saveSid(s, sid) else allowInject = true
+                    }
+                }
+            } catch (e: Exception) { allowInject = true }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val np = changedPin
+                if (np != null) {
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.cert_title).setMessage(R.string.cert_msg).setCancelable(false)
+                        .setPositiveButton(R.string.yes_continue) { _, _ ->
+                            s.pin = if (changedPinned) np else ""; Store.put(this, s); startPanel()
+                        }
+                        .setNegativeButton(R.string.no_cancel) { _, _ -> finish() }.show()
+                } else wv.loadUrl(s.url)
+            }
+        }.start()
     }
 
     private fun same(u: Uri): Boolean {
@@ -205,6 +243,7 @@ class PanelActivity : Base() {
     private fun cleanName(n: String) = n.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "download" }
 
     private fun saveFile(name0: String, mime0: String, b64: String) {
+        if (b64.length > 48 * 1024 * 1024) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return }
         val name = cleanName(name0)
         val mime = mime0.ifEmpty { URLConnection.guessContentTypeFromName(name) ?: "application/octet-stream" }
         try {
@@ -242,7 +281,23 @@ class PanelActivity : Base() {
     /** Called from the panel page (JavaScript). Only the panel's own pages are loaded in this WebView. */
     inner class Bridge {
         /** only the panel's own page may use these */
-        private fun ok() = try { same(Uri.parse(wv.url ?: "")) } catch (e: Exception) { false }
+        private fun ok() = try {
+            val u = Uri.parse(wv.url ?: ""); val b = Uri.parse(s.url)
+            same(u) && (u.path ?: "").startsWith(b.path ?: "/")
+        } catch (e: Exception) { false }
+
+        @JavascriptInterface
+        fun loginNeeded() {
+            if (!ok() || loginRetry) return
+            loginRetry = true
+            Thread {
+                try {
+                    val sid = Net.login(s.url, s.pin, s.user, s.pass)
+                    if (sid.isNotEmpty()) Api.saveSid(s, sid) else allowInject = true
+                } catch (e: Exception) { allowInject = true }
+                runOnUiThread { if (!isFinishing && !isDestroyed) wv.reload() }
+            }.start()
+        }
 
         @JavascriptInterface
         fun save(name: String, mime: String, b64: String) { runOnUiThread { if (ok()) saveFile(name, mime, b64) } }

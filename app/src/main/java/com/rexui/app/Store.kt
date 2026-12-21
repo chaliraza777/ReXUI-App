@@ -20,7 +20,9 @@ class Server(
     var pass: String,
     var pin: String = "",
     var cc: String = "",
-    var loc: String = ""
+    var loc: String = "",
+    /** encrypted password as stored, kept if it could not be decrypted so a save never wipes it */
+    var rawPw: String = ""
 )
 
 /** Servers are kept in app-private storage; passwords are encrypted with a key in the Android Keystore. */
@@ -43,6 +45,18 @@ object Store {
         return g.generateKey()
     }
 
+    fun encBytes(b: ByteArray): ByteArray {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, key())
+        return c.iv + c.doFinal(b)
+    }
+
+    fun decBytes(b: ByteArray): ByteArray {
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
+        return c.doFinal(b, 12, b.size - 12)
+    }
+
     private fun enc(s: String): String {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, key())
@@ -62,8 +76,16 @@ object Store {
         }
     }
 
+    /** Server fields (secret panel link, username, ...) are encrypted too; old plain values still read. */
+    private fun encF(s: String) = if (s.isEmpty()) "" else "e1:" + enc(s)
+    private fun decF(s: String) = if (s.startsWith("e1:")) dec(s.substring(3)) else s
+
+    fun setSecretStr(ctx: Context, k: String, v: String) = prefs(ctx).edit().putString(k, encF(v)).apply()
+    fun secretStr(ctx: Context, k: String): String = decF(prefs(ctx).getString(k, "") ?: "")
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
+    @Synchronized
     fun load(ctx: Context): MutableList<Server> {
         val out = mutableListOf<Server>()
         val a = try { JSONArray(prefs(ctx).getString("servers", "[]")) } catch (e: Exception) { JSONArray() }
@@ -71,32 +93,50 @@ object Store {
             val o = a.optJSONObject(i) ?: continue
             out.add(
                 Server(
-                    o.optString("id"), o.optString("name"), o.optString("url"), o.optString("user"),
-                    dec(o.optString("pw")), o.optString("pin"), o.optString("cc"), o.optString("loc")
+                    o.optString("id"), decF(o.optString("name")), decF(o.optString("url")), decF(o.optString("user")),
+                    dec(o.optString("pw")), decF(o.optString("pin")), decF(o.optString("cc")), decF(o.optString("loc")),
+                    o.optString("pw")
                 )
             )
         }
         return out
     }
 
+    @Synchronized
     fun save(ctx: Context, list: List<Server>) {
         val a = JSONArray()
         for (s in list) {
             a.put(
-                JSONObject().put("id", s.id).put("name", s.name).put("url", s.url).put("user", s.user)
-                    .put("pw", enc(s.pass)).put("pin", s.pin).put("cc", s.cc).put("loc", s.loc)
+                JSONObject().put("id", s.id).put("name", encF(s.name)).put("url", encF(s.url)).put("user", encF(s.user))
+                    .put("pw", if (s.pass.isNotEmpty()) enc(s.pass) else s.rawPw)
+                    .put("pin", encF(s.pin)).put("cc", encF(s.cc)).put("loc", encF(s.loc))
             )
         }
-        prefs(ctx).edit().putString("servers", a.toString()).apply()
+        prefs(ctx).edit().putString("servers", a.toString()).commit()
     }
 
     fun get(ctx: Context, id: String): Server? = load(ctx).firstOrNull { it.id == id }
 
+    @Synchronized
     fun put(ctx: Context, s: Server) {
         val l = load(ctx)
         val i = l.indexOfFirst { it.id == s.id }
         if (i >= 0) l[i] = s else l.add(s)
         save(ctx, l)
+    }
+
+    /** Delete everything kept for one server: offline copy, card numbers, pings, alerts, backups, session. */
+    fun removeServerData(ctx: Context, s: Server) {
+        try { Cache.clear(ctx, s.id) } catch (e: Exception) { }
+        try { PhoneBackup.deleteFor(ctx, s.id) } catch (e: Exception) { }
+        prefs(ctx).edit().remove("card_" + s.id).remove("pb_last_" + s.id).apply()
+        setDown(ctx, down(ctx) - s.id)
+        ctx.getSharedPreferences("rexui_ping", Context.MODE_PRIVATE).edit().remove(s.id).apply()
+        try {
+            val path = try { java.net.URL(s.url).path.ifEmpty { "/" } } catch (e: Exception) { "/" }
+            android.webkit.CookieManager.getInstance().setCookie(s.url, "sid=; Path=$path; Max-Age=0; Secure; HttpOnly")
+            android.webkit.CookieManager.getInstance().flush()
+        } catch (e: Exception) { }
     }
 
     fun expiryOn(ctx: Context) = prefs(ctx).getBoolean("expiry", true)

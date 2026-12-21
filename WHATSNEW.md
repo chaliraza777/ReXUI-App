@@ -1,3 +1,1 @@
-- **Update inside the app**: tap Download → it downloads with a progress bar and installs; the downloaded APK is deleted afterwards, nothing stays on the phone
-- The update check also works when GitHub's limit is reached (it asks the releases page)
-- Updates are taken only from this app's own GitHub releases
+- Bug fixes and security improvements

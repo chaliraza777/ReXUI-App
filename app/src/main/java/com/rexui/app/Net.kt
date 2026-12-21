@@ -18,7 +18,7 @@ import javax.net.ssl.X509TrustManager
 
 object Net {
     class Msg(m: String) : Exception(m)
-    class PinError : Exception("certificate changed")
+    class PinError(val seen: String = "") : Exception("certificate changed")
 
     class Res(val code: Int, val body: String, val ms: Long, val pin: String, val pinned: Boolean, val sid: String = "")
 
@@ -88,6 +88,8 @@ object Net {
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
             if (chain.isNullOrEmpty()) throw CertificateException("no certificate")
             seen = sha256(chain[0].encoded)
+            // a saved self-signed certificate must stay the same, even if a CA certificate appears
+            if (!tofu && pin.isNotEmpty() && seen != pin) { bad = true; throw CertificateException("certificate changed") }
             try {
                 def.checkServerTrusted(chain, authType)
             } catch (e: CertificateException) {
@@ -145,11 +147,16 @@ object Net {
             }
             val code = c.responseCode
             val st = if (code >= 400) c.errorStream else c.inputStream
-            val body = st?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
+            val body = st?.use { inp ->
+                val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(65536)
+                while (true) { val k = inp.read(buf); if (k < 0) break; out.write(buf, 0, k)
+                    if (out.size() > 64 * 1024 * 1024) throw Msg("response too large") }
+                String(out.toByteArray(), Charsets.UTF_8)
+            } ?: ""
             val sid = (c.getHeaderField("Set-Cookie") ?: "").substringBefore(';').let { if (it.startsWith("sid=")) it else "" }
             return Res(code, body, System.currentTimeMillis() - t0, tm.seen, tm.pinned, sid)
         } catch (e: SSLException) {
-            if (tm.bad && pin.isNotEmpty()) throw PinError()
+            if (tm.bad && pin.isNotEmpty()) throw PinError(tm.seen)
             throw e
         } finally {
             c.disconnect()

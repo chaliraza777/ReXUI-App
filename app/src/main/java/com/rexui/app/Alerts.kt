@@ -118,7 +118,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
     private fun alive(s: Server) = try {
         Net.alive(s.url, s.pin, timeout = 10000)
     } catch (e: Net.PinError) {
-        true
+        false   // certificate changed: not "up", the user must confirm in the app
     } catch (e: Exception) {
         false
     }

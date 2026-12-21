@@ -33,21 +33,22 @@ object Pings {
 
 /** 9: the last good state of each server, shown (read only) when the server can not be reached. */
 object Cache {
-    private fun f(c: Context, id: String) = File(File(c.filesDir, "state").also { it.mkdirs() }, id.filter { it.isLetterOrDigit() } + ".json")
+    private fun f(c: Context, id: String) = File(File(c.filesDir, "state").also { it.mkdirs() }, id.filter { it.isLetterOrDigit() } + ".enc")
 
     /** at most once a minute (the Users tab asks every 3 seconds) */
     fun save(c: Context, id: String, body: String) {
-        try { val x = f(c, id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeText(body) } catch (e: Exception) { }
+        try { val x = f(c, id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeBytes(Store.encBytes(body.toByteArray(Charsets.UTF_8))) } catch (e: Exception) { }
     }
 
     /** (state, saved at unix seconds) or null when there is nothing or it is older than 2 days. */
     fun load(c: Context, id: String): Pair<JSONObject, Long>? = try {
         val x = f(c, id)
         val t = x.lastModified() / 1000
-        if (!x.exists() || System.currentTimeMillis() / 1000 - t > 2 * 86400) null else JSONObject(x.readText()) to t
+        if (!x.exists() || System.currentTimeMillis() / 1000 - t > 2 * 86400) null else JSONObject(String(Store.decBytes(x.readBytes()), Charsets.UTF_8)) to t
     } catch (e: Exception) { null }
 
-    fun clear(c: Context, id: String) { try { f(c, id).delete() } catch (e: Exception) { } }
+    fun clear(c: Context, id: String) { try { f(c, id).delete()
+        File(File(c.filesDir, "state"), id.filter { it.isLetterOrDigit() } + ".json").delete() } catch (e: Exception) { } }
 }
 
 /** api/state for a screen: saved when it works; when the server can not be reached the saved copy comes back with "_cached" (its time). */
