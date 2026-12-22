@@ -70,5 +70,12 @@ object States {
     fun drop(id: String) { m.keys.removeAll { it.startsWith("$id|") } }
 }
 
+/** The same question to several servers at once; the answers come back in the same order. */
+fun <A, B> together(l: List<A>, f: (A) -> B): List<B> {
+    if (l.size < 2) return l.map(f)
+    val p = java.util.concurrent.Executors.newFixedThreadPool(minOf(8, l.size))
+    try { return l.map { x -> p.submit(java.util.concurrent.Callable { f(x) }) }.map { it.get() } } finally { p.shutdown() }
+}
+
 /** Set a text only when it is different (no new layout for a row that did not change). */
 fun android.widget.TextView.put(t: String) { if (text.toString() != t) text = t }

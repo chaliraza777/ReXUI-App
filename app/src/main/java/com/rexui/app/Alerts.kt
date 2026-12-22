@@ -32,8 +32,24 @@ object Alerts {
 
     fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork(WORK) }
 
+    /** One failed check is only a suspicion (phone asleep, VPN reconnecting). Offline is said when a second check, minutes later, fails too. */
+    fun judge(bad: List<String>, seen: Map<String, Long>, now: Long): Pair<Set<String>, Map<String, Long>> {
+        val say = bad.filter { val t = seen[it]; t != null && now - t in 120_000L..45 * 60_000L }.toSet()
+        return say to bad.filter { it !in say }.associateWith { id -> seen[id]?.takeIf { now - it in 0..45 * 60_000L } ?: now }
+    }
+
+    fun suspects(c: Context): Map<String, Long> = Store.str(c, "suspects").split(",").mapNotNull { x -> x.split("=").takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: 0L) } }.toMap()
+    fun setSuspects(c: Context, m: Map<String, Long>) = Store.setStr(c, "suspects", m.entries.joinToString(",") { it.key + "=" + it.value })
+
+    /** The second look, about 3 minutes later. */
+    fun recheck(c: Context) {
+        val req = androidx.work.OneTimeWorkRequest.Builder(CheckWorker::class.java).setInitialDelay(3, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(c).enqueueUniqueWork("recheck", androidx.work.ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+    }
+
     /** Once a day around 9:00: how many users expire in 3 days or are almost out of data. */
-    fun scheduleExpiry(c: Context) {
+    fun scheduleExpiry(c: Context, replace: Boolean = false) {
         val now = java.time.LocalDateTime.now()
         var at = now.toLocalDate().atTime(9, 0)
         if (!at.isAfter(now)) at = at.plusDays(1)
@@ -42,7 +58,7 @@ object Alerts {
             .setInitialDelay(wait, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(c).enqueueUniquePeriodicWork("expiry", ExistingPeriodicWorkPolicy.KEEP, req)
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork("expiry", if (replace) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
     /** A late run must not move the next ones too: put the next run back on its hour. Called at the end of a daily job. */
@@ -104,27 +120,41 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         if (!al && !sh) return Result.success()
         val list = Store.load(c)
         if (list.isEmpty()) return Result.success()
-        // If the phone itself has no internet, do not blame the servers.
-        val net = try { Net.req("https://connectivitycheck.gstatic.com/generate_204", "", timeout = 8000).code == 204 } catch (e: Exception) { false }
-        if (!net) return Result.success()
+        // If the phone itself has no internet (or sleeps), do not blame the servers.
+        if (c.getSystemService(android.os.PowerManager::class.java)?.isDeviceIdleMode == true || !internet()) return Result.success()
         val down = Store.down(c).toMutableSet()
         down.retainAll(list.map { it.id }.toSet())
-        for (s in list) {
-            var up = alive(s)
-            if (up) Net.ping(s.url)?.let { Pings.record(c, s.id, it.toInt()) }
-            if (!up) { Thread.sleep(5000); up = alive(s) }
-            if (al) {
-                if (!up && s.id !in down) { down.add(s.id); Alerts.show(c, s, false) }
-                else if (up && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
-            }
-            if (up && sh) {
+        // all at once: a sleeping phone gives the app only a short moment of internet
+        val up = list.zip(together(list) { alive(it) }).toMap().toMutableMap()
+        var bad = list.filter { up[it] != true && it.id !in down }
+        if (al && bad.isNotEmpty()) {
+            Thread.sleep(15_000)
+            for ((s, ok) in bad.zip(together(bad) { alive(it) })) if (ok) up[s] = true
+            bad = bad.filter { up[it] != true }
+            // the internet of the phone (or its VPN) went away in between: this check says nothing
+            if (bad.isNotEmpty() && !internet()) return Result.success()
+        }
+        val now = System.currentTimeMillis()
+        val seen = Alerts.suspects(c)
+        val (say, wait) = Alerts.judge(bad.map { it.id }, seen, now)
+        Alerts.setSuspects(c, wait)
+        if (al) for (s in list) {
+            if (s.id in say) { down.add(s.id); Alerts.show(c, s, false) }
+            else if (up[s] == true && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
+        }
+        Store.setDown(c, down)
+        if (al && wait.isNotEmpty()) Alerts.recheck(c)
+        for (s in list) if (up[s] == true) {
+            Net.ping(s.url)?.let { Pings.record(c, s.id, it.toInt()) }
+            if (sh) {
                 val st = try { Api.json(s, "api/state") } catch (e: Exception) { null }
                 if (st != null) for (h in Sharing.find(c, s, st)) Sharing.notify(c, h)
             }
         }
-        Store.setDown(c, down)
         return Result.success()
     }
+
+    private fun internet() = try { Net.req("https://connectivitycheck.gstatic.com/generate_204", "", timeout = 8000).code == 204 } catch (e: Exception) { false }
 
     private fun alive(s: Server) = try {
         Net.alive(s.url, s.pin, timeout = 10000)

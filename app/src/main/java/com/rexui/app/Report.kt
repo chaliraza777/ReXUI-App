@@ -24,10 +24,55 @@ object Report {
     fun setOn(c: Context, v: Boolean) = p(c).edit().putBoolean("report", v).apply()
     /** minutes after midnight; default 23:55 ("12 at night", before the server's day ends) */
     fun time(c: Context) = p(c).getInt("rtime", 23 * 60 + 55)
-    fun setTime(c: Context, m: Int) = p(c).edit().putInt("rtime", m).apply()
+    fun setTime(c: Context, m: Int) = p(c).edit().putInt("rtime", m).remove("rdone").apply()
     fun timeText(m: Int) = if (m == 23 * 60 + 55) "12:00 AM" else String.format(java.util.Locale.US, "%d:%02d %s", ((m / 60) + 11) % 12 + 1, m % 60, if (m / 60 < 12) "AM" else "PM")
 
+    private fun intent(c: Context) = PendingIntent.getBroadcast(c, 4, Intent(c, DayReceiver::class.java).setAction("report"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** An alarm at the report time, by the clock and time zone of this phone. It also works while the phone sleeps (the job below may come hours late). */
+    fun alarm(c: Context) {
+        val now = java.time.LocalDateTime.now(); val m = time(c)
+        var at = now.toLocalDate().atTime(m / 60, m % 60)
+        if (!at.isAfter(now.plusMinutes(1))) at = at.plusDays(1)
+        try { c.getSystemService(android.app.AlarmManager::class.java)?.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), intent(c)) } catch (e: Exception) { }
+    }
+
+    /**
+     * The daily report by itself. last = false: when a server did not answer, say nothing and return false (it is tried again).
+     * Once per day, whoever comes first: the alarm or the job.
+     */
+    @Synchronized
+    fun auto(c: Context, last: Boolean): Boolean {
+        if (!on(c) || Store.load(c).isEmpty()) return true
+        val day = dayOf(java.time.LocalDateTime.now(), time(c)).toString()
+        if (Store.str(c, "rdone") == day) return true
+        val snap = JSONObject()
+        val r = make(c, day, false, snap)
+        if ((r.optJSONArray("off")?.length() ?: 0) > 0 && !last) return false
+        Store.setStr(c, "rdone", day)
+        Store.setSecretStr(c, "rsnap", JSONObject().put("t", System.currentTimeMillis() / 1000).put("s", snap).toString())
+        keep(c, r)
+        notify(c, r)
+        return true
+    }
+
+    /** The numbers kept at the last report, when they are good to count this phone's day from: about 24 hours old, or from midnight for a report made by hand. */
+    private fun start(c: Context, byHand: Boolean): JSONObject? {
+        val j = try { JSONObject(Store.secretStr(c, "rsnap")) } catch (e: Exception) { return null }
+        val t = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochSecond(j.optLong("t")), java.time.ZoneId.systemDefault())
+        return if (fits(t, java.time.LocalDateTime.now(), byHand)) j.optJSONObject("s") else null
+    }
+
+    fun fits(from: java.time.LocalDateTime, now: java.time.LocalDateTime, byHand: Boolean): Boolean {
+        val h = java.time.Duration.between(from, now).toMinutes() / 60.0
+        return if (byHand) h in 0.0..25.0 && (from.hour == 23 && from.toLocalDate() == now.toLocalDate().minusDays(1) || from.hour == 0 && from.toLocalDate() == now.toLocalDate()) else h in 22.0..26.0
+    }
+
+    /** Data since the start of the day. A smaller number than before = the user's data was reset meanwhile; no number = a new user. */
+    fun since(used: Double, before: Double?) = if (before == null || used < before) used else used - before
+
     fun schedule(c: Context, replace: Boolean = false) {
+        alarm(c)
         val now = java.time.LocalDateTime.now()
         val m = time(c)
         var at = now.toLocalDate().atTime(m / 60, m % 60)
@@ -39,7 +84,7 @@ object Report {
         WorkManager.getInstance(c).enqueueUniquePeriodicWork("report", if (replace) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
-    fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("report") }
+    fun cancel(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("report"); try { c.getSystemService(android.app.AlarmManager::class.java)?.cancel(intent(c)) } catch (e: Exception) { } }
 
     fun list(c: Context): List<JSONObject> = try {
         val a = JSONArray(p(c).getString("reports", "[]"))
@@ -59,22 +104,27 @@ object Report {
      * Ask every server and build the report of today, or of [want] when that day is already over
      * (slow: run off the main thread). save = false: only look, do not keep it.
      */
-    fun make(c: Context, want: String? = null, save: Boolean = true): JSONObject {
+    fun make(c: Context, want: String? = null, save: Boolean = true, snap: JSONObject? = null): JSONObject {
         var past = false
+        val from = start(c, want == null)
         var total = 0.0; var conn = 0; var all = 0; var fresh = 0; var tomorrow = 0; var low = 0
         val types = HashMap<String, DoubleArray>()   // type -> [bytes, users]
         val ibs = HashMap<String, Double>()
         var top = ""; var topB = 0.0
         val srv = JSONArray(); val off = JSONArray()
-        for (s in Store.load(c)) {
+        val servers = Store.load(c)
+        for ((s, st) in servers.zip(together(servers) { try { Api.json(it, "api/state") } catch (e: Exception) { null } })) {
             try {
-                val st = Api.json(s, "api/state")
+                if (st == null) throw Exception("offline")
                 val days = st.optJSONObject("stats")?.optJSONArray("days")
                 val day = days?.optJSONArray(days.length() - 1)?.optString(0) ?: java.time.LocalDate.now().toString()
                 val ua = st.optJSONArray("users") ?: JSONArray()
                 val old = want != null && day > want   // that day is over on this server: take it from the users' 30-day history
                 if (old) past = true
                 val rep = if (old) want!! else day
+                // the server's day starts at its own midnight; with the numbers of the last report the day is this phone's day
+                val was = from?.optJSONObject(s.id)
+                val kept = JSONObject()
                 var sd = 0.0; var sc = 0
                 for (i in 0 until ua.length()) {
                     val o = ua.optJSONObject(i) ?: continue
@@ -83,7 +133,8 @@ object Report {
                     if (o.optString("created") == rep) fresh++
                     if (!u.disabled && u.days == 1) tomorrow++
                     if (!u.disabled && u.lowData) low++
-                    val b = if (old) oldDay(s, u, rep) else u.today
+                    kept.put(u.name, u.used)
+                    val b = if (was != null) since(u.used, if (was.has(u.name)) was.optDouble(u.name, 0.0) else null) else if (old) oldDay(s, u, rep) else u.today
                     if (b <= 0) continue
                     sd += b; sc++
                     val k = PUser.kindName(u.kind)
@@ -91,9 +142,10 @@ object Report {
                     t[0] += b; t[1] += 1.0
                     if (b > topB) { topB = b; top = u.name + " · " + s.name }
                 }
-                if (!old) st.optJSONObject("stats")?.optJSONObject("ptoday")?.let { pt ->
+                if (!old && was == null) st.optJSONObject("stats")?.optJSONObject("ptoday")?.let { pt ->
                     for (k in pt.keys()) pt.optJSONArray(k)?.let { ibs[k] = (ibs[k] ?: 0.0) + it.optDouble(0, 0.0) + it.optDouble(1, 0.0) }
                 }
+                snap?.put(s.id, kept)
                 total += sd; conn += sc
                 srv.put(JSONObject().put("n", s.name).put("cc", s.cc).put("d", sd).put("c", sc))
             } catch (e: Exception) {
@@ -120,8 +172,6 @@ object Report {
         for (i in h.length() - 1 downTo 0) h.optJSONArray(i)?.let { if (it.optString(0) == day) return it.optDouble(1, 0.0) + it.optDouble(2, 0.0) }
         return 0.0
     }
-
-    fun save(c: Context, r: JSONObject) = keep(c, r)
 
     fun title(c: Context, r: JSONObject): String {
         val n = size(r.optDouble("total"))
@@ -167,13 +217,26 @@ object Report {
 class ReportWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val c = applicationContext
-        if (!Report.on(c) || Store.load(c).isEmpty()) return Result.success()
-        val r = Report.make(c, Report.dayOf(java.time.LocalDateTime.now(), Report.time(c)).toString(), false)
         // a phone that just woke up often has no real connection yet: try again (about 1 and 3 minutes later) before saying "not reached"
-        if ((r.optJSONArray("off")?.length() ?: 0) > 0 && runAttemptCount < 2) return Result.retry()
-        Report.save(c, r)
-        Report.notify(c, r)
-        if (Report.on(c)) Alerts.again(c, "report", ReportWorker::class.java, Report.time(c))
+        if (!Report.auto(c, runAttemptCount >= 2)) return Result.retry()
+        if (Report.on(c)) { Alerts.again(c, "report", ReportWorker::class.java, Report.time(c)); Report.alarm(c) }
         return Result.success()
+    }
+}
+
+/** The report alarm, and a new time zone / clock / phone start: the daily jobs follow the clock of this phone. */
+class DayReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == "report") {
+            val p = goAsync()
+            Thread {
+                try { Report.auto(c.applicationContext, false); if (Report.on(c)) Report.alarm(c) } catch (e: Throwable) { } finally { p.finish() }
+            }.start()
+            return
+        }
+        if (i.action == Intent.ACTION_TIMEZONE_CHANGED || i.action == Intent.ACTION_TIME_CHANGED) {
+            if (Report.on(c)) Report.schedule(c, true)
+            if (Store.expiryOn(c)) Alerts.scheduleExpiry(c, true)
+        } else if (Report.on(c)) Report.alarm(c)
     }
 }
