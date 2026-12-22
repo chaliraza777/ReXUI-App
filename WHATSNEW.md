@@ -1,1 +1,4 @@
-- Bug fixes and security improvements
+- Add and edit user: an empty box means unlimited (days, GB, devices, speed). No need to type 0
+- GB can have a decimal, like 1.5
+- A wrong number now gives a clear message
+- "+10 GB" no longer changes an unlimited user

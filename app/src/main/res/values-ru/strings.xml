@@ -94,9 +94,9 @@
     <string name="user_type">Тип пользователя</string>
     <string name="inbounds">Входы</string>
     <string name="template">Шаблон</string>
-    <string name="days_0">Дни (0 = без срока)</string>
-    <string name="gb_0">ГБ (0 = безлимит)</string>
-    <string name="devices_0">Устройства (0 = любое)</string>
+    <string name="days_0">Дни (пусто = без срока)</string>
+    <string name="gb_0">ГБ (пусто = безлимит)</string>
+    <string name="devices_0">Устройства (пусто = любое)</string>
     <string name="start_first">Начать отсчёт с первого подключения</string>
     <string name="make_user">Создать пользователя</string>
     <string name="n_days">%1$d дней</string>
@@ -132,7 +132,7 @@
     <string name="add_days">Добавить дни</string>
     <string name="set_days">Задать от сегодня</string>
     <string name="days_from_today">Дней от сегодня</string>
-    <string name="days_to_add">Добавить дней (0 = без изменений)</string>
+    <string name="days_to_add">Добавить дней (пусто = без изменений)</string>
     <string name="download_s">Загрузка</string>
     <string name="upload_s">Отдача</string>
     <string name="month">Этот месяц</string>
@@ -241,7 +241,7 @@
     <string name="new_uuid_q">Создать новый UUID для %1$s?\n\nСтарые конфиги перестанут работать. Отправьте пользователю новую ссылку или QR.</string>
     <string name="new_sub">Новая подписка</string>
     <string name="new_sub_q">Создать новую ссылку подписки для %1$s?\n\nСтарая ссылка перестанет работать.</string>
-    <string name="speed_limit">Ограничение скорости (Мбит/с, 0 = без ограничения)</string>
+    <string name="speed_limit">Ограничение скорости (Мбит/с, пусто = без ограничения)</string>
     <string name="full_speed">Без лимита</string>
     <string name="conn_details">Данные подключения</string>
     <string name="copy_all">Копировать всё</string>
@@ -326,4 +326,5 @@
     <string name="upd_start">Запуск…</string>
     <string name="upd_restart">Панель перезапускается…</string>
     <string name="upd_elapsed">прошло %1$s</string>
+    <string name="err_num">Проверьте числа: дни, устройства и скорость должны быть целыми</string>
 </resources>

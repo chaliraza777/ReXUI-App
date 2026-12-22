@@ -97,9 +97,9 @@
     <string name="user_type">User type</string>
     <string name="inbounds">Inbounds</string>
     <string name="template">Template</string>
-    <string name="days_0">Days (0 = never)</string>
-    <string name="gb_0">GB (0 = unlimited)</string>
-    <string name="devices_0">Devices (0 = any)</string>
+    <string name="days_0">Days (empty = never)</string>
+    <string name="gb_0">GB (empty = unlimited)</string>
+    <string name="devices_0">Devices (empty = any)</string>
     <string name="start_first">Start the days on the first connect</string>
     <string name="make_user">Make user</string>
     <string name="n_days">%1$d days</string>
@@ -135,7 +135,7 @@
     <string name="add_days">Add days</string>
     <string name="set_days">Set from today</string>
     <string name="days_from_today">Days from today</string>
-    <string name="days_to_add">Days to add (0 = no change)</string>
+    <string name="days_to_add">Days to add (empty = no change)</string>
     <string name="download_s">Download</string>
     <string name="upload_s">Upload</string>
     <string name="month">This month</string>
@@ -244,7 +244,7 @@
     <string name="new_uuid_q">Make a new UUID for %1$s?\n\nThe old configs stop working. Send the user the new link or QR after this.</string>
     <string name="new_sub">New sub link</string>
     <string name="new_sub_q">Make a new subscription link for %1$s?\n\nThe old link stops working.</string>
-    <string name="speed_limit">Speed limit (Mbps, 0 = full speed)</string>
+    <string name="speed_limit">Speed limit (Mbps, empty = full speed)</string>
     <string name="full_speed">Full</string>
     <string name="conn_details">How to connect</string>
     <string name="copy_all">Copy all</string>
@@ -329,4 +329,5 @@
     <string name="upd_start">Starting…</string>
     <string name="upd_restart">Panel is restarting…</string>
     <string name="upd_elapsed">%1$s elapsed</string>
+    <string name="err_num">Check the numbers: whole numbers for days, devices and speed</string>
 </resources>

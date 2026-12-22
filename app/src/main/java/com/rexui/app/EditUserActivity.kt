@@ -94,8 +94,6 @@ class EditUserActivity : Base() {
         return h
     }
 
-    private fun fmt(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else v.toString()
-
     private fun form(d: JSONObject) {
         pane.removeAllViews()
         val kind = d.optString("kind", "both")
@@ -111,7 +109,7 @@ class EditUserActivity : Base() {
         pane.addView(modeRow)
         daysBox = LinearLayout(this)
         daysBox.orientation = LinearLayout.VERTICAL
-        days = input("", InputType.TYPE_CLASS_NUMBER, "0")
+        days = input("", InputType.TYPE_CLASS_NUMBER, "")
         days.gravity = Gravity.CENTER
         val dl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         dl.topMargin = dp(8)
@@ -121,8 +119,8 @@ class EditUserActivity : Base() {
 
         val nums = LinearLayout(this)
         nums.orientation = LinearLayout.HORIZONTAL
-        gbs = numBox(nums, getString(R.string.gb_0), fmt(d.optDouble("lim", 0.0)))
-        dev = numBox(nums, getString(R.string.devices_0), d.optInt("dev").toString())
+        gbs = numBox(nums, getString(R.string.gb_0), limText(d.optDouble("lim", 0.0)))
+        dev = numBox(nums, getString(R.string.devices_0), limText(d.optInt("dev").toDouble()))
         if (kind == "wg") dev.isEnabled = false
         pane.addView(nums)
         if (slimKind(kind) && slim0 >= 0) { val sb = slimBox(slim0); slim = sb.second; pane.addView(sb.first) }
@@ -151,7 +149,7 @@ class EditUserActivity : Base() {
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.addView(head(t))
-        val e = input("", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL, v)
+        val e = input("∞", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL, v)
         e.gravity = Gravity.CENTER
         col.addView(e)
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -193,17 +191,19 @@ class EditUserActivity : Base() {
 
     private fun submit(d: JSONObject) {
         msg.text = ""
-        val dy = days.text.toString().toIntOrNull() ?: 0
+        val dy = if (mode == "never") 0 else intOf(days.text)
+        val g = numOf(gbs.text); val dv = intOf(dev.text); val sl = slim?.let { intOf(it.text) } ?: if (slim == null) 0 else null
+        if (dy == null || g == null || dv == null || sl == null) { msg.text = getString(R.string.err_num); return }
         if (mode == "set" && dy < 1) { msg.text = getString(R.string.days_from_today); return }
         if (ibRow != null && picked.isEmpty()) { msg.text = getString(R.string.err_ibs); return }
         val p = pw?.text?.toString() ?: ""
         val b = JSONObject().put("name", uname).put("pw", if (p == d.optString("pw")) "" else p)
             .put("expmode", mode).put("days", if (mode == "never") 0 else dy)
-            .put("lim", gbs.text.toString().toDoubleOrNull() ?: 0.0)
-            .put("dev", dev.text.toString().toIntOrNull() ?: 0).put("rday", d.optInt("rday"))
+            .put("lim", g)
+            .put("dev", dv).put("rday", d.optInt("rday"))
             .put("sni", d.optString("sni")).put("host", d.optString("host")).put("note", note.text.toString())
         if (ibRow != null) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
-        slim?.let { b.put("slim", it.text.toString().toIntOrNull() ?: 0) }
+        if (slim != null) b.put("slim", sl)
         save.isEnabled = false
         pool.execute {
             val err = try { Api.json(s, "api/user/edit", b); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }

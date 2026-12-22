@@ -269,7 +269,18 @@ fun Context.dlgTitle(text: String): android.view.View {
     return r
 }
 
-/** Speed limit in Mbps (0 = full speed) with quick chips. Works for SSH, OpenVPN, UDP and WireGuard users. */
+/** Text for a number box: no limit = an empty box. */
+fun limText(v: Double): String = if (v <= 0.0) "" else if (v == Math.floor(v)) v.toLong().toString() else v.toString()
+
+/** A number box: empty = 0 = no limit. Anything that is not a clear number gives null (never "unlimited" by accident). */
+fun numOf(t: CharSequence): Double? {
+    val s = t.toString().trim().replace(',', '.')
+    if (s.isEmpty()) return 0.0
+    return s.toDoubleOrNull()?.takeIf { it in 0.0..1000000.0 }
+}
+fun intOf(t: CharSequence): Int? = numOf(t)?.takeIf { it == Math.floor(it) }?.toInt()
+
+/** Speed limit in Mbps (empty = full speed) with quick chips. Works for SSH, OpenVPN, UDP and WireGuard users. */
 fun Context.slimBox(v: Int): Pair<android.widget.LinearLayout, android.widget.EditText> {
     val box = android.widget.LinearLayout(this)
     box.orientation = android.widget.LinearLayout.VERTICAL
@@ -278,7 +289,7 @@ fun Context.slimBox(v: Int): Pair<android.widget.LinearLayout, android.widget.Ed
     box.addView(h)
     val row = android.widget.LinearLayout(this)
     row.gravity = android.view.Gravity.CENTER_VERTICAL
-    val e = input("0", android.text.InputType.TYPE_CLASS_NUMBER, v.toString())
+    val e = input("∞", android.text.InputType.TYPE_CLASS_NUMBER, limText(v.toDouble()))
     e.gravity = android.view.Gravity.CENTER
     row.addView(e, android.widget.LinearLayout.LayoutParams(dp(76), android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
     val hs = android.widget.HorizontalScrollView(this)
@@ -286,10 +297,10 @@ fun Context.slimBox(v: Int): Pair<android.widget.LinearLayout, android.widget.Ed
     val chips = android.widget.LinearLayout(this)
     fun draw() {
         chips.removeAllViews()
-        val cur = e.text.toString().toIntOrNull() ?: 0
+        val cur = intOf(e.text) ?: -1
         for (x in listOf(0, 5, 10, 20, 50)) {
             val c = chip(if (x == 0) getString(R.string.full_speed) else "$x Mbps", cur == x)
-            c.setOnClickListener { e.setText(x.toString()); draw() }
+            c.setOnClickListener { e.setText(limText(x.toDouble())); draw() }
             val lp = android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
             lp.marginStart = dp(6)
             chips.addView(c, lp)

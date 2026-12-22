@@ -94,9 +94,9 @@
     <string name="user_type">نوع المستخدم</string>
     <string name="inbounds">الواردات</string>
     <string name="template">قالب</string>
-    <string name="days_0">الأيام (0 = بلا انتهاء)</string>
-    <string name="gb_0">GB (0 = غير محدود)</string>
-    <string name="devices_0">الأجهزة (0 = أي عدد)</string>
+    <string name="days_0">الأيام (فارغ = بلا انتهاء)</string>
+    <string name="gb_0">GB (فارغ = غير محدود)</string>
+    <string name="devices_0">الأجهزة (فارغ = أي عدد)</string>
     <string name="start_first">ابدأ الأيام من أول اتصال</string>
     <string name="make_user">إنشاء المستخدم</string>
     <string name="n_days">%1$d يومًا</string>
@@ -132,7 +132,7 @@
     <string name="add_days">إضافة أيام</string>
     <string name="set_days">تعيين من اليوم</string>
     <string name="days_from_today">أيام من اليوم</string>
-    <string name="days_to_add">أيام للإضافة (0 = بلا تغيير)</string>
+    <string name="days_to_add">أيام للإضافة (فارغ = بلا تغيير)</string>
     <string name="download_s">تنزيل</string>
     <string name="upload_s">رفع</string>
     <string name="month">هذا الشهر</string>
@@ -241,7 +241,7 @@
     <string name="new_uuid_q">إنشاء UUID جديد لـ %1$s؟\n\nستتوقف الإعدادات القديمة. أرسل للمستخدم الرابط أو QR الجديد بعد ذلك.</string>
     <string name="new_sub">رابط اشتراك جديد</string>
     <string name="new_sub_q">إنشاء رابط اشتراك جديد لـ %1$s؟\n\nسيتوقف الرابط القديم.</string>
-    <string name="speed_limit">حد السرعة (Mbps، 0 = سرعة كاملة)</string>
+    <string name="speed_limit">حد السرعة (Mbps، فارغ = سرعة كاملة)</string>
     <string name="full_speed">كاملة</string>
     <string name="conn_details">معلومات الاتصال</string>
     <string name="copy_all">نسخ الكل</string>
@@ -326,4 +326,5 @@
     <string name="upd_start">جارٍ البدء…</string>
     <string name="upd_restart">تتم إعادة تشغيل اللوحة…</string>
     <string name="upd_elapsed">مضى %1$s</string>
+    <string name="err_num">تحقق من الأرقام: الأيام والأجهزة والسرعة يجب أن تكون أعدادًا صحيحة</string>
 </resources>

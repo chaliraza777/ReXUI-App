@@ -99,7 +99,7 @@ class AddUserActivity : Base() {
         val nums = LinearLayout(this)
         nums.orientation = LinearLayout.HORIZONTAL
         days = numBox(nums, R.string.days_0, "30")
-        gbs = numBox(nums, R.string.gb_0, "0")
+        gbs = numBox(nums, R.string.gb_0, "")
         dev = numBox(nums, R.string.devices_0, "2")
         f.addView(nums)
         val sb = slimBox(0)
@@ -145,7 +145,7 @@ class AddUserActivity : Base() {
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.addView(head(t))
-        val e = input("", InputType.TYPE_CLASS_NUMBER, v)
+        val e = input("∞", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL, v)
         e.gravity = Gravity.CENTER
         col.addView(e)
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -178,7 +178,7 @@ class AddUserActivity : Base() {
             val t = (if (d == 0) getString(R.string.never_exp) else getString(R.string.n_days, d)) + " · " +
                 (if (g == 0) getString(R.string.unlimited) else "$g GB")
             val c = chip(t, false)
-            c.setOnClickListener { days.setText(d.toString()); gbs.setText(g.toString()) }
+            c.setOnClickListener { days.setText(limText(d.toDouble())); gbs.setText(limText(g.toDouble())) }
             tplRow.addView(c)
         }
         ibBox.visibility = if (PUser.hasX(kind)) View.VISIBLE else View.GONE
@@ -237,12 +237,12 @@ class AddUserActivity : Base() {
         val p = pw.text.toString()
         if (PUser.hasPw(kind) && p.isEmpty()) { msg.text = getString(R.string.err_user); return }
         if (PUser.hasX(kind) && ibs.isNotEmpty() && picked.isEmpty()) { msg.text = getString(R.string.err_ibs); return }
-        val d = days.text.toString().toIntOrNull() ?: 0
-        val g = gbs.text.toString().toIntOrNull() ?: 0
-        val dv = dev.text.toString().toIntOrNull() ?: 0
+        val d = intOf(days.text); val g = numOf(gbs.text); val dv = intOf(dev.text)
+        val sl = if (slimKind(kind)) intOf(slim.text) else 0
+        if (d == null || g == null || dv == null || sl == null) { msg.text = getString(R.string.err_num); return }
         val b = JSONObject().put("name", n).put("kind", kind).put("pw", if (PUser.hasPw(kind)) p else "").put("days", d).put("lim", g).put("dev", dv)
             .put("rday", 0).put("first", first.isChecked && d > 0)
-        if (slimKind(kind)) b.put("slim", slim.text.toString().toIntOrNull() ?: 0)
+        if (slimKind(kind)) b.put("slim", sl)
         if (PUser.hasX(kind) && ibs.isNotEmpty()) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
         make.isEnabled = false
         make.setText(R.string.working)

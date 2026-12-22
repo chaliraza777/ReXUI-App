@@ -94,9 +94,9 @@
     <string name="user_type">نوع کاربر</string>
     <string name="inbounds">اینباندها</string>
     <string name="template">الگو</string>
-    <string name="days_0">روز (۰ = بدون انقضا)</string>
-    <string name="gb_0">گیگ (۰ = نامحدود)</string>
-    <string name="devices_0">دستگاه (۰ = هر تعداد)</string>
+    <string name="days_0">روز (خالی = بدون انقضا)</string>
+    <string name="gb_0">گیگ (خالی = نامحدود)</string>
+    <string name="devices_0">دستگاه (خالی = هر تعداد)</string>
     <string name="start_first">شروع روزها از اولین اتصال</string>
     <string name="make_user">ساخت کاربر</string>
     <string name="n_days">%1$d روز</string>
@@ -132,7 +132,7 @@
     <string name="add_days">افزودن روز</string>
     <string name="set_days">تنظیم از امروز</string>
     <string name="days_from_today">روز از امروز</string>
-    <string name="days_to_add">روز برای افزودن (۰ = بدون تغییر)</string>
+    <string name="days_to_add">روز برای افزودن (خالی = بدون تغییر)</string>
     <string name="download_s">دانلود</string>
     <string name="upload_s">آپلود</string>
     <string name="month">این ماه</string>
@@ -241,7 +241,7 @@
     <string name="new_uuid_q">UUID جدید برای %1$s ساخته شود؟\n\nکانفیگ‌های قدیمی کار نمی‌کنند. بعد از این لینک یا QR جدید را برای کاربر بفرستید.</string>
     <string name="new_sub">لینک اشتراک جدید</string>
     <string name="new_sub_q">لینک اشتراک جدید برای %1$s ساخته شود؟\n\nلینک قدیمی کار نمی‌کند.</string>
-    <string name="speed_limit">محدودیت سرعت (Mbps، 0 = سرعت کامل)</string>
+    <string name="speed_limit">محدودیت سرعت (Mbps، خالی = سرعت کامل)</string>
     <string name="full_speed">کامل</string>
     <string name="conn_details">اطلاعات اتصال</string>
     <string name="copy_all">کپی همه</string>
@@ -326,4 +326,5 @@
     <string name="upd_start">در حال شروع…</string>
     <string name="upd_restart">پنل در حال راه‌اندازی مجدد است…</string>
     <string name="upd_elapsed">%1$s گذشته</string>
+    <string name="err_num">اعداد را بررسی کنید: روز، دستگاه و سرعت باید عدد صحیح باشند</string>
 </resources>

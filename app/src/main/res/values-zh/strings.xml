@@ -94,9 +94,9 @@
     <string name="user_type">用户类型</string>
     <string name="inbounds">入站</string>
     <string name="template">模板</string>
-    <string name="days_0">天数（0 = 永不过期）</string>
-    <string name="gb_0">GB（0 = 不限）</string>
-    <string name="devices_0">设备数（0 = 不限）</string>
+    <string name="days_0">天数（留空 = 永不过期）</string>
+    <string name="gb_0">GB（留空 = 不限）</string>
+    <string name="devices_0">设备数（留空 = 不限）</string>
     <string name="start_first">从首次连接开始计算天数</string>
     <string name="make_user">创建用户</string>
     <string name="n_days">%1$d 天</string>
@@ -132,7 +132,7 @@
     <string name="add_days">增加天数</string>
     <string name="set_days">从今天设置</string>
     <string name="days_from_today">从今天起的天数</string>
-    <string name="days_to_add">增加的天数（0 = 不变）</string>
+    <string name="days_to_add">增加的天数（留空 = 不变）</string>
     <string name="download_s">下载</string>
     <string name="upload_s">上传</string>
     <string name="month">本月</string>
@@ -241,7 +241,7 @@
     <string name="new_uuid_q">为 %1$s 生成新 UUID？\n\n旧配置将失效，之后请把新链接或二维码发给用户。</string>
     <string name="new_sub">新订阅链接</string>
     <string name="new_sub_q">为 %1$s 生成新订阅链接？\n\n旧链接将失效。</string>
-    <string name="speed_limit">限速（Mbps，0 = 不限速）</string>
+    <string name="speed_limit">限速（Mbps，留空 = 不限速）</string>
     <string name="full_speed">不限</string>
     <string name="conn_details">连接信息</string>
     <string name="copy_all">全部复制</string>
@@ -326,4 +326,5 @@
     <string name="upd_start">正在开始…</string>
     <string name="upd_restart">面板正在重启…</string>
     <string name="upd_elapsed">已用 %1$s</string>
+    <string name="err_num">请检查数字：天数、设备数和速度必须是整数</string>
 </resources>
