@@ -256,8 +256,7 @@ class UserActivity : Base() {
             b.gravity = android.view.Gravity.CENTER_HORIZONTAL
             b.background = press(C.card, dp(12).toFloat())
             b.setPadding(dp(2), dp(8), dp(2), dp(8))
-            val icv = label(ic, 18f, col)
-            icv.gravity = android.view.Gravity.CENTER
+            val icv = sym(ic, 20, col)
             icv.background = box((col and 0x00FFFFFF) or 0x22000000, dp(14).toFloat())
             b.addView(icv, LinearLayout.LayoutParams(dp(44), dp(44)))
             val tv = label(t, 11f, C.text)

@@ -111,6 +111,7 @@ class AlertsActivity : Base() {
                     val act = Api.json(s, "api/logs", JSONObject()).optJSONArray("activity") ?: JSONArray()
                     for (i in 0 until minOf(30, act.length())) {
                         val o = act.optJSONObject(i) ?: continue
+                        if (blankLog(o.optString("a"))) continue
                         got.add(A(s, o.optLong("t"), o.optString("a"), C.text, "activity"))
                     }
                 } catch (e: Exception) { }

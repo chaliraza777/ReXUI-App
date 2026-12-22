@@ -52,8 +52,9 @@ jobs:
           path: out/*.apk
 
   release:
-    # only a commit with [release] in its message makes a release; other pushes just build
-    if: contains(github.event.head_commit.message, '[release]')
+    # [release] in the commit message = public release, [prerelease] = test version (the app does not offer it as an update);
+    # other pushes just build
+    if: contains(github.event.head_commit.message, '[release]') || contains(github.event.head_commit.message, '[prerelease]')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -75,3 +76,4 @@ jobs:
           name: ReXUI App 1.1.${{ github.run_number }}
           files: out/*.apk
           body_path: WHATSNEW.md
+          prerelease: ${{ contains(github.event.head_commit.message, '[prerelease]') }}

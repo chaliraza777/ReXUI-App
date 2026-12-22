@@ -47,8 +47,7 @@ class SettingsActivity : Base() {
         r.orientation = LinearLayout.HORIZONTAL
         r.gravity = Gravity.CENTER_VERTICAL
         r.setPadding(0, dp(10), 0, dp(10))
-        val ic = label(icon, 17f, C.accent)
-        ic.gravity = Gravity.CENTER
+        val ic = sym(icon, 19, C.accent)
         ic.background = box(C.card2, dp(10).toFloat())
         r.addView(ic, LinearLayout.LayoutParams(dp(38), dp(38)))
         val col = LinearLayout(this)
@@ -132,6 +131,7 @@ class SettingsActivity : Base() {
             b.addView(dot, LinearLayout.LayoutParams(dp(24), dp(24)))
             val n = label(Themes.name(this, i), 12f, if (i == 1) 0xFF0F172A.toInt() else 0xFFE5E9F0.toInt(), i == t)
             n.maxLines = 1
+            n.gravity = Gravity.CENTER
             n.setPadding(0, dp(8), 0, 0)
             b.addView(n)
             b.setOnClickListener {
@@ -216,12 +216,8 @@ class SettingsActivity : Base() {
     }
 
     private fun field(box: LinearLayout, hint: Int, type: Int, v: String): EditText {
-        val e = EditText(this)
-        e.setHint(hint)
-        e.inputType = type
-        e.setSingleLine()
-        e.setText(v)
-        box.addView(e)
+        val e = input(getString(hint), type, v)
+        box.addView(withEye(e))
         return e
     }
 

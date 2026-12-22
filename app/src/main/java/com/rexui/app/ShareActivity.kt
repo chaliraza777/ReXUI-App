@@ -153,7 +153,7 @@ class ShareActivity : Base() {
         }
         btn(getString(R.string.share), true) { shareText(text) }
         if (sub.isNotEmpty()) {
-            btn(getString(R.string.copy_link), false) { copy(sub) }
+            btn(getString(R.string.copy_user_link), false) { copy(sub) }
             if (qr != null) btn(getString(R.string.share_qr_img), false) { shareQr() }
             btn(getString(R.string.open_page), false) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sub))) } catch (e: Exception) { } }
         }

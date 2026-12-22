@@ -51,8 +51,16 @@ object Report {
         p(c).edit().putString("reports", JSONArray(l).toString()).apply()
     }
 
-    /** Ask every server and build today's report (slow: run off the main thread). */
-    fun make(c: Context): JSONObject {
+    /** The day a report belongs to: the phone may run it hours late (asleep), then it is about the day before. */
+    fun dayOf(now: java.time.LocalDateTime, minute: Int): java.time.LocalDate =
+        if (now.hour * 60 + now.minute >= minute - 20) now.toLocalDate() else now.toLocalDate().minusDays(1)
+
+    /**
+     * Ask every server and build the report of today, or of [want] when that day is already over
+     * (slow: run off the main thread). save = false: only look, do not keep it.
+     */
+    fun make(c: Context, want: String? = null, save: Boolean = true): JSONObject {
+        var past = false
         var total = 0.0; var conn = 0; var all = 0; var fresh = 0; var tomorrow = 0; var low = 0
         val types = HashMap<String, DoubleArray>()   // type -> [bytes, users]
         val ibs = HashMap<String, Double>()
@@ -64,22 +72,26 @@ object Report {
                 val days = st.optJSONObject("stats")?.optJSONArray("days")
                 val day = days?.optJSONArray(days.length() - 1)?.optString(0) ?: java.time.LocalDate.now().toString()
                 val ua = st.optJSONArray("users") ?: JSONArray()
+                val old = want != null && day > want   // that day is over on this server: take it from the users' 30-day history
+                if (old) past = true
+                val rep = if (old) want!! else day
                 var sd = 0.0; var sc = 0
                 for (i in 0 until ua.length()) {
                     val o = ua.optJSONObject(i) ?: continue
                     val u = PUser(s, o)
                     all++
-                    if (o.optString("created") == day) fresh++
+                    if (o.optString("created") == rep) fresh++
                     if (!u.disabled && u.days == 1) tomorrow++
                     if (!u.disabled && u.lowData) low++
-                    if (u.today <= 0) continue
-                    sd += u.today; sc++
+                    val b = if (old) oldDay(s, u, rep) else u.today
+                    if (b <= 0) continue
+                    sd += b; sc++
                     val k = PUser.kindName(u.kind)
                     val t = types.getOrPut(k) { DoubleArray(2) }
-                    t[0] += u.today; t[1] += 1.0
-                    if (u.today > topB) { topB = u.today; top = u.name + " · " + s.name }
+                    t[0] += b; t[1] += 1.0
+                    if (b > topB) { topB = b; top = u.name + " · " + s.name }
                 }
-                st.optJSONObject("stats")?.optJSONObject("ptoday")?.let { pt ->
+                if (!old) st.optJSONObject("stats")?.optJSONObject("ptoday")?.let { pt ->
                     for (k in pt.keys()) pt.optJSONArray(k)?.let { ibs[k] = (ibs[k] ?: 0.0) + it.optDouble(0, 0.0) + it.optDouble(1, 0.0) }
                 }
                 total += sd; conn += sc
@@ -95,11 +107,27 @@ object Report {
         val r = JSONObject().put("t", System.currentTimeMillis() / 1000).put("total", total).put("conn", conn).put("all", all)
             .put("new", fresh).put("tomorrow", tomorrow).put("low", low).put("types", tj).put("ibs", ij)
             .put("top", top).put("topb", topB).put("srv", srv).put("off", off)
-        keep(c, r)
+        if (past && want != null) r.put("day", want)
+        if (save) keep(c, r)
         return r
     }
 
-    fun title(c: Context, r: JSONObject) = c.getString(R.string.rep_title, size(r.optDouble("total")))
+    /** Data of one user on a past day. Only users seen since then are asked for. */
+    private fun oldDay(s: Server, u: PUser, day: String): Double {
+        val from = try { java.time.LocalDate.parse(day).minusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond() } catch (e: Exception) { return 0.0 }
+        if (u.used <= 0 || (u.seen in 1 until from)) return 0.0
+        val h = Api.json(s, "api/user/detail", JSONObject().put("name", u.name)).optJSONArray("hist") ?: return 0.0
+        for (i in h.length() - 1 downTo 0) h.optJSONArray(i)?.let { if (it.optString(0) == day) return it.optDouble(1, 0.0) + it.optDouble(2, 0.0) }
+        return 0.0
+    }
+
+    fun save(c: Context, r: JSONObject) = keep(c, r)
+
+    fun title(c: Context, r: JSONObject): String {
+        val n = size(r.optDouble("total"))
+        val d = r.optString("day")
+        return if (d.isEmpty()) c.getString(R.string.rep_title, n) else dayLabel(d) + ": " + n
+    }
 
     /** Short lines for the notification and the card. */
     fun lines(c: Context, r: JSONObject): List<String> {
@@ -140,8 +168,12 @@ class ReportWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params)
     override fun doWork(): Result {
         val c = applicationContext
         if (!Report.on(c) || Store.load(c).isEmpty()) return Result.success()
-        val r = Report.make(c)
+        val r = Report.make(c, Report.dayOf(java.time.LocalDateTime.now(), Report.time(c)).toString(), false)
+        // a phone that just woke up often has no real connection yet: try again (about 1 and 3 minutes later) before saying "not reached"
+        if ((r.optJSONArray("off")?.length() ?: 0) > 0 && runAttemptCount < 2) return Result.retry()
+        Report.save(c, r)
         Report.notify(c, r)
+        if (Report.on(c)) Alerts.again(c, "report", ReportWorker::class.java, Report.time(c))
         return Result.success()
     }
 }

@@ -171,9 +171,7 @@ class ServerActivity : Base() {
             b.gravity = Gravity.CENTER
             b.background = press(C.card2, dp(12).toFloat())
             b.setPadding(dp(4), dp(12), dp(4), dp(12))
-            val ict = label(ic, 20f, C.accent)
-            ict.gravity = Gravity.CENTER
-            b.addView(ict)
+            b.addView(sym(ic, 22, C.accent), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
             val tt = label(t, 11f, C.text)
             tt.gravity = Gravity.CENTER
             tt.maxLines = 2
@@ -216,7 +214,7 @@ class ServerActivity : Base() {
                 tp.maxLines = 1; tp.ellipsize = TextUtils.TruncateAt.END
                 nm.addView(tp)
                 t.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                t.addView(label("↻", 13f, if (x == "RUNNING") C.muted else col))
+                t.addView(sym("↻", 14, if (x == "RUNNING") C.muted else col), LinearLayout.LayoutParams(dp(18), dp(18)))
                 val unit = o.optString("unit")
                 if (unit.isNotEmpty()) t.setOnClickListener {
                     AlertDialog.Builder(this).setMessage(getString(R.string.svc_restart_q, o.optString("name"), s.name))
@@ -282,8 +280,8 @@ class ServerActivity : Base() {
         tr.gravity = Gravity.BOTTOM
         tr.addView(label(size(today), 24f, C.text, true))
         if (yest > 0) {
-            val pct = ((today - yest) / yest * 100).toInt()
-            val t = label((if (pct >= 0) "▲ " else "▼ ") + Math.abs(pct) + "%  " + getString(R.string.vs_yesterday), 12f, if (pct >= 0) C.green else C.amber)
+            // today is not over yet: show yesterday's number instead of a percent that always looks like a fall
+            val t = label(getString(R.string.yesterday_n, size(yest)), 12f, C.muted)
             t.setPadding(dp(10), 0, 0, dp(4))
             tr.addView(t)
         }
@@ -402,6 +400,7 @@ class ServerActivity : Base() {
         val act = logs?.optJSONArray("activity") ?: JSONArray()
         for (i in 0 until minOf(8, act.length())) {
             val o = act.optJSONObject(i) ?: continue
+            if (blankLog(o.optString("a"))) continue
             al.add(o.optLong("t") to (o.optString("a") to C.text))
         }
         val c6 = card(pane, getString(R.string.recent_alerts))

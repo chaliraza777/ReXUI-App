@@ -163,7 +163,6 @@
     <string name="uptime">زمان کار</string>
     <string name="disk">دیسک</string>
     <string name="traffic_today">ترافیک امروز</string>
-    <string name="vs_yesterday">نسبت به دیروز</string>
     <string name="last_24h">۲۴ ساعت گذشته، ساعتی</string>
     <string name="speed_24h">سرعت، ۲۴ ساعت گذشته</string>
     <string name="other">سایر</string>
@@ -174,7 +173,7 @@
     <string name="high_cpu">پردازنده بالا: %1$d%%</string>
     <string name="high_ram">رم بالا: %1$d%%</string>
     <string name="high_disk">دیسک تقریباً پر: %1$d%%</string>
-    <string name="recent_alerts">هشدارهای اخیر</string>
+    <string name="recent_alerts">فعالیت‌های اخیر</string>
     <string name="all_good">همه‌چیز خوب است</string>
     <string name="problems">مشکلات</string>
     <string name="activity">فعالیت</string>
@@ -341,4 +340,6 @@
     <string name="upd_allow">به ReXUI App اجازهٔ نصب به‌روزرسانی بدهید، سپس دوباره دانلود را بزنید</string>
     <string name="upd_loading">در حال دانلود v%1$s…</string>
     <string name="upd_installing">در حال نصب…</string>
+    <string name="copy_user_link">کپی لینک کاربر</string>
+    <string name="yesterday_n">دیروز: %1$s</string>
 </resources>

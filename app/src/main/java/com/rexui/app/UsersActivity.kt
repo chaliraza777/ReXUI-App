@@ -377,8 +377,7 @@ class UsersActivity : Base() {
             r.orientation = LinearLayout.HORIZONTAL
             r.gravity = Gravity.CENTER_VERTICAL
             r.setPadding(dp(10), dp(10), dp(10), dp(10))
-            val icv = label(ic, 15f, col)
-            r.addView(icv, LinearLayout.LayoutParams(dp(28), ViewGroup.LayoutParams.WRAP_CONTENT))
+            r.addView(sym(ic, 17, col), LinearLayout.LayoutParams(dp(24), dp(22)).also { it.marginEnd = dp(8) })
             r.addView(label(t, 14f, col))
             r.setOnClickListener { pw.dismiss(); go() }
             pb.addView(r)

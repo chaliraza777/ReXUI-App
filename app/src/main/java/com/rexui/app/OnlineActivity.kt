@@ -151,7 +151,7 @@ class OnlineActivity : Base() {
         kk.maxLines = 1
         t.addView(kk)
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        lp.marginEnd = dp(6)
+        if (row.childCount > 0) lp.marginStart = dp(6)
         row.addView(t, lp)
     }
 

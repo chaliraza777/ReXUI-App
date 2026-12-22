@@ -8,4 +8,8 @@
 - "+10 GB" no longer changes an unlimited user
 - Panel backups: pick which server's backup to share. Shared files are cleared from the app's cache
 - The app asks before it accepts a new certificate in "Edit server"
+- Daily report: a late one is about the right day, and a server that does not answer is tried again
+- Ping chart shows the real ping
+- New icons in one style, new "Add server" window with a button to show the password, tidier Settings and Servers
+- Share screen: the button is now called "Copy user link"
 - More texts translated in all 5 languages

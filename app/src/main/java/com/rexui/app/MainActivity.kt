@@ -101,7 +101,7 @@ class MainActivity : Base() {
         if (PhoneBackup.on(this)) PhoneBackup.schedule(this)
         Crash.showLast(this)
         val c = applicationContext
-        pool.execute { cleanShared(c) }
+        pool.execute { cleanShared(c); try { deleteSharedPreferences("rexui_ping") } catch (e: Exception) { } }   // old list: wrong pings
     }
 
     private fun emptyView(): View {
@@ -211,7 +211,7 @@ class MainActivity : Base() {
         kk.ellipsize = TextUtils.TruncateAt.END
         t.addView(kk)
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        lp.marginEnd = dp(6)
+        if (sum.childCount > 0) lp.marginStart = dp(6)
         sum.addView(t, lp)
         return vv
     }
@@ -330,12 +330,10 @@ class MainActivity : Base() {
     }
 
     private fun field(box: LinearLayout, hint: Int, type: Int, v: String): EditText {
-        val e = EditText(this)
-        e.setHint(hint)
-        e.inputType = type
-        e.setSingleLine()
-        e.setText(v)
-        box.addView(e)
+        val e = input(getString(hint), type, v)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(10)
+        if (type and 0xFFF == InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD) box.addView(withEye(e), lp) else box.addView(e, lp)
         return e
     }
 

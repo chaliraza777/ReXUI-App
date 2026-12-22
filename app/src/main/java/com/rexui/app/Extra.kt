@@ -12,10 +12,10 @@ import java.io.File
 
 /** 7: ping from this phone to each server, kept for 24 hours (one point every 4 minutes at most). */
 object Pings {
-    private fun p(c: Context) = c.getSharedPreferences("rexui_ping", Context.MODE_PRIVATE)
+    private fun p(c: Context) = c.getSharedPreferences("rexui_ping2", Context.MODE_PRIVATE)
 
     fun record(c: Context, id: String, ms: Int) {
-        if (ms < 0) return
+        if (ms < 2) return   // a VPN on this phone answers by itself in 0-1 ms: not the server
         val now = System.currentTimeMillis() / 1000
         val l = list(c, id).filter { now - it.first < 86400 }.toMutableList()
         if (l.isNotEmpty() && now - l.last().first < 240) return

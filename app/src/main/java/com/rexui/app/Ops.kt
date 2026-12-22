@@ -51,6 +51,9 @@ fun Activity.ooklaTest(s: Server) {
 
 
 
+/** Some panel actions are logged only as "Inbound", with nothing else: not worth a line. */
+fun blankLog(t: String) = t.trim().ifEmpty { "Inbound" } == "Inbound"
+
 /** Why a request failed, in the user's words. */
 fun android.content.Context.loadErr(e: Throwable): String = when (e) {
     is Api.TwoFa -> getString(R.string.open_once)

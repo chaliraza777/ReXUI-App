@@ -45,6 +45,18 @@ object Alerts {
         WorkManager.getInstance(c).enqueueUniquePeriodicWork("expiry", ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
+    /** A late run must not move the next ones too: put the next run back on its hour. Called at the end of a daily job. */
+    fun again(c: Context, name: String, job: Class<out Worker>, minute: Int) {
+        val now = java.time.LocalDateTime.now()
+        var at = now.toLocalDate().atTime(minute / 60, minute % 60)
+        if (!at.isAfter(now.plusMinutes(30))) at = at.plusDays(1)
+        val req = PeriodicWorkRequest.Builder(job, 24, TimeUnit.HOURS)
+            .setNextScheduleTimeOverride(at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
+
     fun cancelExpiry(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("expiry") }
 
     fun expiry(c: Context, soon: Int, low: Int) {
@@ -98,9 +110,8 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val down = Store.down(c).toMutableSet()
         down.retainAll(list.map { it.id }.toSet())
         for (s in list) {
-            val t0 = System.currentTimeMillis()
             var up = alive(s)
-            if (up) Pings.record(c, s.id, (System.currentTimeMillis() - t0).toInt())
+            if (up) Net.ping(s.url)?.let { Pings.record(c, s.id, it.toInt()) }
             if (!up) { Thread.sleep(5000); up = alive(s) }
             if (al) {
                 if (!up && s.id !in down) { down.add(s.id); Alerts.show(c, s, false) }
@@ -143,6 +154,7 @@ class ExpiryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params)
             } catch (e: Exception) { }
         }
         if (soon + low > 0) Alerts.expiry(c, soon, low)
+        if (Store.expiryOn(c)) Alerts.again(c, "expiry", ExpiryWorker::class.java, 9 * 60)
         return Result.success()
     }
 }

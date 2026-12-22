@@ -166,7 +166,6 @@
     <string name="uptime">Uptime</string>
     <string name="disk">Disk</string>
     <string name="traffic_today">Traffic today</string>
-    <string name="vs_yesterday">vs yesterday</string>
     <string name="last_24h">Last 24 hours, by hour</string>
     <string name="speed_24h">Speed, last 24 hours</string>
     <string name="other">Other</string>
@@ -177,7 +176,7 @@
     <string name="high_cpu">CPU high: %1$d%%</string>
     <string name="high_ram">RAM high: %1$d%%</string>
     <string name="high_disk">Disk almost full: %1$d%%</string>
-    <string name="recent_alerts">Recent alerts</string>
+    <string name="recent_alerts">Recent activity</string>
     <string name="all_good">All good</string>
     <string name="problems">Problems</string>
     <string name="activity">Activity</string>
@@ -322,7 +321,7 @@
     <string name="up_now_down">down now</string>
     <string name="up_min">%1$d min</string>
     <string name="pb_weekly">Weekly auto backup</string>
-    <string name="pb_sub">Every week on Wi-Fi or mobile data, each panel backup is saved encrypted in %1$s (last 4 kept)</string>
+    <string name="pb_sub">Every week on Wi-Fi or mobile data, each panel backup is saved in %1$s (last 4 kept)</string>
     <string name="pb_working">Taking backups…</string>
     <string name="pb_done">Backups of %1$d server(s) saved to %2$s</string>
     <string name="pb_some_failed">Could not back up: %1$s</string>
@@ -342,4 +341,6 @@
     <string name="upd_allow">Allow ReXUI App to install updates, then tap Download again</string>
     <string name="upd_loading">Downloading v%1$s…</string>
     <string name="upd_installing">Installing…</string>
+    <string name="copy_user_link">Copy user link</string>
+    <string name="yesterday_n">Yesterday: %1$s</string>
 </resources>

@@ -163,7 +163,6 @@
     <string name="uptime">运行时间</string>
     <string name="disk">磁盘</string>
     <string name="traffic_today">今日流量</string>
-    <string name="vs_yesterday">较昨日</string>
     <string name="last_24h">过去 24 小时（按小时）</string>
     <string name="speed_24h">过去 24 小时速度</string>
     <string name="other">其他</string>
@@ -174,7 +173,7 @@
     <string name="high_cpu">CPU 过高：%1$d%%</string>
     <string name="high_ram">内存过高：%1$d%%</string>
     <string name="high_disk">磁盘快满：%1$d%%</string>
-    <string name="recent_alerts">最近提醒</string>
+    <string name="recent_alerts">最近活动</string>
     <string name="all_good">一切正常</string>
     <string name="problems">问题</string>
     <string name="activity">活动</string>
@@ -341,4 +340,6 @@
     <string name="upd_allow">请允许 ReXUI App 安装更新，然后再次点击“下载”</string>
     <string name="upd_loading">正在下载 v%1$s…</string>
     <string name="upd_installing">正在安装…</string>
+    <string name="copy_user_link">复制用户链接</string>
+    <string name="yesterday_n">昨天：%1$s</string>
 </resources>

@@ -148,7 +148,7 @@ object Store {
         try { PhoneBackup.deleteFor(ctx, s.id) } catch (e: Exception) { }
         prefs(ctx).edit().remove("card_" + s.id).remove("pb_last_" + s.id).apply()
         setDown(ctx, down(ctx) - s.id)
-        ctx.getSharedPreferences("rexui_ping", Context.MODE_PRIVATE).edit().remove(s.id).apply()
+        ctx.getSharedPreferences("rexui_ping2", Context.MODE_PRIVATE).edit().remove(s.id).apply()
         try {
             val path = try { java.net.URL(s.url).path.ifEmpty { "/" } } catch (e: Exception) { "/" }
             android.webkit.CookieManager.getInstance().setCookie(s.url, "sid=; Path=$path; Max-Age=0; Secure; HttpOnly")

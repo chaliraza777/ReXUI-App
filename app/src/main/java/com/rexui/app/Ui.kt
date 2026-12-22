@@ -354,3 +354,23 @@ fun Context.emptyBox(icon: String, text: String): android.widget.LinearLayout {
     v.addView(t)
     return v
 }
+
+/** A password box with an eye at its end: tap to see what was typed, tap again to hide it. */
+fun Context.withEye(e: android.widget.EditText): android.view.View {
+    val f = android.widget.FrameLayout(this)
+    e.setPaddingRelative(dp(12), dp(10), dp(48), dp(10))
+    f.addView(e, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+    val b = android.widget.FrameLayout(this)
+    var on = false
+    fun draw() { b.removeAllViews(); b.addView(sym(if (on) "▣" else "👁", 20, C.muted), android.widget.FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER)) }
+    draw()
+    b.setOnClickListener {
+        on = !on
+        val at = e.selectionEnd
+        e.transformationMethod = if (on) null else android.text.method.PasswordTransformationMethod.getInstance()
+        e.setSelection(at.coerceIn(0, e.text.length))
+        draw()
+    }
+    f.addView(b, android.widget.FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END))
+    return f
+}

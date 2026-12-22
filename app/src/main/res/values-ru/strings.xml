@@ -163,7 +163,6 @@
     <string name="uptime">Аптайм</string>
     <string name="disk">Диск</string>
     <string name="traffic_today">Трафик сегодня</string>
-    <string name="vs_yesterday">к вчера</string>
     <string name="last_24h">Последние 24 часа, по часам</string>
     <string name="speed_24h">Скорость за 24 часа</string>
     <string name="other">Другое</string>
@@ -341,4 +340,6 @@
     <string name="upd_allow">Разрешите ReXUI App устанавливать обновления, затем снова нажмите «Скачать»</string>
     <string name="upd_loading">Скачивание v%1$s…</string>
     <string name="upd_installing">Установка…</string>
+    <string name="copy_user_link">Копировать ссылку пользователя</string>
+    <string name="yesterday_n">Вчера: %1$s</string>
 </resources>
