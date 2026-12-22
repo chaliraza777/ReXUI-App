@@ -40,6 +40,12 @@
         <activity android:name=".ShareActivity" android:exported="false" />
         <activity android:name=".UserActivity" android:exported="false" />
         <activity android:name=".SpeedActivity" android:exported="false" />
+        <activity android:name=".InboundsActivity" android:exported="false" />
+        <activity
+            android:name=".InboundEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <activity android:name=".EditUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <provider
             android:name="androidx.core.content.FileProvider"

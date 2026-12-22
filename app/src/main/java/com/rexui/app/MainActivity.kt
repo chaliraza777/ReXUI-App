@@ -341,6 +341,7 @@ class MainActivity : Base() {
             SheetItem("🖥", getString(R.string.open_panel), C.accent) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
             SheetItem("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
             SheetItem("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id)) },
+            SheetItem("🔗", getString(R.string.inbounds)) { startActivity(Intent(this, InboundsActivity::class.java).putExtra("server", s.id)) },
             SheetItem("⚡", getString(R.string.speed_test)) { startActivity(Intent(this, SpeedActivity::class.java).putExtra("id", s.id)) },
             SheetItem("↻", getString(R.string.restart_xray), C.amber) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))

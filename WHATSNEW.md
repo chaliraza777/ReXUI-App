@@ -1,3 +1,4 @@
+- Inbounds in the app: list with on / off, add, edit, clone, order and delete, with the same options as the panel (Basics, Stream, Security, Sniffing, Advanced). A free port is picked for you, and Reality targets can be checked and found. Open it from a server: Inbounds
 - New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; solid 3D purple icons everywhere
 - A big card on top with today's traffic and live speed, and new tabs
 - Servers: new card. Round CPU, RAM and disk gauges and the data on the left, live speed below "Online", and on the right a download and an upload line of the last minute; all servers share one scale, so the higher line is the busier server

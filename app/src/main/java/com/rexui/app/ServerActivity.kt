@@ -159,6 +159,7 @@ class ServerActivity : Base() {
             Triple("⚡", getString(R.string.speed_test)) { startActivity(Intent(this, SpeedActivity::class.java).putExtra("id", s.id)) },
             Triple("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) },
             Triple("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
+            Triple("🔗", getString(R.string.inbounds)) { startActivity(Intent(this, InboundsActivity::class.java).putExtra("server", s.id)) },
             Triple("↻", getString(R.string.restart_xray)) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
                     .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
