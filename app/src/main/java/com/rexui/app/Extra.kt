@@ -36,8 +36,8 @@ object Cache {
     private fun f(c: Context, id: String) = File(File(c.filesDir, "state").also { it.mkdirs() }, id.filter { it.isLetterOrDigit() } + ".enc")
 
     /** at most once a minute (the Users tab asks every 3 seconds) */
-    fun save(c: Context, id: String, body: String) {
-        try { val x = f(c, id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeBytes(Store.encBytes(body.toByteArray(Charsets.UTF_8))) } catch (e: Exception) { }
+    fun save(c: Context, id: String, st: JSONObject) {
+        try { val x = f(c, id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeBytes(Store.encBytes(st.toString().toByteArray(Charsets.UTF_8))) } catch (e: Exception) { }
     }
 
     /** (state, saved at unix seconds) or null when there is nothing or it is older than 2 days. */
@@ -53,10 +53,9 @@ object Cache {
 
 /** api/state for a screen: saved when it works; when the server can not be reached the saved copy comes back with "_cached" (its time). */
 fun Context.stateOf(s: Server): JSONObject = try {
-    val r = Api.call(s, "api/state")
-    Cache.save(this, s.id, r.body)
-    JSONObject(r.body)
+    States.get(s).also { Cache.save(this, s.id, it) }
 } catch (e: Api.TwoFa) { throw e
+} catch (e: Net.PinError) { throw e   // certificate changed: say so, do not call it "offline"
 } catch (e: Net.Msg) { throw e
 } catch (e: Exception) {
     val k = Cache.load(this, s.id) ?: throw e

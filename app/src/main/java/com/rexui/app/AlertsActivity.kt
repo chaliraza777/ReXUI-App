@@ -13,14 +13,13 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Collections
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Alerts tab: problems and recent activity of every server in one list. */
 class AlertsActivity : Base() {
     private class A(val s: Server, val t: Long, val text: String, val color: Int, val kind: String, val user: String = "")
 
-    private val pool = Executors.newFixedThreadPool(4)
+    private val pool = newPool(12)
     private lateinit var pane: LinearLayout
     private lateinit var chips: LinearLayout
     private lateinit var swipe: SwipeRefreshLayout
@@ -85,7 +84,7 @@ class AlertsActivity : Base() {
         for (s in servers) pool.execute {
             val now = System.currentTimeMillis() / 1000
             try {
-                val st = Api.json(s, "api/state")
+                val st = States.get(s)
                 val cpu = st.optDouble("cpu", 0.0)
                 if (cpu >= 90) got.add(A(s, now, getString(R.string.high_cpu, cpu.toInt()), C.amber, "problem"))
                 st.optJSONArray("ram")?.let { if (it.optDouble(1) > 0 && it.optDouble(0) / it.optDouble(1) >= 0.9) got.add(A(s, now, getString(R.string.high_ram, (it.optDouble(0) * 100 / it.optDouble(1)).toInt()), C.amber, "problem")) }

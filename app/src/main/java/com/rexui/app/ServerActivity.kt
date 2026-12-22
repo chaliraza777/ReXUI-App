@@ -16,11 +16,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
-import java.util.concurrent.Executors
 
 /** One server: status, today's traffic by hour, 24 h speed, protocols, quick actions, recent activity. */
 class ServerActivity : Base() {
-    private val pool = Executors.newSingleThreadExecutor()
+    private val pool = newPool(1)
     private lateinit var s: Server
     private lateinit var pane: LinearLayout
     private lateinit var swipe: SwipeRefreshLayout
@@ -70,8 +69,7 @@ class ServerActivity : Base() {
                 hist = try { Api.json(s, "api/hist") } catch (e: Exception) { null }
                 logs = try { Api.json(s, "api/logs", JSONObject()) } catch (e: Exception) { null }
             } catch (e: Api.TwoFa) { err = getString(R.string.open_once) }
-            catch (e: Net.Msg) { err = if (e.message == "login") getString(R.string.login_bad) else e.message }
-            catch (e: Throwable) { err = getString(R.string.offline) }
+            catch (e: Throwable) { err = loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 swipe.isRefreshing = false

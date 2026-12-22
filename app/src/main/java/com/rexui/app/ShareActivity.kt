@@ -21,11 +21,10 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.net.URLEncoder
-import java.util.concurrent.Executors
 
 /** Everything to send a user: his page link + QR, password, SSH details, WireGuard / OpenVPN files. */
 class ShareActivity : Base() {
-    private val pool = Executors.newSingleThreadExecutor()
+    private val pool = newPool(1)
     private lateinit var s: Server
     private lateinit var uname: String
     private lateinit var pane: LinearLayout

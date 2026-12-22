@@ -327,4 +327,18 @@
     <string name="upd_restart">面板正在重启…</string>
     <string name="upd_elapsed">已用 %1$s</string>
     <string name="err_num">请检查数字：天数、设备数和速度必须是整数</string>
+    <string name="yes_continue">是，继续</string>
+    <string name="no_cancel">否，取消</string>
+    <string name="lock_gone">应用锁已开启，但这部手机没有设置锁屏。请设置手机锁屏，或关闭应用锁。</string>
+    <string name="lock_turn_off">关闭应用锁</string>
+    <string name="pb_private">应用私有存储（已加密）</string>
+    <string name="pb_share">分享面板备份</string>
+    <string name="pb_share_sub">某台服务器最新的备份，.json 文件。文件未加密，请妥善保管</string>
+    <string name="export_again">应用中途被关闭，请重新导出</string>
+    <string name="upd_busy">更新正在下载</string>
+    <string name="upd_failed">更新失败：%1$s</string>
+    <string name="upd_not_installed">更新未安装</string>
+    <string name="upd_allow">请允许 ReXUI App 安装更新，然后再次点击“下载”</string>
+    <string name="upd_loading">正在下载 v%1$s…</string>
+    <string name="upd_installing">正在安装…</string>
 </resources>

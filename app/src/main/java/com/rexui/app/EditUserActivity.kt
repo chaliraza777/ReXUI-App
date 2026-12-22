@@ -14,11 +14,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.Executors
 
 /** Change a user: password, days (add / set / never), GB, devices, inbounds, note. */
 class EditUserActivity : Base() {
-    private val pool = Executors.newSingleThreadExecutor()
+    private val pool = newPool(1)
     private lateinit var s: Server
     private lateinit var uname: String
     private lateinit var pane: LinearLayout

@@ -21,14 +21,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Collections
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Users of all servers in one list: search, filters, renew, +GB, enable / disable, delete, share. */
 class UsersActivity : Base() {
-    private val pool = Executors.newFixedThreadPool(4)
+    private val pool = newPool(12)
     private var all = listOf<PUser>()
     private var shown = listOf<PUser>()
     private var filter = "all"
@@ -194,42 +192,71 @@ class UsersActivity : Base() {
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         // no live refresh while a ⋮ menu is open: the list redraw moved the menu to another row
-        override fun run() { if (!swipe.isRefreshing && menu == null) load(true); live.postDelayed(this, 3000) }
+        override fun run() { if (menu == null) load(true, true); live.postDelayed(this, 3000) }
     }
     override fun onPause() { super.onPause(); live.removeCallbacks(tick); snack.flush(); menu?.dismiss(); menu = null }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
 
-    private fun load(quiet: Boolean = false) {
+    /** what one server answered last: its list as sent (the same object while nothing changed), the users made from it, and a note */
+    private class Got(val raw: JSONArray?, val sig: String, val day: java.time.LocalDate, val users: List<PUser>, val note: String)
+    private val data = HashMap<String, Got>()
+    private val turns = Turns()
+    private var srvSig = ""
+    private var drawnAt = 0L
+
+    /** Every server on its own: its users are shown as soon as it answers, a slow or dead one does not hold the others. */
+    private fun load(quiet: Boolean = false, live: Boolean = false) {
         servers = Store.load(this)
-        drawChips()
-        if (servers.isEmpty()) { all = listOf(); apply(); return }
-        if (!quiet) swipe.isRefreshing = true
-        val got = Collections.synchronizedList(mutableListOf<PUser>())
-        val notes = Collections.synchronizedList(mutableListOf<String>())
-        val left = AtomicInteger(servers.size)
-        for (s in servers) pool.execute {
-            try {
-                val st = stateOf(s)
-                val a = st.optJSONArray("users")
-                if (a != null) for (i in 0 until a.length()) a.optJSONObject(i)?.let { got.add(PUser(s, it)) }
-                val ct = st.optLong("_cached", 0L)
-                if (ct > 0) notes.add(Net.flag(s.cc) + " " + s.name + ": " + getString(R.string.cached_note, ago(ct)))
-            } catch (e: Api.TwoFa) {
-                notes.add(Net.flag(s.cc) + " " + s.name + ": " + getString(R.string.open_once))
-            } catch (e: Net.Msg) {
-                notes.add(Net.flag(s.cc) + " " + s.name + ": " + getString(R.string.login_bad))
-            } catch (e: Exception) {
-                notes.add(Net.flag(s.cc) + " " + s.name + ": " + getString(R.string.offline))
-            }
-            if (left.decrementAndGet() == 0) runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                all = got.toList()
-                note.text = notes.joinToString("\n")
-                note.visibility = if (notes.isEmpty()) View.GONE else View.VISIBLE
-                swipe.isRefreshing = false
-                apply()
-            }
+        val sig = servers.joinToString("\n") { it.sig }
+        if (sig != srvSig) {
+            srvSig = sig
+            data.keys.retainAll(servers.map { it.id }.toSet())
+            drawChips(); collect()
         }
+        if (servers.isEmpty()) { swipe.isRefreshing = false; collect(); return }
+        if (!quiet) swipe.isRefreshing = true
+        for (s in servers) if (turns.start(s.id, live)) ask(s, data[s.id])
+        // nothing new: only the "5 min ago" texts move on
+        if (live && System.currentTimeMillis() - drawnAt > 30_000) { drawnAt = System.currentTimeMillis(); ad.notifyDataSetChanged() }
+    }
+
+    private fun ask(s: Server, old: Got?) = pool.execute {
+        val day = java.time.LocalDate.now()
+        val who = Net.flag(s.cc) + " " + s.name + ": "
+        var ok = false
+        val now = try {
+            val st = stateOf(s)
+            val ct = st.optLong("_cached", 0L)
+            ok = ct == 0L
+            val note = if (ct > 0) who + getString(R.string.cached_note, ago(ct)) else ""
+            val a = st.optJSONArray("users")
+            if (old != null && a != null && a === old.raw && old.sig == s.sig && old.day == day) (if (old.note == note) old else Got(a, s.sig, day, old.users, note))
+            else Got(a, s.sig, day, if (a == null) listOf() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, note)
+        } catch (e: Net.Msg) {
+            Got(null, s.sig, day, listOf(), who + getString(R.string.login_bad))
+        } catch (e: Exception) {
+            Got(null, s.sig, day, listOf(), who + loadErr(e))
+        }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            val more = turns.done(s.id, ok)
+            val ended = swipe.isRefreshing && turns.idle() && !more
+            if (ended) swipe.isRefreshing = false
+            if (servers.any { it.id == s.id }) {
+                val was = data[s.id]
+                data[s.id] = now
+                if (ended || was == null || now.users !== was.users && !(now.users.isEmpty() && was.users.isEmpty()) || now.note != was.note) collect()
+            }
+            if (more) load(true)
+        }
+    }
+
+    private fun collect() {
+        all = servers.flatMap { data[it.id]?.users ?: listOf() }
+        val notes = servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }
+        note.text = notes.joinToString("\n")
+        note.visibility = if (notes.isEmpty()) View.GONE else View.VISIBLE
+        apply()
     }
 
     private fun apply() {
@@ -258,6 +285,7 @@ class UsersActivity : Base() {
             else -> getString(R.string.no_users)
         }
         empty.visibility = if (shown.isEmpty() && !swipe.isRefreshing) View.VISIBLE else View.GONE
+        drawnAt = System.currentTimeMillis()
         Nav.setOnline(all.count { it.on > 0 })
         ad.notifyDataSetChanged()
     }
@@ -325,10 +353,10 @@ class UsersActivity : Base() {
 
     private fun work(u: PUser, job: () -> Unit) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
-        pool.execute {
-            val err = try { job(); null } catch (e: Net.Msg) { e.message } catch (e: Api.TwoFa) { getString(R.string.open_once) } catch (e: Exception) { getString(R.string.offline) }
+        Work.act(u.s.id) {
+            val err = try { job(); null } catch (e: Exception) { loadErr(e) }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (gone(err)) return@runOnUiThread
                 Toast.makeText(this, err ?: getString(R.string.done_ok), Toast.LENGTH_SHORT).show()
                 if (err == null) buzz()
                 load()
@@ -381,16 +409,24 @@ class UsersActivity : Base() {
     /** Run a change after the UNDO message goes away (4 s), unless UNDO is tapped. */
     private fun later(us: List<PUser>, text: String, job: (PUser) -> Unit) {
         snack.show(text, onUndo = { }, onCommit = {
-            pool.execute {
+            // one queue per server; it goes on even when this screen is closed right after the tap
+            for ((id, l) in us.groupBy { it.s.id }) Work.act(id) {
                 var err: String? = null
-                for (u in us) try { job(u) } catch (e: Net.Msg) { err = e.message } catch (e: Api.TwoFa) { err = getString(R.string.open_once) } catch (e: Exception) { err = getString(R.string.offline) }
+                for (u in l) try { job(u) } catch (e: Exception) { err = u.name + ": " + loadErr(e) }
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (gone(err)) return@runOnUiThread
                     if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show() else buzz()
                     load(true)
                 }
             }
         })
+    }
+
+    /** Screen closed? Then an error is still told, without touching the old screen. */
+    private fun gone(err: String?): Boolean {
+        if (!isFinishing && !isDestroyed) return false
+        if (err != null) Toast.makeText(applicationContext, err, Toast.LENGTH_LONG).show()
+        return true
     }
 
     private fun toggle(u: PUser) { Api.json(u.s, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) }
@@ -498,87 +534,149 @@ class UsersActivity : Base() {
         else -> getString(R.string.days_left, u.days) to C.muted
     }
 
-    inner class Ad : BaseAdapter() {
-        override fun getCount() = rows.size
-        override fun getItem(position: Int): Any = rows[position]
-        override fun getItemId(position: Int) = position.toLong()
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+    /** Server title row. Made once, then only its texts change. */
+    private inner class HeadRow {
+        val name = label("", 14f, C.text, true)
+        val count = pill("", C.muted)
+        val arrow = label("", 14f, C.muted)
+        val view = LinearLayout(this@UsersActivity).also { h ->
+            h.orientation = LinearLayout.HORIZONTAL
+            h.gravity = Gravity.CENTER_VERTICAL
+            h.setPadding(dp(4), dp(8), dp(4), 0)
+            h.addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            h.addView(count)
+            h.addView(arrow)
+            h.tag = this
+        }
+        private var pc = 0
+        fun bind(r: Row) {
+            name.put(Net.flag(r.s.cc) + "  " + r.s.name)
+            count.put("● " + r.on + "/" + r.n)
+            val c = if (r.on > 0) C.green else C.muted
+            if (c != pc) { pc = c; tint(count, c) }
+            arrow.put("  " + (if (r.s.id in closed) "▸" else "▾"))
+        }
+    }
+
+    private fun tint(p: TextView, c: Int) {
+        p.setTextColor(c)
+        p.background = box((c and 0x00FFFFFF) or 0x24000000, dp(20).toFloat())
+    }
+
+    /** User row. Made once and used again while scrolling and on every live update. */
+    private inner class UserRow {
+        private val cb = label("☐", 20f, C.muted)
+        private val av = avatar("", C.card2, 38)
+        private val n = label("", 15f, C.text, true)
+        private val tr = pill(getString(R.string.trial), C.amber)
+        private val st = pill("", C.muted)
+        private val sk = label("", 12f, C.muted)
+        private val dt = label("", 12f, C.muted)
+        private val fill = View(this@UsersActivity)
+        private val rest = View(this@UsersActivity)
+        private val bar = LinearLayout(this@UsersActivity)
+        private val pt = label("", 11f, C.muted)
+        private val sp = label("", 11f, C.green)
+        private val more = label("⋮", 20f, C.muted)
+        private var u: PUser? = null
+        private var sel: Boolean? = null
+        private var avc = 0; private var stc = 0; private var barc = 0; private var part = -1f
+        private val card = LinearLayout(this@UsersActivity)
+        val view: View get() = card
+
+        init {
             val c = this@UsersActivity
-            val row = rows[position]
-            val u = row.u
-            if (u == null) {
-                val h = LinearLayout(c)
-                h.orientation = LinearLayout.HORIZONTAL
-                h.gravity = Gravity.CENTER_VERTICAL
-                h.setPadding(dp(4), dp(8), dp(4), 0)
-                h.addView(label(Net.flag(row.s.cc) + "  " + row.s.name, 14f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                h.addView(pill("● " + row.on + "/" + row.n, if (row.on > 0) C.green else C.muted))
-                h.addView(label("  " + (if (row.s.id in closed) "▸" else "▾"), 14f, C.muted))
-                return h
-            }
-            val card = LinearLayout(c)
+            val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+            fun line(top: Int): LinearLayout { val l = LinearLayout(c); l.orientation = LinearLayout.HORIZONTAL; l.gravity = Gravity.CENTER_VERTICAL; l.setPadding(0, top, 0, 0); return l }
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
-            val sel = bulk && key(u) in picked
-            card.background = press(if (sel) C.sel else C.card, dp(16).toFloat(), if (sel) C.accent else C.line, 1)
             card.setPadding(dp(12), dp(10), dp(4), dp(10))
-            if (bulk) {
-                val cb = label(if (sel) "☑" else "☐", 20f, if (sel) C.accent else C.muted)
-                cb.setPadding(0, 0, dp(10), 0)
-                card.addView(cb)
-            }
-            val av = avatar(u.name, if (u.disabled) C.card2 else PAL[Math.floorMod(u.name.hashCode(), PAL.size)], 38)
+            cb.setPadding(0, 0, dp(10), 0)
+            card.addView(cb)
             card.addView(av)
             val col = LinearLayout(c)
             col.orientation = LinearLayout.VERTICAL
             col.setPadding(dp(12), 0, dp(6), 0)
-            val top = LinearLayout(c)
-            top.orientation = LinearLayout.HORIZONTAL
-            top.gravity = Gravity.CENTER_VERTICAL
-            val n = label(u.name, 15f, if (u.disabled) C.muted else C.text, true)
+            val l1 = line(0)
             n.maxLines = 1
-            top.addView(n, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (u.trial) { val t = pill(getString(R.string.trial), C.amber); top.addView(t); (t.layoutParams as? LinearLayout.LayoutParams)?.marginEnd = dp(4) }
-            val (stt, stc) = status(u)
-            top.addView(pill("● $stt", stc))
-            col.addView(top)
-            val (dt, dc) = daysText(u)
-            val l2 = LinearLayout(c)
-            l2.orientation = LinearLayout.HORIZONTAL
-            l2.gravity = Gravity.CENTER_VERTICAL
-            l2.setPadding(0, dp(3), 0, 0)
-            val seen = if (u.on == 0 && u.seen > 0) "  ·  " + getString(R.string.seen_ago, ago(u.seen)) else ""
-            val sk = label((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind) + seen, 12f, C.muted)
+            l1.addView(n, LinearLayout.LayoutParams(0, wrap, 1f))
+            l1.addView(tr, LinearLayout.LayoutParams(wrap, wrap).also { it.marginEnd = dp(4) })
+            l1.addView(st)
+            col.addView(l1)
+            val l2 = line(dp(3))
             sk.maxLines = 1
-            l2.addView(sk, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            l2.addView(label(dt, 12f, dc, dc != C.muted))
+            l2.addView(sk, LinearLayout.LayoutParams(0, wrap, 1f))
+            l2.addView(dt)
             col.addView(l2)
-            val l3 = LinearLayout(c)
-            l3.orientation = LinearLayout.HORIZONTAL
-            l3.gravity = Gravity.CENTER_VERTICAL
-            l3.setPadding(0, dp(6), 0, 0)
-            if (u.lim > 0) {
-                l3.addView(pbar(u.usedPart, barColor(u.usedPart)), LinearLayout.LayoutParams(0, dp(5), 1f))
-                val pt = label("  " + gb(u.used) + "/" + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%", 11f, C.muted)
-                l3.addView(pt)
-            } else {
-                l3.addView(pbar(0.0, C.accent), LinearLayout.LayoutParams(0, dp(5), 1f))
-                l3.addView(label("  " + gb(u.used) + " GB · ∞", 11f, C.muted))
-            }
+            val l3 = line(dp(6))
+            bar.background = box(C.card2, dp(3).toFloat())
+            bar.addView(fill, LinearLayout.LayoutParams(0, dp(5), 0.001f))
+            bar.addView(rest, LinearLayout.LayoutParams(0, dp(5), 1f))
+            l3.addView(bar, LinearLayout.LayoutParams(0, dp(5), 1f))
+            l3.addView(pt)
             col.addView(l3)
-            if (u.on > 0) {
-                val sp = label("↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " + getString(R.string.today) + " " + size(u.today), 11f, C.green)
-                sp.setPadding(0, dp(4), 0, 0)
-                col.addView(sp)
+            sp.setPadding(0, dp(4), 0, 0)
+            col.addView(sp)
+            card.addView(col, LinearLayout.LayoutParams(0, wrap, 1f))
+            more.gravity = Gravity.CENTER
+            more.setOnClickListener { u?.let { x -> quick(more, x) } }
+            card.addView(more, LinearLayout.LayoutParams(dp(34), dp(44)))
+            card.tag = this
+        }
+
+        private fun show(v: View, on: Boolean) { val x = if (on) View.VISIBLE else View.GONE; if (v.visibility != x) v.visibility = x }
+
+        fun bind(u: PUser) {
+            this.u = u
+            val s = bulk && key(u) in picked
+            if (sel != s) {
+                sel = s
+                card.background = press(if (s) C.sel else C.card, dp(16).toFloat(), if (s) C.accent else C.line, 1)
+                cb.put(if (s) "☑" else "☐"); cb.setTextColor(if (s) C.accent else C.muted)
             }
-            card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (!bulk) {
-                val more = label("⋮", 20f, C.muted)
-                more.gravity = Gravity.CENTER
-                more.setOnClickListener { quick(more, u) }
-                card.addView(more, LinearLayout.LayoutParams(dp(34), dp(44)))
+            show(cb, bulk); show(more, !bulk); show(tr, u.trial); show(sp, u.on > 0)
+            av.put(u.name.take(1).uppercase())
+            val ac = if (u.disabled) C.card2 else PAL[Math.floorMod(u.name.hashCode(), PAL.size)]
+            if (ac != avc) { avc = ac; av.background = box(ac, dp(19).toFloat()) }
+            n.put(u.name); n.setTextColor(if (u.disabled) C.muted else C.text)
+            val (stt, sc) = status(u)
+            st.put("● $stt")
+            if (sc != stc) { stc = sc; tint(st, sc) }
+            val seen = if (u.on == 0 && u.seen > 0) "  ·  " + getString(R.string.seen_ago, ago(u.seen)) else ""
+            sk.put((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind) + seen)
+            val (t, dc) = daysText(u)
+            dt.put(t); dt.setTextColor(dc)
+            dt.setTypeface(null, if (dc != C.muted) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            val p = (if (u.lim > 0) u.usedPart else 0.0).coerceIn(0.0, 1.0).toFloat()
+            val bc = barColor(p.toDouble())
+            if (bc != barc) { barc = bc; fill.background = box(bc, dp(3).toFloat()) }
+            if (p != part) {
+                part = p
+                fill.layoutParams = LinearLayout.LayoutParams(0, dp(5), maxOf(p, 0.001f))
+                rest.layoutParams = LinearLayout.LayoutParams(0, dp(5), maxOf(1f - p, 0.001f))
             }
-            return card
+            pt.put("  " + gb(u.used) + (if (u.lim > 0) "/" + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " GB · ∞"))
+            if (u.on > 0) sp.put("↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " + getString(R.string.today) + " " + size(u.today))
+        }
+    }
+
+    private inner class Ad : BaseAdapter() {
+        override fun getCount() = rows.size
+        override fun getItem(position: Int): Any = rows[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(position: Int) = if (rows[position].u == null) 0 else 1
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+            val row = rows[position]
+            val u = row.u
+            if (u == null) {
+                val h = convertView?.tag as? HeadRow ?: HeadRow()
+                h.bind(row)
+                return h.view
+            }
+            val r = convertView?.tag as? UserRow ?: UserRow()
+            r.bind(u)
+            return r.view
         }
     }
 

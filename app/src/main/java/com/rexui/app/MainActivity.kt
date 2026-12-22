@@ -31,8 +31,6 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import java.net.URL
 import java.util.Locale
 import java.util.UUID
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Servers tab: summary on top, one card per server. Tap = server screen, ⋮ / long press = actions. */
 class MainActivity : Base() {
@@ -43,8 +41,11 @@ class MainActivity : Base() {
     /** last speeds (rx + tx) of each server, for the small line on the card. */
     private val spark = HashMap<String, ArrayList<Double>>()
     private val lastLogin = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val pool = Executors.newFixedThreadPool(4)
-    private val pending = AtomicInteger(0)
+    private val pool = newPool(12)
+    private val turns = Turns()
+    /** servers in a full check now, and when each was last checked */
+    private val checking = HashSet<String>()
+    private val checkedAt = HashMap<String, Long>()
     private lateinit var lv: ListView
     private lateinit var empty: View
     private lateinit var swipe: SwipeRefreshLayout
@@ -99,6 +100,8 @@ class MainActivity : Base() {
         if (Report.on(this)) Report.schedule(this)
         if (PhoneBackup.on(this)) PhoneBackup.schedule(this)
         Crash.showLast(this)
+        val c = applicationContext
+        pool.execute { cleanShared(c) }
     }
 
     private fun emptyView(): View {
@@ -132,15 +135,23 @@ class MainActivity : Base() {
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
-            if (!swipe.isRefreshing) for (s in list) {
+            for (s in list) {
                 val x = st[s.id] ?: continue
-                if (x.stats == null) continue
                 val id = s.id; val url = s.url; val pin = s.pin
+                if (x.stats == null) {
+                    // offline or not logged in: look again every 30 seconds, so it comes back by itself
+                    if (id !in checking && System.currentTimeMillis() - (checkedAt[id] ?: 0L) > 30_000) status(s, false)
+                    continue
+                }
+                if (id in checking || !turns.start(id, true)) continue   // still waiting for its last answer
                 val ck = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
                 pool.execute {
                     val n = try { Net.stats(url, pin, ck) } catch (e: Exception) { null }
-                    if (n != null) runOnUiThread {
+                    runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
+                        turns.done(id, n != null)
+                        // no answer: a full check says if it is offline or only needs a new login (before, the card stayed "Online" with old numbers)
+                        if (n == null) { list.firstOrNull { it.id == id }?.let { if (id !in checking) status(it, false) }; return@runOnUiThread }
                         st[id]?.stats = n
                         addSpark(id, n)
                         draw()
@@ -166,32 +177,33 @@ class MainActivity : Base() {
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         sum.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         if (check && list.isNotEmpty()) {
-            pending.set(list.size)
             if (!quiet) swipe.isRefreshing = true
-            for (s in list) status(s)
+            for (s in list) if (s.id !in checking) status(s)
         } else swipe.isRefreshing = false
         draw()
     }
 
     /** Top strip: servers online, users online, today's traffic, average ping. */
+    private val tiles = ArrayList<TextView>()
     private fun summary() {
-        sum.removeAllViews()
+        if (tiles.isEmpty()) for (k in listOf(R.string.tab_servers, R.string.online, R.string.today, R.string.ping)) tiles.add(tile(getString(k)))
         val on = list.count { st[it.id]?.color == C.green }
         val ss = list.mapNotNull { st[it.id]?.stats }
         val pings = list.mapNotNull { st[it.id]?.ping?.takeIf { p -> p >= 0 } }
-        tile(getString(R.string.tab_servers), "$on/${list.size}", if (on == list.size) C.green else C.amber)
-        tile(getString(R.string.online), ss.sumOf { it.online }.toString(), C.accent)
+        fun set(i: Int, v: String, col: Int) { tiles[i].put(v); tiles[i].setTextColor(col) }
+        set(0, "$on/${list.size}", if (on == list.size) C.green else C.amber)
+        set(1, ss.sumOf { it.online }.toString(), C.accent)
         if (ss.isNotEmpty()) Nav.setOnline(ss.sumOf { it.online })
-        tile(getString(R.string.today), size(ss.sumOf { it.today }), C.purple)
-        tile(getString(R.string.ping), if (pings.isEmpty()) "–" else getString(R.string.ms, pings.average().toInt()), C.teal)
+        set(2, size(ss.sumOf { it.today }), C.purple)
+        set(3, if (pings.isEmpty()) "–" else getString(R.string.ms, pings.average().toInt()), C.teal)
     }
 
-    private fun tile(k: String, v: String, col: Int) {
+    private fun tile(k: String): TextView {
         val t = LinearLayout(this)
         t.orientation = LinearLayout.VERTICAL
         t.background = box(C.card, dp(14).toFloat(), C.line, 1)
         t.setPadding(dp(10), dp(10), dp(6), dp(10))
-        val vv = label(v, 15f, col, true)
+        val vv = label("", 15f, C.text, true)
         vv.maxLines = 1
         t.addView(vv)
         val kk = label(k, 11f, C.muted)
@@ -201,9 +213,12 @@ class MainActivity : Base() {
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         lp.marginEnd = dp(6)
         sum.addView(t, lp)
+        return vv
     }
 
-    private fun status(s: Server) {
+    private fun status(s: Server, first: Boolean = true) {
+        checking.add(s.id)
+        checkedAt[s.id] = System.currentTimeMillis()
         val old = st[s.id]
         if (old == null) {
             // last numbers from the previous visit at once (muted), fresh ones replace them in a moment
@@ -211,7 +226,7 @@ class MainActivity : Base() {
             st[s.id] = if (k != null) St(getString(R.string.checking), C.muted, k.first, ping = k.second) else St(getString(R.string.checking), C.muted)
         }
         val id = s.id; val url = s.url; val pin = s.pin; val user = s.user; val pass = s.pass
-        val needGeo = s.cc.isEmpty()
+        val needGeo = first && s.cc.isEmpty()
         val cookie = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
         val mayLogin = System.currentTimeMillis() - (lastLogin[id] ?: 0L) > 30 * 60_000L
         pool.execute {
@@ -220,12 +235,12 @@ class MainActivity : Base() {
             try {
                 val t0 = System.currentTimeMillis()
                 // one request when the session is still good: the stats answer itself proves the panel is up
-                val first = try { Net.stats(url, pin, cookie) } catch (e: Net.PinError) { throw e } catch (e: Exception) { null }
-                if (first != null || Net.alive(url, pin, timeout = 7000)) {
+                val now = try { Net.stats(url, pin, cookie) } catch (e: Net.PinError) { throw e } catch (e: Exception) { null }
+                if (now != null || Net.alive(url, pin, timeout = 7000)) {
                     val png = Net.ping(url) ?: (System.currentTimeMillis() - t0)
                     res = St(getString(R.string.online), C.green, ping = png.toInt())
                     Pings.record(this, s.id, png.toInt())
-                    res.stats = first
+                    res.stats = now
                     if (res.stats == null && mayLogin) {
                         lastLogin[id] = System.currentTimeMillis()
                         try {
@@ -251,7 +266,8 @@ class MainActivity : Base() {
                 st[id] = res
                 res.stats?.let { addSpark(id, it); saveCardCache(id, it, res.ping) }
                 if (g != null) list.firstOrNull { it.id == id }?.let { it.cc = g.first; it.loc = g.second; Store.save(this, list) }
-                if (pending.decrementAndGet() <= 0) swipe.isRefreshing = false
+                checking.remove(id)
+                if (checking.isEmpty()) swipe.isRefreshing = false
                 draw()
             }
         }
@@ -373,7 +389,8 @@ class MainActivity : Base() {
                         if (r.code != 200 || !r.body.contains("ReXUI")) throw Net.Msg(getString(R.string.err_notpanel))
                         if (r.pinned) pin = r.pin
                         // same panel, different certificate: ask simply, before any password is sent
-                        if (!allowChanged && old != null && old.pin.isNotEmpty() && host(old.url) == h && r.pin != old.pin) {
+                        // (also when it had a normal certificate before and now shows a self-signed one)
+                        if (!allowChanged && old != null && host(old.url) == h && (if (old.pin.isNotEmpty()) r.pin != old.pin else r.pinned)) {
                             changed = true; null
                         } else {
                             sid = try { Net.login(u, pin, us, pw) } catch (e: Net.Msg) { throw Net.Msg(getString(R.string.err_login, e.message ?: "")) }
@@ -406,6 +423,7 @@ class MainActivity : Base() {
                         }
                         Store.put(this, s)
                         d.dismiss()
+                        checking.remove(s.id)   // a check of the old link does not count
                         if (note.isNotEmpty()) Toast.makeText(this, note, Toast.LENGTH_LONG).show()
                         reload(true)
                     }
@@ -432,116 +450,155 @@ class MainActivity : Base() {
     }
 
     // ---- Server cards ----
-    private fun bar(name: String, p: Int, col: Int): LinearLayout {
-        val r = LinearLayout(this)
-        r.orientation = LinearLayout.HORIZONTAL
-        r.gravity = Gravity.CENTER_VERTICAL
-        r.addView(label(name, 11f, C.muted), LinearLayout.LayoutParams(dp(34), ViewGroup.LayoutParams.WRAP_CONTENT))
-        r.addView(pbar(p / 100.0, if (p >= 90) C.red else col), LinearLayout.LayoutParams(0, dp(5), 1f))
-        val t = label("$p%", 11f, C.text)
-        t.gravity = Gravity.END
-        r.addView(t, LinearLayout.LayoutParams(dp(38), ViewGroup.LayoutParams.WRAP_CONTENT))
-        return r
+    /** CPU / RAM line: made once, then only the number and the bar move. */
+    private inner class Meter(name: String, private val col: Int) {
+        private val fill = View(this@MainActivity)
+        private val rest = View(this@MainActivity)
+        private val t = label("", 11f, C.text)
+        private var p = -1
+        val view = LinearLayout(this@MainActivity).also { r ->
+            r.orientation = LinearLayout.HORIZONTAL
+            r.gravity = Gravity.CENTER_VERTICAL
+            r.addView(label(name, 11f, C.muted), LinearLayout.LayoutParams(dp(34), ViewGroup.LayoutParams.WRAP_CONTENT))
+            val b = LinearLayout(this@MainActivity)
+            b.background = box(C.card2, dp(3).toFloat())
+            b.addView(fill); b.addView(rest)
+            r.addView(b, LinearLayout.LayoutParams(0, dp(5), 1f))
+            t.gravity = Gravity.END
+            r.addView(t, LinearLayout.LayoutParams(dp(38), ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        fun set(v: Int) {
+            if (v == p) return
+            if (p < 0 || (v >= 90) != (p >= 90)) fill.background = box(if (v >= 90) C.red else col, dp(3).toFloat())
+            p = v
+            val f = (v / 100f).coerceIn(0f, 1f)
+            fill.layoutParams = LinearLayout.LayoutParams(0, dp(5), maxOf(f, 0.001f))
+            rest.layoutParams = LinearLayout.LayoutParams(0, dp(5), maxOf(1f - f, 0.001f))
+            t.put("$v%")
+        }
     }
 
-    inner class Ad : BaseAdapter() {
+    /** One server card, used again on every live update. */
+    private inner class CardRow {
+        private val c = this@MainActivity
+        private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+        private var s: Server? = null
+        private val flag = flagBox("", 40)
+        private val name = label("", 16f, C.text, true)
+        private val sub = label("", 12f, C.muted)
+        private val state = pill("", C.muted)
+        private var stateC = 0
+        private val upd = pill("", C.amber)
+        private val body = LinearLayout(c)
+        private val net = label("", 13f, C.text, true)
+        private val up = label("", 11f, C.muted)
+        private val cpu = Meter(getString(R.string.cpu), C.accent)
+        private val ram = Meter(getString(R.string.ram), C.purple)
+        private val us = label("", 13f, C.muted)
+        private val line = Line(c)
+        private val today = label("", 13f, C.text, true)
+        private val month = label("", 10f, C.muted)
+        private val hint = label("", 12f, C.muted)
+        val view = LinearLayout(c)
+
+        init {
+            fun row(top: Int): LinearLayout { val r = LinearLayout(c); r.orientation = LinearLayout.HORIZONTAL; r.gravity = Gravity.CENTER_VERTICAL; r.setPadding(0, top, 0, 0); return r }
+            fun one(t: TextView) { t.maxLines = 1; t.ellipsize = TextUtils.TruncateAt.END }
+            view.orientation = LinearLayout.VERTICAL
+            view.background = press(C.card, dp(16).toFloat(), C.line, 1)
+            view.setPadding(dp(14), dp(12), dp(6), dp(12))
+            view.tag = this
+            val top = row(0)
+            top.addView(flag)
+            val nm = LinearLayout(c)
+            nm.orientation = LinearLayout.VERTICAL
+            nm.setPadding(dp(12), 0, dp(8), 0)
+            one(name); one(sub)
+            nm.addView(name); nm.addView(sub)
+            top.addView(nm, LinearLayout.LayoutParams(0, wrap, 1f))
+            top.addView(state)
+            // a newer ReXUI on GitHub: small badge, tap opens the server screen (Update there)
+            upd.setOnClickListener { s?.let { x -> startActivity(Intent(c, ServerActivity::class.java).putExtra("id", x.id)) } }
+            top.addView(upd, LinearLayout.LayoutParams(wrap, wrap).also { it.marginStart = dp(6) })
+            val more = label("⋮", 20f, C.muted)
+            more.gravity = Gravity.CENTER
+            more.setOnClickListener { val i = list.indexOfFirst { it.id == s?.id }; if (i >= 0) menu(i) }
+            top.addView(more, LinearLayout.LayoutParams(dp(34), dp(40)))
+            view.addView(top)
+
+            body.orientation = LinearLayout.VERTICAL
+            body.setPadding(0, dp(12), dp(8), 0)
+            val r1 = row(0)
+            r1.addView(net, LinearLayout.LayoutParams(0, wrap, 1f))
+            r1.addView(up)
+            body.addView(r1)
+            val bars = row(dp(10))
+            bars.addView(cpu.view, LinearLayout.LayoutParams(0, wrap, 1f).also { it.marginEnd = dp(12) })
+            bars.addView(ram.view, LinearLayout.LayoutParams(0, wrap, 1f))
+            body.addView(bars)
+            val r3 = row(dp(10))
+            r3.addView(us)
+            line.color = C.green
+            r3.addView(line, LinearLayout.LayoutParams(0, dp(24), 1f).also { it.setMargins(dp(12), 0, dp(12), 0) })
+            val td = LinearLayout(c)
+            td.orientation = LinearLayout.VERTICAL
+            td.gravity = Gravity.END
+            td.addView(today); td.addView(month)
+            r3.addView(td)
+            body.addView(r3)
+            view.addView(body)
+            hint.setPadding(0, dp(8), dp(8), 0)
+            view.addView(hint)
+        }
+
+        private fun show(v: View, on: Boolean) { val x = if (on) View.VISIBLE else View.GONE; if (v.visibility != x) v.visibility = x }
+
+        fun bind(s: Server, x: St?) {
+            this.s = s
+            flag.put(Net.flag(s.cc)); name.put(s.name); sub.put(s.loc.ifEmpty { host(s.url) })
+            show(state, x != null)
+            if (x != null) {
+                state.put("● " + x.text)
+                if (x.color != stateC) {
+                    stateC = x.color
+                    state.setTextColor(x.color)
+                    state.background = box((x.color and 0x00FFFFFF) or 0x24000000, dp(20).toFloat())
+                }
+            }
+            val nv = x?.stats?.rxNew ?: ""
+            show(upd, nv.isNotEmpty())
+            if (nv.isNotEmpty()) upd.put("⬆ v$nv")
+            val stt = x?.stats
+            show(body, stt != null)
+            show(hint, stt == null && x != null && x.hint.isNotEmpty())
+            if (x == null) return
+            if (stt == null) {
+                hint.put(x.hint)
+                hint.setTextColor(if (x.hint == getString(R.string.login_bad)) C.amber else C.muted)
+                return
+            }
+            val sp = android.text.SpannableStringBuilder()
+            fun add(t: String, col: Int) { val a = sp.length; sp.append(t); sp.setSpan(android.text.style.ForegroundColorSpan(col), a, sp.length, 0) }
+            if (x.ping >= 0) add("◉ " + getString(R.string.ms, x.ping) + "     ", if (x.ping < 150) C.green else if (x.ping < 300) C.amber else C.red)
+            add("↓ " + speed(stt.rx) + "     ", C.green)
+            add("↑ " + speed(stt.tx), C.accent)
+            if (net.text.toString() != sp.toString()) net.text = sp
+            up.put(if (stt.uptime > 0) "⏱ " + getString(R.string.up_for, uptime(stt.uptime)) else "")
+            cpu.set(stt.cpu); ram.set(stt.ram)
+            us.put("👥 " + stt.online + "/" + stt.users)
+            line.values = (spark[s.id] ?: arrayListOf()).toDoubleArray()
+            today.put(size(stt.today)); month.put(getString(R.string.month) + " " + size(stt.month))
+        }
+    }
+
+    private inner class Ad : BaseAdapter() {
         override fun getCount() = list.size
         override fun getItem(position: Int): Any = list[position]
         override fun getItemId(position: Int) = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-            val c = this@MainActivity
-            val s = list[position]
-            val x = st[s.id]
-            val card = LinearLayout(c)
-            card.orientation = LinearLayout.VERTICAL
-            card.background = press(C.card, dp(16).toFloat(), C.line, 1)
-            card.setPadding(dp(14), dp(12), dp(6), dp(12))
-
-            val top = LinearLayout(c)
-            top.orientation = LinearLayout.HORIZONTAL
-            top.gravity = Gravity.CENTER_VERTICAL
-            top.addView(flagBox(s.cc, 40))
-            val nm = LinearLayout(c)
-            nm.orientation = LinearLayout.VERTICAL
-            nm.setPadding(dp(12), 0, dp(8), 0)
-            val n = label(s.name, 16f, C.text, true)
-            n.maxLines = 1
-            n.ellipsize = TextUtils.TruncateAt.END
-            nm.addView(n)
-            val sub = label(s.loc.ifEmpty { host(s.url) }, 12f, C.muted)
-            sub.maxLines = 1
-            sub.ellipsize = TextUtils.TruncateAt.END
-            nm.addView(sub)
-            top.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (x != null) {
-                val pl = pill("● " + x.text, x.color)
-                top.addView(pl)
-            }
-            // a newer ReXUI on GitHub: small badge, tap opens the server screen (Update there)
-            x?.stats?.rxNew?.takeIf { it.isNotEmpty() }?.let { nv ->
-                val ub = pill("⬆ v$nv", C.amber)
-                ub.setOnClickListener { startActivity(Intent(c, ServerActivity::class.java).putExtra("id", s.id)) }
-                top.addView(ub, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.marginStart = dp(6) })
-            }
-            val more = label("⋮", 20f, C.muted)
-            more.gravity = Gravity.CENTER
-            more.setOnClickListener { menu(position) }
-            top.addView(more, LinearLayout.LayoutParams(dp(34), dp(40)))
-            card.addView(top)
-
-            val stt = x?.stats
-            if (stt != null) {
-                val body = LinearLayout(c)
-                body.orientation = LinearLayout.VERTICAL
-                body.setPadding(0, dp(12), dp(8), 0)
-                val r1 = LinearLayout(c)
-                r1.orientation = LinearLayout.HORIZONTAL
-                r1.gravity = Gravity.CENTER_VERTICAL
-                val sp = android.text.SpannableStringBuilder()
-                fun add(t: String, col: Int) { val a = sp.length; sp.append(t); sp.setSpan(android.text.style.ForegroundColorSpan(col), a, sp.length, 0) }
-                if (x.ping >= 0) add("◉ " + getString(R.string.ms, x.ping) + "     ", if (x.ping < 150) C.green else if (x.ping < 300) C.amber else C.red)
-                add("↓ " + speed(stt.rx) + "     ", C.green)
-                add("↑ " + speed(stt.tx), C.accent)
-                r1.addView(label(sp, 13f, C.text, true),
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                if (stt.uptime > 0) r1.addView(label("⏱ " + getString(R.string.up_for, uptime(stt.uptime)), 11f, C.muted))
-                body.addView(r1)
-                val bars = LinearLayout(c)
-                bars.orientation = LinearLayout.HORIZONTAL
-                bars.setPadding(0, dp(10), 0, 0)
-                val l1 = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                l1.marginEnd = dp(12)
-                bars.addView(bar(getString(R.string.cpu), stt.cpu, C.accent), l1)
-                bars.addView(bar(getString(R.string.ram), stt.ram, C.purple), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                body.addView(bars)
-                val r3 = LinearLayout(c)
-                r3.orientation = LinearLayout.HORIZONTAL
-                r3.gravity = Gravity.CENTER_VERTICAL
-                r3.setPadding(0, dp(10), 0, 0)
-                val us = label("👥 ", 13f, C.muted)
-                us.append(stt.online.toString())
-                us.append("/" + stt.users)
-                r3.addView(us)
-                val ln = Line(c)
-                ln.values = (spark[s.id] ?: arrayListOf()).toDoubleArray()
-                ln.color = C.green
-                val ll = LinearLayout.LayoutParams(0, dp(24), 1f)
-                ll.setMargins(dp(12), 0, dp(12), 0)
-                r3.addView(ln, ll)
-                val td = LinearLayout(c)
-                td.orientation = LinearLayout.VERTICAL
-                td.gravity = Gravity.END
-                td.addView(label(size(stt.today), 13f, C.text, true))
-                td.addView(label(getString(R.string.month) + " " + size(stt.month), 10f, C.muted))
-                r3.addView(td)
-                body.addView(r3)
-                card.addView(body)
-            } else if (x != null && x.hint.isNotEmpty()) {
-                val t = label(x.hint, 12f, if (x.hint == getString(R.string.login_bad)) C.amber else C.muted)
-                t.setPadding(0, dp(8), dp(8), 0)
-                card.addView(t)
-            }
-            return card
+            val r = convertView?.tag as? CardRow ?: CardRow()
+            r.bind(list[position], st[list[position].id])
+            return r.view
         }
     }
 }

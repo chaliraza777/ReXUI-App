@@ -15,11 +15,10 @@ import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
-import java.util.concurrent.Executors
 
 /** Make a user of any type on any server, then show what to send him. */
 class AddUserActivity : Base() {
-    private val pool = Executors.newSingleThreadExecutor()
+    private val pool = newPool(1)
     private var servers = listOf<Server>()
     private var srv: Server? = null
     private var kind = "v2ray"

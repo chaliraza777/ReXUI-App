@@ -12,17 +12,17 @@ import androidx.appcompat.app.AlertDialog
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Collections
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /** Online tab: everyone connected now on every server, where from (country, city, provider), how, live speed; kick one device. */
 class OnlineActivity : Base() {
     private class Conn(val ip: String, val how: String, val cc: String, val place: String, val isp: String)
     private class U(val s: Server, val name: String, val kind: String, val conns: List<Conn>, val down: Double, val up: Double, val km: Int)
 
-    private val pool = Executors.newFixedThreadPool(4)
+    private val pool = newPool(12)
     private lateinit var pane: LinearLayout
+    private lateinit var chipsBox: LinearLayout
+    private lateinit var sumBox: LinearLayout
+    private lateinit var listBox: LinearLayout
     private lateinit var swipe: SwipeRefreshLayout
     private var all = listOf<U>()
     private var notes = listOf<String>()
@@ -48,6 +48,8 @@ class OnlineActivity : Base() {
         pane = LinearLayout(this)
         pane.orientation = LinearLayout.VERTICAL
         pane.setPadding(dp(14), 0, dp(14), dp(24))
+        fun part(): LinearLayout { val p = LinearLayout(this); p.orientation = LinearLayout.VERTICAL; pane.addView(p, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)); return p }
+        chipsBox = part(); sumBox = part(); listBox = part()
         val sv = ScrollView(this)
         sv.addView(pane)
         swipe = SwipeRefreshLayout(this)
@@ -65,20 +67,35 @@ class OnlineActivity : Base() {
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
 
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
-    private val tick = object : Runnable { override fun run() { if (!swipe.isRefreshing) load(true); live.postDelayed(this, 6000) } }
+    private val tick = object : Runnable { override fun run() { load(true, true); live.postDelayed(this, 6000) } }
     override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 6000) }
 
-    private fun load(quiet: Boolean) {
+    /** last answer of each server: who is online, or why it could not say */
+    private class Got(val us: List<U>, val note: String)
+    private val data = HashMap<String, Got>()
+    private val turns = Turns()
+
+    private fun load(quiet: Boolean, live: Boolean = false) {
         servers = Store.load(this)
-        if (servers.isEmpty()) { all = listOf(); draw(); return }
+        data.keys.retainAll(servers.map { it.id }.toSet())
+        if (servers.isEmpty()) { swipe.isRefreshing = false; collect(); return }
         if (!quiet) swipe.isRefreshing = true
-        val got = Collections.synchronizedList(mutableListOf<U>())
-        val bad = Collections.synchronizedList(mutableListOf<String>())
-        val left = AtomicInteger(servers.size)
-        for (s in servers) pool.execute {
+        for (s in servers) if (turns.start(s.id, live)) ask(s)
+    }
+
+    private fun collect() {
+        all = servers.flatMap { data[it.id]?.us ?: listOf() }.sortedWith(compareByDescending<U> { it.down + it.up }.thenBy { it.name.lowercase() })
+        notes = servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }
+        Nav.setOnline(all.size)
+        draw()
+    }
+
+    private fun ask(s: Server) = pool.execute {
+            val got = mutableListOf<U>()
+            var bad = ""
             try {
-                val st = Api.json(s, "api/state")
+                val st = States.get(s)
                 val spd = HashMap<String, Pair<Double, Double>>()
                 st.optJSONArray("users")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> o.optJSONArray("spd")?.let { spd[o.optString("name")] = it.optDouble(1, 0.0) to it.optDouble(0, 0.0) } } }
                 val g = try { Api.json(s, "api/geo", JSONObject()) } catch (e: Throwable) { null }
@@ -112,17 +129,16 @@ class OnlineActivity : Base() {
                     got.add(U(s, n, o.optString("kind"), l, sp?.first ?: 0.0, sp?.second ?: 0.0, 0))
                 }
             } catch (e: Throwable) {
-                bad.add(Net.flag(s.cc) + " " + s.name + ": " + getString(if (e is Api.TwoFa) R.string.open_once else R.string.offline))
+                got.clear()
+                bad = Net.flag(s.cc) + " " + s.name + ": " + loadErr(e)
             }
-            if (left.decrementAndGet() == 0) runOnUiThread {
+            runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                all = got.sortedWith(compareByDescending<U> { it.down + it.up }.thenBy { it.name.lowercase() })
-                notes = bad.toList()
-                Nav.setOnline(all.size)
-                swipe.isRefreshing = false
-                draw()
+                val more = turns.done(s.id, bad.isEmpty())
+                if (turns.idle() && !more) swipe.isRefreshing = false
+                if (servers.any { it.id == s.id }) { data[s.id] = Got(got, bad); collect() }
+                if (more) load(true)
             }
-        }
     }
 
     private fun tile(row: LinearLayout, v: String, k: String, col: Int) {
@@ -139,119 +155,162 @@ class OnlineActivity : Base() {
         row.addView(t, lp)
     }
 
+    /** what is on the screen now, so a refresh only touches what changed (no jump, no flicker, less battery) */
+    private var chipsSig = ""
+    private var sumSig = ""
+    private var listSig = ""
+    private inner class Card(val sig: String, val view: LinearLayout, val down: android.widget.TextView, val up: android.widget.TextView)
+    private val cards = HashMap<String, Card>()
+
     private fun draw() {
-        pane.removeAllViews()
-        if (servers.size > 1) {
-            val hs = android.widget.HorizontalScrollView(this)
-            hs.isHorizontalScrollBarEnabled = false
-            val ch = LinearLayout(this)
-            ch.setPadding(0, dp(2), 0, dp(8))
-            fun add(t: String, id: String?) {
-                val n = all.count { id == null || it.s.id == id }
-                val c = chip("$t  $n", srv == id)
-                c.setOnClickListener { srv = id; draw() }
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                lp.marginEnd = dp(6)
-                ch.addView(c, lp)
-            }
-            add(getString(R.string.all_servers), null)
-            for (s in servers) add(Net.flag(s.cc) + " " + s.name, s.id)
-            hs.addView(ch)
-            pane.addView(hs)
-        }
         if (srv != null && servers.none { it.id == srv }) srv = null
+        val cs = servers.joinToString("\n") { s -> s.sig + all.count { it.s.id == s.id } } + "\n" + srv
+        if (cs != chipsSig) { chipsSig = cs; drawChips() }
         val all = this.all.filter { (srv == null || it.s.id == srv) && (q.isEmpty() || it.name.lowercase().contains(q) || it.conns.any { c -> c.ip.lowercase().contains(q) }) }
-        if (q.isNotEmpty() && all.isEmpty()) {
-            pane.addView(emptyBox("🔍", getString(R.string.ip_not_found, q)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            return
+        val none = q.isNotEmpty() && all.isEmpty()
+        val now = speed(all.sumOf { it.down + it.up })
+        val codes = all.flatMap { u -> u.conns.map { it.cc } }.filter { it.isNotEmpty() }
+        val devs = all.sumOf { it.conns.size.coerceAtLeast(1) }
+        val ss = listOf(none, all.size, devs, now, codes.sorted(), notes).joinToString("\n")
+        if (ss != sumSig) { sumSig = ss; drawSum(none, all.size, devs, now, codes) }
+
+        val msg = when {
+            none -> "🔍" to getString(R.string.ip_not_found, q)
+            all.isNotEmpty() || swipe.isRefreshing -> null
+            else -> "📡" to getString(if (servers.isEmpty()) R.string.empty_servers else R.string.nobody_online)
         }
+        val show = all.map { u -> (u.s.id + "/" + u.name).let { k -> k to userCard(k, u) } }
+        cards.keys.retainAll(show.map { it.first }.toSet())
+        // the same cards in the same order: they are already up to date
+        val ls = show.joinToString("\n") { it.first + "\u0001" + System.identityHashCode(it.second) } + "\n" + msg
+        if (ls == listSig) return
+        listSig = ls
+        listBox.removeAllViews()
+        if (msg != null) listBox.addView(emptyBox(msg.first, msg.second), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        for ((_, v) in show) listBox.addView(v)
+    }
+
+    private fun drawChips() {
+        chipsBox.removeAllViews()
+        if (servers.size < 2) return
+        val hs = android.widget.HorizontalScrollView(this)
+        hs.isHorizontalScrollBarEnabled = false
+        val ch = LinearLayout(this)
+        ch.setPadding(0, dp(2), 0, dp(8))
+        fun add(t: String, id: String?) {
+            val n = all.count { id == null || it.s.id == id }
+            val c = chip("$t  $n", srv == id)
+            c.setOnClickListener { srv = id; draw() }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.marginEnd = dp(6)
+            ch.addView(c, lp)
+        }
+        add(getString(R.string.all_servers), null)
+        for (s in servers) add(Net.flag(s.cc) + " " + s.name, s.id)
+        hs.addView(ch)
+        chipsBox.addView(hs)
+    }
+
+    private fun drawSum(none: Boolean, users: Int, devs: Int, now: String, codes: List<String>) {
+        sumBox.removeAllViews()
+        if (none) return
         val sum = LinearLayout(this)
         sum.orientation = LinearLayout.HORIZONTAL
-        val devs = all.sumOf { it.conns.size.coerceAtLeast(1) }
-        val ccs = all.flatMap { u -> u.conns.map { it.cc } }.filter { it.isNotEmpty() }.toSet()
-        tile(sum, all.size.toString(), getString(R.string.users), C.green)
+        tile(sum, users.toString(), getString(R.string.users), C.green)
         tile(sum, devs.toString(), getString(R.string.devices), C.accent)
-        tile(sum, ccs.size.toString(), getString(R.string.countries), C.purple)
-        tile(sum, speed(all.sumOf { it.down + it.up }), getString(R.string.now_speed), C.teal)
-        pane.addView(sum)
-        if (ccs.isNotEmpty()) {
-            val top = all.flatMap { u -> u.conns.map { it.cc } }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8)
+        tile(sum, codes.toSet().size.toString(), getString(R.string.countries), C.purple)
+        tile(sum, now, getString(R.string.now_speed), C.teal)
+        sumBox.addView(sum)
+        if (codes.isNotEmpty()) {
             val fr = FlowRow(this)
             fr.setPadding(0, dp(10), 0, 0)
-            for ((cc, n) in top) fr.addView(pill(Net.flag(cc) + " " + cc + "  " + n, C.text))
-            pane.addView(fr)
+            for ((cc, n) in codes.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8)) fr.addView(pill(Net.flag(cc) + " " + cc + "  " + n, C.text))
+            sumBox.addView(fr)
         }
-        for (n in notes) pane.addView(label(n, 12f, C.amber).also { it.setPadding(dp(2), dp(8), 0, 0) })
-        if (all.isEmpty()) {
-            if (!swipe.isRefreshing) pane.addView(emptyBox("📡", getString(if (servers.isEmpty()) R.string.empty_servers else R.string.nobody_online)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            return
+        for (n in notes) sumBox.addView(label(n, 12f, C.amber).also { it.setPadding(dp(2), dp(8), 0, 0) })
+    }
+
+    /** The card of one user: the one already made, with new speeds, unless something else of him changed. */
+    private fun userCard(k: String, u: U): LinearLayout {
+        val sig = listOf(u.s.sig, u.kind, u.km, q, u.conns.joinToString("\n") { listOf(it.ip, it.how, it.cc, it.place, it.isp).joinToString("\t") }).joinToString("\u0001")
+        val old = cards[k]
+        if (old != null && old.sig == sig) {
+            old.down.put("↓ " + speed(u.down)); old.up.put("↑ " + speed(u.up))
+            return old.view
         }
-        for (u in all) {
-            val c = card(pane)
-            c.background = press(C.card, dp(16).toFloat(), if (u.km > 0) C.amber else C.line, 1)
-            c.setOnClickListener { startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
-            val top = LinearLayout(this)
-            top.orientation = LinearLayout.HORIZONTAL
-            top.gravity = Gravity.CENTER_VERTICAL
-            top.addView(avatar(u.name, PAL[Math.floorMod(u.name.hashCode(), PAL.size)], 38))
-            val col = LinearLayout(this)
-            col.orientation = LinearLayout.VERTICAL
-            col.setPadding(dp(10), 0, dp(6), 0)
-            val nm = label(u.name, 15f, C.text, true)
-            nm.maxLines = 1
-            col.addView(nm)
-            col.addView(label(Net.flag(u.s.cc) + " " + u.s.name + "  ·  " + PUser.kindName(u.kind), 12f, C.muted))
-            top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val sp = LinearLayout(this)
-            sp.orientation = LinearLayout.VERTICAL
-            sp.gravity = Gravity.END
-            sp.addView(label("↓ " + speed(u.down), 12f, C.green, true))
-            sp.addView(label("↑ " + speed(u.up), 12f, C.accent, true))
-            top.addView(sp)
-            c.addView(top)
-            if (u.km > 0) c.addView(label("⚠  " + getString(R.string.sharing, u.km), 12f, C.amber, true).also { it.setPadding(0, dp(8), 0, 0) })
-            for (x in u.conns) {
-                val r = LinearLayout(this)
-                r.orientation = LinearLayout.HORIZONTAL
-                r.gravity = Gravity.CENTER_VERTICAL
-                val hit = q.isNotEmpty() && x.ip.lowercase().contains(q)
-                r.background = box(C.card2, dp(12).toFloat(), if (hit) C.accent else C.card2, if (hit) dp(2) else 0)
-                r.setPadding(dp(8), dp(8), dp(6), dp(8))
-                r.addView(flagBox(x.cc, 34))
-                val cc = LinearLayout(this)
-                cc.orientation = LinearLayout.VERTICAL
-                cc.setPadding(dp(10), 0, dp(6), 0)
-                val l1 = LinearLayout(this)
-                l1.gravity = Gravity.CENTER_VERTICAL
-                l1.addView(label(x.ip.ifEmpty { "UDP" }, 13f, C.text, true))
-                val pl = pill(x.how, C.green)
-                val pll = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                pll.marginStart = dp(6)
-                l1.addView(pl, pll)
-                cc.addView(l1)
-                val place = listOf(x.place, x.isp).filter { it.isNotEmpty() }.joinToString("  ·  ").ifEmpty {
-                    if (x.ip.isEmpty() || x.ip == "SSL" || x.ip.startsWith("127.") || x.ip.startsWith("10.")) getString(R.string.local_conn) else "…"
-                }
-                val pv = label(place, 11f, C.muted)
-                pv.maxLines = 1
-                pv.ellipsize = TextUtils.TruncateAt.END
-                cc.addView(pv)
-                r.addView(cc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                if (x.ip.isNotEmpty()) {
-                    r.addView(roundBtn("✕", C.amber) { kick(u, x.ip) })
-                    if (x.ip != "SSL" && !x.ip.startsWith("127.") && !x.ip.startsWith("10.")) r.addView(roundBtn("⛔", C.red) { banSheet(u.s, u.name, x.ip) { load(true) } })
-                }
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                lp.topMargin = dp(8)
-                c.addView(r, lp)
+        val c = card(LinearLayout(this))
+        (c.parent as? ViewGroup)?.removeView(c)
+        c.background = press(C.card, dp(16).toFloat(), if (u.km > 0) C.amber else C.line, 1)
+        c.setOnClickListener { startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
+        val down = label("↓ " + speed(u.down), 12f, C.green, true)
+        val up = label("↑ " + speed(u.up), 12f, C.accent, true)
+        fillCard(c, u, down, up)
+        cards[k] = Card(sig, c, down, up)
+        return c
+    }
+
+    private fun fillCard(c: LinearLayout, u: U, down: android.widget.TextView, up: android.widget.TextView) {
+        val top = LinearLayout(this)
+        top.orientation = LinearLayout.HORIZONTAL
+        top.gravity = Gravity.CENTER_VERTICAL
+        top.addView(avatar(u.name, PAL[Math.floorMod(u.name.hashCode(), PAL.size)], 38))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(10), 0, dp(6), 0)
+        val nm = label(u.name, 15f, C.text, true)
+        nm.maxLines = 1
+        col.addView(nm)
+        col.addView(label(Net.flag(u.s.cc) + " " + u.s.name + "  ·  " + PUser.kindName(u.kind), 12f, C.muted))
+        top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val sp = LinearLayout(this)
+        sp.orientation = LinearLayout.VERTICAL
+        sp.gravity = Gravity.END
+        sp.addView(down)
+        sp.addView(up)
+        top.addView(sp)
+        c.addView(top)
+        if (u.km > 0) c.addView(label("⚠  " + getString(R.string.sharing, u.km), 12f, C.amber, true).also { it.setPadding(0, dp(8), 0, 0) })
+        for (x in u.conns) {
+            val r = LinearLayout(this)
+            r.orientation = LinearLayout.HORIZONTAL
+            r.gravity = Gravity.CENTER_VERTICAL
+            val hit = q.isNotEmpty() && x.ip.lowercase().contains(q)
+            r.background = box(C.card2, dp(12).toFloat(), if (hit) C.accent else C.card2, if (hit) dp(2) else 0)
+            r.setPadding(dp(8), dp(8), dp(6), dp(8))
+            r.addView(flagBox(x.cc, 34))
+            val cc = LinearLayout(this)
+            cc.orientation = LinearLayout.VERTICAL
+            cc.setPadding(dp(10), 0, dp(6), 0)
+            val l1 = LinearLayout(this)
+            l1.gravity = Gravity.CENTER_VERTICAL
+            l1.addView(label(x.ip.ifEmpty { "UDP" }, 13f, C.text, true))
+            val pl = pill(x.how, C.green)
+            val pll = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            pll.marginStart = dp(6)
+            l1.addView(pl, pll)
+            cc.addView(l1)
+            val place = listOf(x.place, x.isp).filter { it.isNotEmpty() }.joinToString("  ·  ").ifEmpty {
+                if (x.ip.isEmpty() || x.ip == "SSL" || x.ip.startsWith("127.") || x.ip.startsWith("10.")) getString(R.string.local_conn) else "…"
             }
+            val pv = label(place, 11f, C.muted)
+            pv.maxLines = 1
+            pv.ellipsize = TextUtils.TruncateAt.END
+            cc.addView(pv)
+            r.addView(cc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (x.ip.isNotEmpty()) {
+                r.addView(roundBtn("✕", C.amber) { kick(u, x.ip) })
+                if (x.ip != "SSL" && !x.ip.startsWith("127.") && !x.ip.startsWith("10.")) r.addView(roundBtn("⛔", C.red) { banSheet(u.s, u.name, x.ip) { load(true) } })
+            }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(8)
+            c.addView(r, lp)
         }
     }
 
     private fun kick(u: U, ip: String) {
         AlertDialog.Builder(this).setMessage(getString(R.string.kick_ip_q, ip, u.name))
             .setPositiveButton(R.string.kick) { _, _ ->
-                pool.execute {
+                Work.act(u.s.id) {
                     val err = try { Api.json(u.s, "api/user/kickip", JSONObject().put("name", u.name).put("ip", ip)); null }
                         catch (e: Throwable) { panelErr(e, R.string.need_216) }
                     runOnUiThread {

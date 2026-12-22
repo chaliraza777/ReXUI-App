@@ -19,7 +19,7 @@ object Lock {
     fun onStart() { started++ }
     fun onStop() {
         started--
-        if (started <= 0) { started = 0; leftAt = System.currentTimeMillis() }
+        if (started <= 0) { started = 0; leftAt = android.os.SystemClock.elapsedRealtime() }
     }
     fun markUnlocked() { unlocked = true; leftAt = 0 }
 
@@ -33,14 +33,14 @@ object Lock {
             busy = true
             androidx.appcompat.app.AlertDialog.Builder(a)
                 .setTitle(R.string.app_lock)
-                .setMessage("App lock is on, but this phone has no screen lock set. Set a phone screen lock, or turn app lock off.")
+                .setMessage(R.string.lock_gone)
                 .setCancelable(false)
-                .setPositiveButton("Turn off app lock") { _, _ -> busy = false; Store.setLock(a, false); view.alpha = 1f; ok() }
+                .setPositiveButton(R.string.lock_turn_off) { _, _ -> busy = false; Store.setLock(a, false); view.alpha = 1f; ok() }
                 .setNegativeButton(R.string.cancel) { _, _ -> busy = false; a.finishAffinity() }
                 .show()
             return
         }
-        if (unlocked && (leftAt == 0L || System.currentTimeMillis() - leftAt < 60_000)) {
+        if (unlocked && (leftAt == 0L || android.os.SystemClock.elapsedRealtime() - leftAt < 60_000)) {
             leftAt = 0; view.alpha = 1f; ok(); return
         }
         unlocked = false

@@ -44,7 +44,7 @@ object PhoneBackup {
     private fun folder(c: Context): File = File(c.filesDir, "BackupsEnc").also { it.mkdirs() }
 
     /** Shown in Settings. */
-    fun where(c: Context) = "private app storage (encrypted)"
+    fun where(c: Context): String = c.getString(R.string.pb_private)
 
     private fun safe(n: String) = n.replace(Regex("[^A-Za-z0-9_-]"), "").ifEmpty { "server" }
     private fun prefix(s: Server) = safe(s.name) + "_" + safe(s.id).take(6) + "_"
@@ -67,9 +67,15 @@ object PhoneBackup {
 
     fun hasAny(c: Context) = folder(c).listFiles { x -> x.name.endsWith(".enc") }?.isNotEmpty() == true
 
-    /** Newest backup decrypted to a shareable .json in cache, or null. */
-    fun latestPlain(c: Context): File? = try {
-        val f = folder(c).listFiles { x -> x.name.endsWith(".enc") }?.maxByOrNull { it.lastModified() } ?: return null
+    /** Newest saved backup of one server. */
+    fun newest(c: Context, s: Server): File? {
+        val tag = "_" + safe(s.id).take(6) + "_"
+        return folder(c).listFiles { x -> x.name.contains(tag) && x.name.endsWith(".enc") }?.maxByOrNull { it.lastModified() }
+    }
+
+    /** That backup decrypted to a shareable .json in cache (deleted later by cleanShared), or null. */
+    fun latestPlain(c: Context, s: Server): File? = try {
+        val f = newest(c, s) ?: return null
         val dir = File(c.cacheDir, "share").also { it.mkdirs() }
         val out = File(dir, f.name.removeSuffix(".enc"))
         out.writeBytes(Store.decBytes(f.readBytes()))
@@ -84,9 +90,15 @@ object PhoneBackup {
     }
 }
 
+/** Files made for "Share" (backups, .ovpn, QR) hold passwords: they do not stay in the app's cache. */
+fun cleanShared(c: Context) {
+    try { File(c.cacheDir, "share").listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 3600_000) it.delete() } } catch (e: Exception) { }
+}
+
 class PhoneBackupWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val c = applicationContext
+        cleanShared(c)
         if (!PhoneBackup.on(c)) return Result.success()
         val servers = Store.load(c)
         val bad = servers.count { PhoneBackup.take(c, it) != null }

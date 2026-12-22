@@ -330,4 +330,16 @@
     <string name="upd_restart">Panel is restarting…</string>
     <string name="upd_elapsed">%1$s elapsed</string>
     <string name="err_num">Check the numbers: whole numbers for days, devices and speed</string>
+    <string name="lock_gone">App lock is on, but this phone has no screen lock now. Set a screen lock on the phone, or turn app lock off.</string>
+    <string name="lock_turn_off">Turn off app lock</string>
+    <string name="pb_private">private app storage (encrypted)</string>
+    <string name="pb_share">Share a panel backup</string>
+    <string name="pb_share_sub">Newest saved backup of a server as a .json file. It is not encrypted, keep it private</string>
+    <string name="export_again">The app was closed in between. Please export again</string>
+    <string name="upd_busy">The update is already downloading</string>
+    <string name="upd_failed">Update failed: %1$s</string>
+    <string name="upd_not_installed">Update not installed</string>
+    <string name="upd_allow">Allow ReXUI App to install updates, then tap Download again</string>
+    <string name="upd_loading">Downloading v%1$s…</string>
+    <string name="upd_installing">Installing…</string>
 </resources>

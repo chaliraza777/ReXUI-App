@@ -287,8 +287,8 @@ class PanelActivity : Base() {
         } catch (e: Exception) { false }
 
         @JavascriptInterface
-        fun loginNeeded() {
-            if (!ok() || loginRetry) return
+        fun loginNeeded() = runOnUiThread {   // the page's address may only be read on the main thread
+            if (isFinishing || isDestroyed || !ok() || loginRetry) return@runOnUiThread
             loginRetry = true
             Thread {
                 try {

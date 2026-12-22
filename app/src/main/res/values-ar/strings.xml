@@ -327,4 +327,18 @@
     <string name="upd_restart">تتم إعادة تشغيل اللوحة…</string>
     <string name="upd_elapsed">مضى %1$s</string>
     <string name="err_num">تحقق من الأرقام: الأيام والأجهزة والسرعة يجب أن تكون أعدادًا صحيحة</string>
+    <string name="yes_continue">نعم، متابعة</string>
+    <string name="no_cancel">لا، إلغاء</string>
+    <string name="lock_gone">قفل التطبيق مفعّل، لكن لا يوجد قفل شاشة على هذا الهاتف. عيّن قفل شاشة للهاتف أو أوقف قفل التطبيق.</string>
+    <string name="lock_turn_off">إيقاف قفل التطبيق</string>
+    <string name="pb_private">التخزين الخاص بالتطبيق (مشفّر)</string>
+    <string name="pb_share">مشاركة نسخة احتياطية من اللوحة</string>
+    <string name="pb_share_sub">أحدث نسخة محفوظة لخادم كملف .json. الملف غير مشفّر، احتفظ به سرًّا</string>
+    <string name="export_again">أُغلق التطبيق أثناء العملية. يرجى التصدير مرة أخرى</string>
+    <string name="upd_busy">يتم تنزيل التحديث بالفعل</string>
+    <string name="upd_failed">فشل التحديث: %1$s</string>
+    <string name="upd_not_installed">لم يتم تثبيت التحديث</string>
+    <string name="upd_allow">اسمح لتطبيق ReXUI بتثبيت التحديثات، ثم اضغط تنزيل مرة أخرى</string>
+    <string name="upd_loading">جارٍ تنزيل v%1$s…</string>
+    <string name="upd_installing">جارٍ التثبيت…</string>
 </resources>

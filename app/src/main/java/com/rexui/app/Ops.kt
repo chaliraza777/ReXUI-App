@@ -51,6 +51,14 @@ fun Activity.ooklaTest(s: Server) {
 
 
 
+/** Why a request failed, in the user's words. */
+fun android.content.Context.loadErr(e: Throwable): String = when (e) {
+    is Api.TwoFa -> getString(R.string.open_once)
+    is Net.Msg -> if (e.message == "login") getString(R.string.login_bad) else e.message ?: getString(R.string.offline)
+    is Net.PinError -> getString(R.string.cert_changed)
+    else -> getString(R.string.offline)
+}
+
 /** Error text from the panel; an older panel that does not know the action gets "update the panel". */
 fun Activity.panelErr(e: Throwable, need: Int): String = when {
     e is Net.Msg && (e.message == "bad request" || e.message == "HTTP 404") -> getString(need)

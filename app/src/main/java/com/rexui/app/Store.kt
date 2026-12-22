@@ -22,8 +22,14 @@ class Server(
     var cc: String = "",
     var loc: String = "",
     /** encrypted password as stored, kept if it could not be decrypted so a save never wipes it */
-    var rawPw: String = ""
-)
+    var rawPw: String = "",
+    /** the whole stored entry, kept when the phone could not decrypt it now, so a save never wipes the server */
+    var raw: String = ""
+) {
+    fun copy() = Server(id, name, url, user, pass, pin, cc, loc, rawPw, raw)
+    /** changes when anything of the server was edited */
+    val sig: String get() = listOf(id, name, url, user, pass, pin, cc, loc).joinToString("\u0001")
+}
 
 /** Servers are kept in app-private storage; passwords are encrypted with a key in the Android Keystore. */
 object Store {
@@ -85,20 +91,29 @@ object Store {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
+    /** the last list read, so the live screens do not decrypt every server again every 3 seconds */
+    private var memRaw: String? = null
+    private var mem = listOf<Server>()
+
     @Synchronized
     fun load(ctx: Context): MutableList<Server> {
+        val txt = prefs(ctx).getString("servers", "[]") ?: "[]"
+        if (txt == memRaw) return mem.map { it.copy() }.toMutableList()
         val out = mutableListOf<Server>()
-        val a = try { JSONArray(prefs(ctx).getString("servers", "[]")) } catch (e: Exception) { JSONArray() }
+        val a = try { JSONArray(txt) } catch (e: Exception) { JSONArray() }
+        var whole = true
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
-            out.add(
-                Server(
-                    o.optString("id"), decF(o.optString("name")), decF(o.optString("url")), decF(o.optString("user")),
-                    dec(o.optString("pw")), decF(o.optString("pin")), decF(o.optString("cc")), decF(o.optString("loc")),
-                    o.optString("pw")
-                )
+            val s = Server(
+                o.optString("id"), decF(o.optString("name")), decF(o.optString("url")), decF(o.optString("user")),
+                dec(o.optString("pw")), decF(o.optString("pin")), decF(o.optString("cc")), decF(o.optString("loc")),
+                o.optString("pw")
             )
+            if (s.url.isEmpty() || (s.pass.isEmpty() && s.rawPw.isNotEmpty())) whole = false
+            if (s.url.isEmpty()) s.raw = o.toString()
+            out.add(s)
         }
+        if (whole) { memRaw = txt; mem = out.map { it.copy() } }
         return out
     }
 
@@ -106,6 +121,7 @@ object Store {
     fun save(ctx: Context, list: List<Server>) {
         val a = JSONArray()
         for (s in list) {
+            if (s.url.isEmpty() && s.raw.isNotEmpty()) { a.put(JSONObject(s.raw)); continue }
             a.put(
                 JSONObject().put("id", s.id).put("name", encF(s.name)).put("url", encF(s.url)).put("user", encF(s.user))
                     .put("pw", if (s.pass.isNotEmpty()) enc(s.pass) else s.rawPw)
@@ -127,6 +143,7 @@ object Store {
 
     /** Delete everything kept for one server: offline copy, card numbers, pings, alerts, backups, session. */
     fun removeServerData(ctx: Context, s: Server) {
+        States.drop(s.id)
         try { Cache.clear(ctx, s.id) } catch (e: Exception) { }
         try { PhoneBackup.deleteFor(ctx, s.id) } catch (e: Exception) { }
         prefs(ctx).edit().remove("card_" + s.id).remove("pb_last_" + s.id).apply()

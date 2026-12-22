@@ -327,4 +327,18 @@
     <string name="upd_restart">Панель перезапускается…</string>
     <string name="upd_elapsed">прошло %1$s</string>
     <string name="err_num">Проверьте числа: дни, устройства и скорость должны быть целыми</string>
+    <string name="yes_continue">Да, продолжить</string>
+    <string name="no_cancel">Нет, отмена</string>
+    <string name="lock_gone">Блокировка приложения включена, но на телефоне больше нет блокировки экрана. Включите её на телефоне или отключите блокировку приложения.</string>
+    <string name="lock_turn_off">Отключить блокировку</string>
+    <string name="pb_private">закрытая память приложения (зашифровано)</string>
+    <string name="pb_share">Поделиться копией панели</string>
+    <string name="pb_share_sub">Последняя копия сервера в файле .json. Файл не зашифрован, храните его в тайне</string>
+    <string name="export_again">Приложение было закрыто. Повторите экспорт</string>
+    <string name="upd_busy">Обновление уже скачивается</string>
+    <string name="upd_failed">Не удалось обновить: %1$s</string>
+    <string name="upd_not_installed">Обновление не установлено</string>
+    <string name="upd_allow">Разрешите ReXUI App устанавливать обновления, затем снова нажмите «Скачать»</string>
+    <string name="upd_loading">Скачивание v%1$s…</string>
+    <string name="upd_installing">Установка…</string>
 </resources>

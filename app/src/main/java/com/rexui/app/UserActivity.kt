@@ -15,17 +15,17 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.Executors
 
 /** One user: status, 30-day usage chart, connected IPs, and every action. */
 class UserActivity : Base() {
-    private val pool = Executors.newSingleThreadExecutor()
+    private val pool = newPool(1)
     private lateinit var s: Server
     private lateinit var uname: String
     private lateinit var pane: LinearLayout
     private var d: JSONObject? = null
     private var liveTv: TextView? = null
     private var uh = ""
+    @Volatile private var asking = false
     private var lastOn = -1
     private var seen = 0L
     private lateinit var swipe: androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -33,6 +33,8 @@ class UserActivity : Base() {
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
+            if (asking) { live.postDelayed(this, 2000); return }   // the last answer is not here yet: do not queue more
+            asking = true
             pool.execute {
                 try {
                     val j = Api.json(s, "api/state" + (if (uh.isNotEmpty()) "?uh=$uh" else ""))
@@ -44,11 +46,12 @@ class UserActivity : Base() {
                         val u = PUser(s, o)
                         seen = u.seen
                         runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
                             liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
                             if (u.on != lastOn) { lastOn = u.on; load() }
                         }
                     }
-                } catch (e: Exception) { }
+                } catch (e: Exception) { } finally { asking = false }
             }
             live.postDelayed(this, 2000)
         }
@@ -82,7 +85,8 @@ class UserActivity : Base() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() { super.onResume(); Lock.check(this) { load() } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
-    override fun onPause() { super.onPause(); live.removeCallbacks(tick); snack.flush() }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick); live.removeCallbacks(geoTick); snack.flush() }
+    private val geoTick = Runnable { if (!isFinishing && !isDestroyed) loadGeo() }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 800) }
 
     private fun setLive(t: TextView, on: Int, down: Double, up: Double, today: Double, total: Double) {
@@ -98,11 +102,17 @@ class UserActivity : Base() {
     private fun load() {
         if (d == null) { pane.removeAllViews(); pane.addView(label(getString(R.string.checking), 14f, C.muted)) }
         pool.execute {
-            val r = try { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } catch (e: Exception) { null }
+            var err = ""
+            val r = try { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } catch (e: Exception) { err = loadErr(e); null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 swipe.isRefreshing = false
-                if (r == null) { pane.removeAllViews(); pane.addView(label(getString(R.string.offline), 14f, C.red)); return@runOnUiThread }
+                if (r == null) {
+                    // keep what is on the screen when only this refresh failed
+                    if (d != null) Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+                    else { pane.removeAllViews(); pane.addView(label(err, 14f, C.red)) }
+                    return@runOnUiThread
+                }
                 d = r
                 show(r)
             }
@@ -334,7 +344,7 @@ class UserActivity : Base() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 geo = m
                 d?.let { drawConns(it) }
-                if (pending) live.postDelayed({ if (!isFinishing) loadGeo() }, 4000)
+                if (pending) live.postDelayed(geoTick, 4000)
             }
         }
     }
@@ -377,7 +387,7 @@ class UserActivity : Base() {
 
     private fun kickIp(ip: String) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
-        pool.execute {
+        Work.act(s.id) {
             val err = try { Api.json(s, "api/user/kickip", JSONObject().put("name", uname).put("ip", ip)); null }
                 catch (e: Throwable) { panelErr(e, R.string.need_216) }
             runOnUiThread {
@@ -436,10 +446,13 @@ class UserActivity : Base() {
 
     private fun act(path: String, body: JSONObject, close: Boolean = false) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
-        pool.execute {
-            val err = try { Api.json(s, path, body); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+        Work.act(s.id) {   // finishes even when this screen is closed
+            val err = try { Api.json(s, path, body); null } catch (e: Exception) { loadErr(e) }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) {
+                    if (err != null) Toast.makeText(applicationContext, "$uname: $err", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
                 Toast.makeText(this, err ?: getString(R.string.done_ok), Toast.LENGTH_SHORT).show()
                 if (err == null) buzz()
                 if (err == null && close) finish() else load()

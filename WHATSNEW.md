@@ -1,4 +1,11 @@
-- Add and edit user: an empty box means unlimited (days, GB, devices, speed). No need to type 0
-- GB can have a decimal, like 1.5
-- A wrong number now gives a clear message
+- Servers, Users and Online load faster: each server shows as soon as it answers, and one offline server no longer holds up the others
+- Smoother lists and less data: the user list is downloaded again only when something changed
+- A change made just before leaving a screen (delete, +30 days, disable) is now always sent
+- Fixed: the app could close when you left a user's page too fast
+- An offline server is marked offline by itself, and comes back by itself
+- The panel inside the app logs in again by itself when the session has ended
+- Add and edit user: an empty box means unlimited (days, GB, devices, speed). GB can have a decimal, like 1.5
 - "+10 GB" no longer changes an unlimited user
+- Panel backups: pick which server's backup to share. Shared files are cleared from the app's cache
+- The app asks before it accepts a new certificate in "Edit server"
+- More texts translated in all 5 languages

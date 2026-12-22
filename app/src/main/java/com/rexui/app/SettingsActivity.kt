@@ -15,12 +15,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import java.util.concurrent.Executors
 
 /** Settings tab: alerts, app lock, servers backup, updates. */
 class SettingsActivity : Base() {
-    private val pool = Executors.newSingleThreadExecutor()
-    private var pendingPw = ""
+    private val pool = newPool(1)
     private lateinit var pane: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,7 +170,7 @@ class SettingsActivity : Base() {
             if (on) backupNow()
             draw()
         }
-        if (PhoneBackup.hasAny(this)) item(c3, "⤴", "Share latest panel backup", "Newest weekly backup as a .json file for restore", null) { shareLatestBackup() }
+        if (PhoneBackup.hasAny(this)) item(c3, "⤴", getString(R.string.pb_share), getString(R.string.pb_share_sub), null) { shareBackup() }
         item(c3, "⬆", getString(R.string.export), getString(R.string.export_sub), null) { exportStart() }
         item(c3, "⬇", getString(R.string.import_), getString(R.string.import_sub), null) { importStart() }
         val c4 = card(pane, getString(R.string.about))
@@ -185,9 +183,16 @@ class SettingsActivity : Base() {
         }
     }
 
-    private fun shareLatestBackup() {
+    /** The newest backup of one server (asks which one when there are more). */
+    private fun shareBackup() {
+        val l = Store.load(this).filter { PhoneBackup.newest(this, it) != null }
+        if (l.size < 2) shareLatestBackup(l.firstOrNull())
+        else sheet("⤴ " + getString(R.string.pb_share), getString(R.string.server), l.map { s -> SheetItem(Net.flag(s.cc), s.name) { shareLatestBackup(s) } })
+    }
+
+    private fun shareLatestBackup(s: Server?) {
         pool.execute {
-            val f = PhoneBackup.latestPlain(applicationContext)
+            val f = if (s == null) null else PhoneBackup.latestPlain(applicationContext, s)
             runOnUiThread {
                 if (f == null) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return@runOnUiThread }
                 try {
@@ -282,6 +287,11 @@ class SettingsActivity : Base() {
         }
     }
 
+    private companion object {
+        /** export password while the file picker is open (kept when the phone rebuilds this screen) */
+        var pendingPw = ""
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -290,6 +300,12 @@ class SettingsActivity : Base() {
         if (requestCode == 21) {
             val pw = pendingPw
             pendingPw = ""
+            // the app was closed behind the file picker: never write a file with an empty password
+            if (pw.isEmpty()) {
+                try { android.provider.DocumentsContract.deleteDocument(contentResolver, uri) } catch (e: Exception) { }
+                Toast.makeText(this, R.string.export_again, Toast.LENGTH_LONG).show()
+                return
+            }
             val servers = Store.load(this)
             pool.execute {
                 val ok = try {

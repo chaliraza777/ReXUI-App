@@ -15,7 +15,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONObject
 import java.util.Locale
-import java.util.concurrent.Executors
 
 /** All servers ranked by speed: ping, live traffic, last speed test, and a button to test them all. */
 class SpeedActivity : Base() {
@@ -35,7 +34,7 @@ class SpeedActivity : Base() {
         var srv = ""
     }
 
-    private val pool = Executors.newFixedThreadPool(6)
+    private val pool = newPool(12)
     private var rows = listOf<Row>()
     private lateinit var lv: ListView
     private lateinit var go: Button

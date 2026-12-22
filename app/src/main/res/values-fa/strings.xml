@@ -327,4 +327,18 @@
     <string name="upd_restart">پنل در حال راه‌اندازی مجدد است…</string>
     <string name="upd_elapsed">%1$s گذشته</string>
     <string name="err_num">اعداد را بررسی کنید: روز، دستگاه و سرعت باید عدد صحیح باشند</string>
+    <string name="yes_continue">بله، ادامه بده</string>
+    <string name="no_cancel">نه، لغو</string>
+    <string name="lock_gone">قفل برنامه روشن است، اما این گوشی دیگر قفل صفحه ندارد. برای گوشی قفل صفحه بگذارید یا قفل برنامه را خاموش کنید.</string>
+    <string name="lock_turn_off">خاموش کردن قفل برنامه</string>
+    <string name="pb_private">حافظهٔ خصوصی برنامه (رمزگذاری‌شده)</string>
+    <string name="pb_share">اشتراک‌گذاری پشتیبان پنل</string>
+    <string name="pb_share_sub">جدیدترین پشتیبان ذخیره‌شدهٔ یک سرور به‌صورت فایل .json. رمزگذاری نشده است، آن را خصوصی نگه دارید</string>
+    <string name="export_again">برنامه در این میان بسته شد. لطفاً دوباره خروجی بگیرید</string>
+    <string name="upd_busy">به‌روزرسانی در حال دانلود است</string>
+    <string name="upd_failed">به‌روزرسانی انجام نشد: %1$s</string>
+    <string name="upd_not_installed">به‌روزرسانی نصب نشد</string>
+    <string name="upd_allow">به ReXUI App اجازهٔ نصب به‌روزرسانی بدهید، سپس دوباره دانلود را بزنید</string>
+    <string name="upd_loading">در حال دانلود v%1$s…</string>
+    <string name="upd_installing">در حال نصب…</string>
 </resources>

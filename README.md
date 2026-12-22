@@ -72,6 +72,7 @@ Pick the server, the inbounds and a template (30 days · 50 GB …). Device limi
 - Links, usernames and passwords stay **only on your phone**, encrypted with the Android Keystore
 - Optional **App lock** with fingerprint or the phone's screen lock
 - Self-signed panel certificates are saved when you add a server; if one changes later, the app asks first
+- To show a server's flag, city and provider, its IP address is looked up once at ipwho.is
 - No ads, no analytics, no account
 
 ## 🆕 What's new

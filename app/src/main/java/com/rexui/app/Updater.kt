@@ -95,7 +95,7 @@ object Updater {
     private val installing = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun install(a: android.app.Activity, apk: String, cancel: () -> Boolean, progress: (Int, Long) -> Unit, done: (String?) -> Unit) {
-        if (!installing.compareAndSet(false, true)) { done("Update already downloading"); return }
+        if (!installing.compareAndSet(false, true)) { done(a.getString(R.string.upd_busy)); return }
         Thread {
             val f = java.io.File(a.cacheDir, "update.apk")
             var sessionId = -1
@@ -147,7 +147,7 @@ object Updater {
                     s.commit(android.app.PendingIntent.getBroadcast(a, sid, android.content.Intent(a, InstallReceiver::class.java), fl).intentSender)
                 }
             } catch (e: Throwable) {
-                err = if (e.message == "cancelled") "" else "Update failed: " + (e.message ?: "download error")
+                err = if (e.message == "cancelled") "" else a.getString(R.string.upd_failed, e.message ?: a.getString(R.string.download_fail))
                 if (sessionId >= 0) try { a.packageManager.packageInstaller.abandonSession(sessionId) } catch (x: Exception) { }
             } finally { f.delete(); installing.set(false) }   // the downloaded APK never stays on the phone
             a.runOnUiThread { done(err) }
@@ -163,7 +163,7 @@ class InstallReceiver : android.content.BroadcastReceiver() {
             @Suppress("DEPRECATION") val confirm = i.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)
             if (confirm != null) { confirm.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK); try { c.startActivity(confirm) } catch (e: Exception) { } }
         } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS && st != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) {
-            android.widget.Toast.makeText(c, "Update not installed" + (i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { ": $it" } ?: ""), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(c, c.getString(R.string.upd_not_installed) + (i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { ": $it" } ?: ""), android.widget.Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -190,13 +190,13 @@ fun android.app.Activity.checkUpdate(manual: Boolean) {
 fun android.app.Activity.updateInApp(r: Updater.Rel) {
     if (!r.url.endsWith(".apk")) { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.url))) } catch (e: Exception) { }; return }
     if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-        android.widget.Toast.makeText(this, "Allow ReXUI App to install updates, then tap Download again", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(this, R.string.upd_allow, android.widget.Toast.LENGTH_LONG).show()
         try { startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName"))) } catch (e: Exception) { }
         return
     }
     val pad = (20 * resources.displayMetrics.density).toInt()
     val col = android.widget.LinearLayout(this); col.orientation = android.widget.LinearLayout.VERTICAL; col.setPadding(pad, pad / 2, pad, 0)
-    val t = android.widget.TextView(this); t.text = "Downloading v" + r.name + "…"; col.addView(t)
+    val t = android.widget.TextView(this); t.text = getString(R.string.upd_loading, r.name); col.addView(t)
     val bar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.max = 100; col.addView(bar)
     var cancelled = false
     val d = androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.update_title).setView(col).setCancelable(false)
@@ -204,11 +204,11 @@ fun android.app.Activity.updateInApp(r: Updater.Rel) {
     Updater.install(this, r.url, { cancelled },
         progress = { pct, got ->
             bar.isIndeterminate = pct < 0; if (pct >= 0) bar.progress = pct
-            t.text = "Downloading v" + r.name + "…  " + (if (pct >= 0) "$pct%  ·  " else "") + String.format(java.util.Locale.US, "%.1f MB", got / 1048576.0)
+            t.text = getString(R.string.upd_loading, r.name) + "  " + (if (pct >= 0) "$pct%  ·  " else "") + String.format(java.util.Locale.US, "%.1f MB", got / 1048576.0)
         },
         done = { err ->
             try { d.dismiss() } catch (e: Exception) { }
-            if (err == null) android.widget.Toast.makeText(this, "Installing…", android.widget.Toast.LENGTH_SHORT).show()
+            if (err == null) android.widget.Toast.makeText(this, R.string.upd_installing, android.widget.Toast.LENGTH_SHORT).show()
             else if (err.isNotEmpty()) android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
         })
 }
