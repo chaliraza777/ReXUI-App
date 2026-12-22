@@ -41,6 +41,14 @@ object Alerts {
     fun suspects(c: Context): Map<String, Long> = Store.str(c, "suspects").split(",").mapNotNull { x -> x.split("=").takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: 0L) } }.toMap()
     fun setSuspects(c: Context, m: Map<String, Long>) = Store.setStr(c, "suspects", m.entries.joinToString(",") { it.key + "=" + it.value })
 
+    /** The app itself just talked to this server: an "offline" message still on the phone is not true any more. */
+    fun seenUp(c: Context, id: String) {
+        val d = Store.down(c)
+        if (id !in d) return
+        Store.setDown(c, d - id)
+        c.getSystemService(NotificationManager::class.java)?.cancel(id.hashCode())
+    }
+
     /** The second look, about 3 minutes later. */
     fun recheck(c: Context) {
         val req = androidx.work.OneTimeWorkRequest.Builder(CheckWorker::class.java).setInitialDelay(3, TimeUnit.MINUTES)
@@ -143,7 +151,10 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
             else if (up[s] == true && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
         }
         Store.setDown(c, down)
-        if (al && wait.isNotEmpty()) Alerts.recheck(c)
+        // a server said to be offline is looked at again every 3 minutes (for about an hour), so "back online" comes soon
+        val n = if (down.isEmpty()) 0L else Store.getLong(c, "down_n") + 1
+        Store.setLong(c, "down_n", n)
+        if (al && (wait.isNotEmpty() || n in 1L..20L)) Alerts.recheck(c)
         for (s in list) if (up[s] == true) {
             Net.ping(s.url)?.let { Pings.record(c, s.id, it.toInt()) }
             if (sh) {

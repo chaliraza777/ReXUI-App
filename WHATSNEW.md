@@ -13,7 +13,7 @@
 - Panel backups: pick which server's backup to share. Shared files are cleared from the app's cache
 - The app asks before it accepts a new certificate in "Edit server"
 - Daily report: made on time by this phone's clock and time zone, also while the phone sleeps, and it counts this phone's day (midnight to midnight). A server that does not answer is tried again
-- "Server is offline" is said only after a second check some minutes later, so a sleeping phone or a VPN that reconnects gives no false alert
+- "Server is offline" is said only after a second check some minutes later, so a sleeping phone or a VPN that reconnects gives no false alert. "Back online" comes within minutes, and an old offline message goes away when you open the app
 - A speed test starts only when you press the button
 - Panel inside the app: no more zoom jump while typing, a loading screen, a progress line and "Try again" when it can not open
 - Ping chart shows the real ping

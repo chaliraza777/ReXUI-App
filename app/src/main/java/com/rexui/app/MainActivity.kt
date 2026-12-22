@@ -160,6 +160,7 @@ class MainActivity : Base() {
                         // no answer: a full check says if it is offline or only needs a new login (before, the card stayed "Online" with old numbers)
                         if (n == null) { list.firstOrNull { it.id == id }?.let { if (id !in checking) status(it, false) }; return@runOnUiThread }
                         st[id]?.stats = n
+                        Alerts.seenUp(this@MainActivity, id)
                         addSpark(id, n)
                         draw()
                     }
@@ -298,6 +299,7 @@ class MainActivity : Base() {
                     CookieManager.getInstance().flush()
                 }
                 st[id] = res
+                if (res.color == C.green) Alerts.seenUp(this, id)
                 res.stats?.let { addSpark(id, it); saveCardCache(id, it, res.ping) }
                 if (g != null) list.firstOrNull { it.id == id }?.let { it.cc = g.first; it.loc = g.second; Store.save(this, list) }
                 checking.remove(id)

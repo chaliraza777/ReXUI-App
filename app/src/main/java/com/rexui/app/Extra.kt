@@ -53,7 +53,7 @@ object Cache {
 
 /** api/state for a screen: saved when it works; when the server can not be reached the saved copy comes back with "_cached" (its time). */
 fun Context.stateOf(s: Server): JSONObject = try {
-    States.get(s).also { Cache.save(this, s.id, it) }
+    States.get(s).also { Cache.save(this, s.id, it); Alerts.seenUp(this, s.id) }
 } catch (e: Api.TwoFa) { throw e
 } catch (e: Net.PinError) { throw e   // certificate changed: say so, do not call it "offline"
 } catch (e: Net.Msg) { throw e
