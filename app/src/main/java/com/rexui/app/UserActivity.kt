@@ -103,7 +103,7 @@ class UserActivity : Base() {
         if (d == null) { pane.removeAllViews(); pane.addView(label(getString(R.string.checking), 14f, C.muted)) }
         pool.execute {
             var err = ""
-            val r = try { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } catch (e: Exception) { err = loadErr(e); null }
+            val r = try { steady { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } } catch (e: Exception) { err = loadErr(e); null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 swipe.isRefreshing = false
@@ -258,7 +258,7 @@ class UserActivity : Base() {
             b.gravity = android.view.Gravity.CENTER_HORIZONTAL
             b.background = press(C.card, dp(12).toFloat())
             b.setPadding(dp(2), dp(8), dp(2), dp(8))
-            val icv = tile(ic, 21, col, 15)
+            val icv = tile(ic, 25, col, 15)
             b.addView(icv, LinearLayout.LayoutParams(dp(44), dp(44)))
             val tv = label(t, 11f, C.text)
             tv.gravity = android.view.Gravity.CENTER

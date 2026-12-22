@@ -32,6 +32,10 @@ class SpeedActivity : Base() {
         var phase = ""
         var live = 0.0
         var srv = ""
+        /** the numbers of the test that runs now */
+        var dl = 0.0
+        var ul = 0.0
+        val meter = MeterAt()
     }
 
     private val pool = newPool(12)
@@ -97,6 +101,7 @@ class SpeedActivity : Base() {
         r.down = x.optDouble("down", 0.0).let { if (it.isNaN()) 0.0 else it }
         r.up = x.optDouble("up", 0.0).let { if (it.isNaN()) 0.0 else it }
         r.tping = if (x.isNull("ping")) -1.0 else x.optDouble("ping", -1.0)
+        r.meter.goal = r.down
         r.srv = listOf(x.optString("sname"), x.optString("sloc")).filter { it.isNotEmpty() }.joinToString(", ")
     }
 
@@ -120,15 +125,16 @@ class SpeedActivity : Base() {
         for (r in list) {
             if (r.testing) continue
             r.testing = true
+            r.phase = ""; r.live = 0.0; r.dl = 0.0; r.ul = 0.0; r.meter.goal = 0.0
             pool.execute {
                 try {
                     try { Api.json(r.s, "api/st-run", JSONObject()) } catch (e: Net.Msg) { if (e.message?.contains("already") != true) throw e }
-                    for (i in 0 until 150) {
-                        Thread.sleep(1500)
-                        val now = Api.json(r.s, "api/st-status", JSONObject()).optJSONObject("now") ?: continue
+                    for (i in 0 until 280) {
+                        Thread.sleep(800)
+                        val now = steady { Api.json(r.s, "api/st-status", JSONObject()) }.optJSONObject("now") ?: continue
                         if (now.optInt("run") == 1) {
                             val ph = now.optString("phase"); val lv = now.optDouble("live", 0.0); val sn = now.optString("sname")
-                            runOnUiThread { r.phase = ph; r.live = lv; if (sn.isNotEmpty()) r.srv = sn; ad.notifyDataSetChanged() }
+                            runOnUiThread { r.phase = ph; r.live = lv; if (ph == "download") r.dl = lv; if (ph == "upload") r.ul = lv; r.meter.goal = if (ph == "download" || ph == "upload") lv else 0.0; if (sn.isNotEmpty()) r.srv = sn; ad.notifyDataSetChanged() }
                             continue
                         }
                         val res = now.optJSONObject("res")
@@ -186,6 +192,13 @@ class SpeedActivity : Base() {
                 if (r.off) C.red else if (pg != null && pg < 150) C.green else if (pg != null && pg < 300) C.amber else C.muted))
             card.addView(top)
 
+            if (r.testing || rows.size == 1 && r.t > 0 && r.err.isEmpty()) {
+                val way = if (r.testing && r.phase == "upload") "↑ " + getString(R.string.upload_s) else "↓ " + getString(R.string.download_s)
+                val ml = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(184))
+                ml.topMargin = dp(8)
+                card.addView(Meter(c, r.meter, "Mbps  $way"), ml)
+            }
+
             val big = LinearLayout(c)
             big.orientation = LinearLayout.HORIZONTAL
             big.setPadding(0, dp(12), 0, 0)
@@ -201,8 +214,8 @@ class SpeedActivity : Base() {
                 big.addView(m, lp)
             }
             val has = r.t > 0 && r.err.isEmpty()
-            cell("↓ " + getString(R.string.download_s), if (has) mbps(r.down) else "–", "Mbps")
-            cell("↑ " + getString(R.string.upload_s), if (has) mbps(r.up) else "–", "Mbps")
+            cell("↓ " + getString(R.string.download_s), if (r.testing) (if (r.dl > 0) mbps(r.dl) else "–") else if (has) mbps(r.down) else "–", "Mbps")
+            cell("↑ " + getString(R.string.upload_s), if (r.testing) (if (r.ul > 0) mbps(r.ul) else "–") else if (has) mbps(r.up) else "–", "Mbps")
             cell(getString(R.string.ping), if (has && r.tping >= 0) String.format(Locale.US, if (r.tping < 10) "%.1f" else "%.0f", r.tping) else "–", "ms")
             card.addView(big)
 

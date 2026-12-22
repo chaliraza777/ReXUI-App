@@ -96,7 +96,7 @@ class OnlineActivity : Base() {
             val got = mutableListOf<U>()
             var bad = ""
             try {
-                val st = States.get(s)
+                val st = steady { States.get(s) }
                 val spd = HashMap<String, Pair<Double, Double>>()
                 st.optJSONArray("users")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> o.optJSONArray("spd")?.let { spd[o.optString("name")] = it.optDouble(1, 0.0) to it.optDouble(0, 0.0) } } }
                 val g = try { Api.json(s, "api/geo", JSONObject()) } catch (e: Throwable) { null }
@@ -137,7 +137,8 @@ class OnlineActivity : Base() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 val more = turns.done(s.id, bad.isEmpty())
                 if (turns.idle() && !more) swipe.isRefreshing = false
-                if (servers.any { it.id == s.id }) { data[s.id] = Got(got, bad); collect() }
+                // one miss is no news: keep what was shown and ask again
+                if (servers.any { it.id == s.id } && (bad.isEmpty() || turns.down(s.id) || data[s.id] == null)) { data[s.id] = Got(got, bad); collect() }
                 if (more) load(true)
             }
     }

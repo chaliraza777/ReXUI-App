@@ -146,13 +146,13 @@ class FlowRow(ctx: Context) : android.view.ViewGroup(ctx) {
     }
 }
 
-/** Speed like the panel shows it: B/s, KB/s, MB/s (1024 based). */
+/** Speed as people know it from a speed test: Kbps, Mbps, Gbps. [bps] = bytes per second from the panel. */
 fun speed(bps: Double): String {
-    val u = arrayOf("B", "KB", "MB", "GB")
-    var v = maxOf(0.0, bps)
+    val u = arrayOf("Kbps", "Mbps", "Gbps")
+    var v = maxOf(0.0, bps) * 8 / 1000
     var i = 0
-    while (v >= 1024 && i < 3) { v /= 1024; i++ }
-    return String.format(Locale.US, if (i > 0 && v < 10) "%.1f %s/s" else "%.0f %s/s", v, u[i])
+    while (v >= 999.5 && i < 2) { v /= 1000; i++ }
+    return String.format(Locale.US, if (i > 0 && v < 9.95) "%.1f %s" else "%.0f %s", v, u[i])
 }
 
 /** Data size like the panel: 1024 based. */

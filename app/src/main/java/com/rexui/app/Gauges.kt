@@ -63,15 +63,20 @@ class Ring(c: Context) : View(c) {
 }
 
 /**
- * Live traffic line. It keeps flowing at the speed of time, a little behind the newest number, so a late answer never makes it
- * stop or jump. The height is a fixed scale (small, middle and big traffic look different), not "the biggest number fills the box".
+ * Live traffic: one line, or two (download and upload). It keeps flowing at the speed of time, a little behind the newest number,
+ * so a late answer never makes it stop or jump. All servers share one scale (like the speedometer), so the higher line is the busier server.
  * [period] = seconds between two numbers, [seen] = how many of them fit in the width.
  */
-class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 13) : View(c) {
+class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 13, private val alone: Boolean = false) : View(c) {
+    /** colour of the first and the second line */
     var color = C.accent
+    var color2 = C.accent
     var fillAlpha = 0x38
+    /** a dot at the newest number, and a thin line at zero */
+    var dots = false
     private var who = ""
-    private var v = listOf<Double>()
+    private var v = listOf<Pair<Double, Double>>()
+    private var two = false
     private var base = 0          // running number of v[0]
     private var head = 0f         // running number shown at the right edge now
     private var top = TOP
@@ -82,7 +87,9 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
     private val area = Path()
 
     /** The newest numbers of [key], oldest first. The same list again, or the list moved on by some numbers. */
-    fun show(key: String, now: List<Double>) {
+    fun show(key: String, one: List<Double>, second: List<Double>? = null) {
+        two = second != null
+        val now = one.mapIndexed { i, x -> x to (second?.getOrNull(i) ?: 0.0) }
         if (key == who && now == v) return
         val step = if (key != who || v.isEmpty()) -1 else (0 until v.size).firstOrNull { k -> now.size >= v.size - k && (0 until v.size - k).all { v[k + it] == now[it] } } ?: -1
         if (step < 0) { base = 0; head = (now.size - 1).toFloat(); at = 0L }
@@ -90,6 +97,7 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         who = key; v = now
         val last = base + v.size - 1
         if (last - head > 4f) head = last - 1.2f   // back after a while: go on from now
+        if (!alone) peaks[key] = v.takeLast(seen + 3).maxOfOrNull { maxOf(it.first, it.second) } ?: 0.0
         invalidate()
     }
 
@@ -97,7 +105,8 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val w = width.toFloat(); val h = height.toFloat()
+        val h = height.toFloat()
+        val w = width - (if (dots) 4 * d else 0f)
         if (w <= 0f || h <= 0f) return
         val t = System.nanoTime()
         val dt = if (at == 0L) 0f else ((t - at) / 1e9f).coerceIn(0f, 0.1f)
@@ -105,22 +114,38 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         val last = (base + v.size - 1).toFloat()
         val lag = last - head
         if (lag > 0f) head = minOf(last, head + dt / period * (1f + 0.8f * (lag - 1.2f)).coerceIn(0f, 2.5f))
-        val want = maxOf(TOP, v.takeLast(seen + 3).maxOrNull() ?: 0.0)
+        val mine = v.takeLast(seen + 3).maxOfOrNull { maxOf(it.first, it.second) } ?: 0.0
+        val want = maxOf(TOP, mine, if (alone) 0.0 else peaks.values.maxOrNull() ?: 0.0)
         top += (want - top) * minOf(1.0, dt * 2.0)
 
-        val hi = 3 * d; val lo = h - 3 * d
+        if (dots) { p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = C.line; path.reset(); path.moveTo(0f, h - d); path.lineTo(w, h - d); canvas.drawPath(path, p) }
+        if (two) line(canvas, w, h, color2) { it.second }
+        line(canvas, w, h, color) { it.first }
+        if (last - head > 0.005f || Math.abs(want - top) > want * 0.01) postInvalidateOnAnimation() else at = 0L
+    }
+
+    private fun line(canvas: Canvas, w: Float, h: Float, col: Int, of: (Pair<Double, Double>) -> Double) {
+        val hi = 4 * d; val lo = h - 3 * d
         val step = w / (seen - 1)
-        fun y(i: Int) = lo - part(v[i]) * (lo - hi)
+        fun y(i: Int) = lo - part(of(v[i])) * (lo - hi)
         path.reset()
         var fx = 0f; var px = 0f; var py = lo
+        var ex = w; var ey = lo       // where the line meets the right edge
         if (v.isEmpty()) { path.moveTo(0f, lo); path.lineTo(w, lo); px = w }
         else {
             val from = maxOf(0, Math.floor((head - base - seen).toDouble()).toInt())
             px = w - (head - base - from) * step; py = y(from)
             if (px > 0f) { path.moveTo(0f, py); path.lineTo(px, py) } else { fx = px; path.moveTo(px, py) }
+            ex = px; ey = py
             for (i in from + 1 until v.size) {
                 val nx = px + step; val ny = y(i); val mid = (px + nx) / 2
                 path.cubicTo(mid, py, mid, ny, nx, ny)
+                if (px < w) {
+                    // the point of this curve at the edge: x goes up all the way, so halving finds it
+                    val goal = minOf(1f, (w - px) / step); var a = 0f; var b = 1f
+                    if (goal < 1f) for (k in 0..11) { val m = (a + b) / 2; if (1.5f * m * (1 - m) + m * m * m < goal) a = m else b = m }
+                    ex = minOf(w, nx); ey = py + (ny - py) * b * b * (3 - 2 * b)
+                }
                 px = nx; py = ny
                 if (px > w) break
             }
@@ -128,19 +153,28 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         area.reset()
         area.addPath(path)
         area.lineTo(px, h); area.lineTo(fx, h); area.close()
+        canvas.save()
+        canvas.clipRect(0f, 0f, w, h)
         p.style = Paint.Style.FILL
-        p.shader = LinearGradient(0f, 0f, 0f, h, (color and 0x00FFFFFF) or (fillAlpha shl 24), color and 0x00FFFFFF, Shader.TileMode.CLAMP)
+        p.shader = LinearGradient(0f, 0f, 0f, h, (col and 0x00FFFFFF) or (fillAlpha shl 24), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
         canvas.drawPath(area, p)
         p.shader = null
         p.style = Paint.Style.STROKE
         p.strokeWidth = 2 * d
         p.strokeJoin = Paint.Join.ROUND
-        p.color = color
+        p.color = col
         canvas.drawPath(path, p)
-        if (last - head > 0.005f || Math.abs(want - top) > want * 0.01) postInvalidateOnAnimation() else at = 0L
+        canvas.restore()
+        if (dots && v.isNotEmpty()) { p.style = Paint.Style.FILL; canvas.drawCircle(ex, ey, 3.2f * d, p) }
     }
 
-    private companion object { const val TOP = 30.0 * 1024 * 1024; const val LOW = 4096.0 }
+    companion object {
+        private const val TOP = 62.5e6    // 500 Mbps
+        private const val LOW = 1.25e6    // 10 Mbps
+        private val peaks = HashMap<String, Double>()
+        /** a removed server must not hold the scale */
+        fun keep(ids: Set<String>) { peaks.keys.retainAll(ids) }
+    }
 }
 
 /** First letter of a user with his data use as a ring around it. */
@@ -165,7 +199,7 @@ class UserBadge(c: Context) : View(c) {
         p.strokeWidth = 3 * d
         p.color = C.card2
         canvas.drawCircle(cx, cy, rad, p)
-        if (part > 0f) { p.color = ring; r.set(cx - rad, cy - rad, cx + rad, cy + rad); canvas.drawArc(r, -90f, 360f * part.coerceIn(0.02f, 1f), false, p) }
+        if (part >= 0.005f) { p.color = ring; r.set(cx - rad, cy - rad, cx + rad, cy + rad); canvas.drawArc(r, -90f, 360f * part.coerceIn(0.02f, 1f), false, p) }
         p.style = Paint.Style.FILL
         p.color = color
         canvas.drawCircle(cx, cy, rad - 4.5f * d, p)
@@ -175,4 +209,55 @@ class UserBadge(c: Context) : View(c) {
         p.isFakeBoldText = true
         canvas.drawText(letter, cx, cy + 5 * d, p)
     }
+}
+
+/** What a speed meter shows now. Kept outside the view: a list row made again goes on from the same place. */
+class MeterAt { var goal = 0.0; var shown = 0.0; var at = 0L }
+
+/** Speedometer in Mbps, 0 to 1000. The scale is not even (0, 10, 50, 100, 500, 1G), so slow and fast lines can both be read. */
+class Meter(c: Context, private val m: MeterAt, private val unit: String) : View(c) {
+    private val d = c.resources.displayMetrics.density
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val r = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val t = System.nanoTime()
+        val dt = if (m.at == 0L) 0f else ((t - m.at) / 1e9f).coerceIn(0f, 0.1f)
+        m.at = t
+        m.shown += (m.goal - m.shown) * minOf(1f, dt * 4f)
+        if (Math.abs(m.goal - m.shown) < maxOf(0.05, m.goal * 0.002)) m.shown = m.goal
+        val rad = minOf(width / 2f - 34 * d, (height - 48 * d) / 1.5f)
+        if (rad <= 0f) return
+        val cx = width / 2f; val cy = 30 * d + rad
+        r.set(cx - rad, cy - rad, cx + rad, cy + rad)
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = 12 * d
+        p.color = C.card2
+        canvas.drawArc(r, FROM, SWEEP, false, p)
+        p.color = C.accent
+        val part = part(m.shown)
+        if (part > 0.004f) canvas.drawArc(r, FROM, SWEEP * part, false, p)
+        p.style = Paint.Style.FILL
+        p.textAlign = Paint.Align.CENTER
+        p.isFakeBoldText = false
+        p.color = C.muted
+        p.textSize = 10 * d
+        for (v in MARKS) {
+            val a = Math.toRadians((FROM + SWEEP * part(v)).toDouble()); val k = rad + 20 * d
+            canvas.drawText(if (v >= 1000) "1G" else v.toInt().toString(), cx + (k * Math.cos(a)).toFloat(), cy + (k * Math.sin(a)).toFloat() + 4 * d, p)
+        }
+        p.textSize = 12 * d
+        canvas.drawText(unit, cx, cy + 24 * d, p)
+        p.color = C.text
+        p.isFakeBoldText = true
+        p.textSize = 34 * d
+        canvas.drawText(String.format(java.util.Locale.US, if (m.shown < 9.95) "%.1f" else "%.0f", m.shown), cx, cy + 6 * d, p)
+        if (m.shown != m.goal) postInvalidateOnAnimation() else m.at = 0L
+    }
+
+    private fun part(v: Double) = (Math.log(1 + maxOf(0.0, v) / 10) / Math.log(101.0)).coerceIn(0.0, 1.0).toFloat()
+
+    private companion object { const val FROM = 150f; const val SWEEP = 240f; val MARKS = doubleArrayOf(0.0, 10.0, 50.0, 100.0, 500.0, 1000.0) }
 }

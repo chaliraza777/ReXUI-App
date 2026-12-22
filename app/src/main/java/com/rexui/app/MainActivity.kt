@@ -39,7 +39,7 @@ class MainActivity : Base() {
     private var list = mutableListOf<Server>()
     private val st = HashMap<String, St>()
     /** last speeds (rx + tx) of each server, for the small line on the card. */
-    private val spark = HashMap<String, ArrayList<Double>>()
+    private val spark = HashMap<String, ArrayList<Pair<Double, Double>>>()
     /** all servers together for the big card, one number per tick */
     private var total = listOf<Double>()
     private val lastLogin = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -177,7 +177,7 @@ class MainActivity : Base() {
 
     private fun addSpark(id: String, n: Net.Stats) {
         val a = spark.getOrPut(id) { ArrayList() }
-        a.add(n.rx + n.tx)
+        a.add(n.rx to n.tx)
         while (a.size > 30) a.removeAt(0)
     }
 
@@ -185,6 +185,7 @@ class MainActivity : Base() {
 
     private fun reload(check: Boolean, quiet: Boolean = false) {
         list = Store.load(this)
+        Wave.keep(list.map { it.id }.toSet())
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         sum.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         if (check && list.isNotEmpty()) {
@@ -232,7 +233,7 @@ class MainActivity : Base() {
             low.addView(b, LinearLayout.LayoutParams(0, wrap, 1f))
         }
         sum.addView(low, LinearLayout.LayoutParams(match, wrap))
-        val w = Wave(this, 3f, 20)
+        val w = Wave(this, 3f, 20, true)
         w.color = white; w.fillAlpha = 0x38
         heroWave = w
         sum.addView(w, LinearLayout.LayoutParams(match, dp(46)))
@@ -496,10 +497,10 @@ class MainActivity : Base() {
         private val upd = pill("", C.amber)
         private val body = LinearLayout(c)
         private val rings = List(3) { Ring(c) }
-        private val down = label("", 15f, C.text, true)
-        private val up = label("", 15f, C.text, true)
-        private val today = label("", 12f, C.text, true)
-        private val month = label("", 12f, C.muted)
+        private val down = label("", 18f, C.text, true)
+        private val up = label("", 18f, C.text, true)
+        private val today = label("", 13f, C.muted)
+        private val month = label("", 13f, C.muted)
         private val wave = Wave(c)
         private val ping = label("", 12f, C.muted)
         private val us = label("", 12f, C.muted)
@@ -537,29 +538,38 @@ class MainActivity : Base() {
             view.addView(top)
 
             body.orientation = LinearLayout.VERTICAL
-            val r1 = row(dp(14))
+            // left: gauges and data, right: live speed with its lines below
+            val mid = LinearLayout(c)
+            mid.orientation = LinearLayout.HORIZONTAL
+            mid.setPadding(0, dp(14), 0, 0)
+            val left = LinearLayout(c)
+            left.orientation = LinearLayout.VERTICAL
+            val r1 = row(0)
             rings.forEachIndexed { i, g ->
                 val b = LinearLayout(c)
                 b.orientation = LinearLayout.VERTICAL
                 b.gravity = Gravity.CENTER_HORIZONTAL
                 b.addView(g, LinearLayout.LayoutParams(dp(54), dp(50)))
                 b.addView(label(getString(listOf(R.string.cpu, R.string.ram, R.string.disk)[i]), 11f, C.muted), LinearLayout.LayoutParams(wrap, wrap))
-                r1.addView(b, LinearLayout.LayoutParams(wrap, wrap).also { it.marginEnd = dp(10) })
+                r1.addView(b, LinearLayout.LayoutParams(wrap, wrap).also { if (i < 2) it.marginEnd = dp(8) })
             }
+            left.addView(r1)
+            one(month); one(today)
+            left.addView(month, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(12) })
+            left.addView(today, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(5) })
+            mid.addView(left, LinearLayout.LayoutParams(wrap, wrap))
             val sp = LinearLayout(c)
             sp.orientation = LinearLayout.VERTICAL
             sp.gravity = Gravity.END
             one(down); one(up)
             sp.addView(down, LinearLayout.LayoutParams(wrap, wrap))
-            sp.addView(up, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(6) })
-            r1.addView(sp, LinearLayout.LayoutParams(0, wrap, 1f))
-            body.addView(r1)
-            body.addView(wave, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)).also { it.topMargin = dp(10) })
-            val r2 = row(dp(10))
-            one(month)
-            r2.addView(today, LinearLayout.LayoutParams(0, wrap, 1f)); r2.addView(month)
-            body.addView(r2)
-            val r3 = row(dp(5))
+            sp.addView(up, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(3) })
+            wave.color = C.green; wave.color2 = C.accent; wave.fillAlpha = 0x24; wave.dots = true
+            wave.minimumHeight = dp(50)
+            sp.addView(wave, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).also { it.topMargin = dp(8) })
+            mid.addView(sp, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).also { it.marginStart = dp(16) })
+            body.addView(mid)
+            val r3 = row(dp(12))
             us.gravity = Gravity.CENTER; upt.gravity = Gravity.END
             for (t in listOf(ping, us, upt)) { one(t); r3.addView(t, LinearLayout.LayoutParams(0, wrap, 1f)) }
             body.addView(r3)
@@ -575,6 +585,19 @@ class MainActivity : Base() {
             val sp = android.text.SpannableStringBuilder()
             sp.append("$a $v")
             sp.setSpan(android.text.style.ForegroundColorSpan(col), 0, 1, 0)
+            val k = sp.indexOf(' ', 2)   // the unit small and quiet
+            if (k > 0) { sp.setSpan(android.text.style.RelativeSizeSpan(0.66f), k, sp.length, 0); sp.setSpan(android.text.style.ForegroundColorSpan(C.muted), k, sp.length, 0) }
+            t.text = sp
+        }
+
+        /** "Today  27.3 GB": the name quiet, the number strong. */
+        private fun data(t: TextView, k: Int, v: Double) {
+            val n = getString(k); val s = "$n  " + size(v)
+            if (t.text.toString() == s) return
+            val sp = android.text.SpannableStringBuilder()
+            sp.append(s)
+            sp.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), n.length, s.length, 0)
+            sp.setSpan(android.text.style.ForegroundColorSpan(C.text), n.length, s.length, 0)
             t.text = sp
         }
 
@@ -597,9 +620,10 @@ class MainActivity : Base() {
             }
             rings[0].set(s.id, stt.cpu); rings[1].set(s.id, stt.ram); rings[2].set(s.id, stt.disk)
             arrow(down, "↓", C.green, speed(stt.rx)); arrow(up, "↑", C.accent, speed(stt.tx))
-            wave.show(s.id, stt.flow.ifEmpty { spark[s.id]?.toList() ?: listOf() })
-            today.put(getString(R.string.today) + "  " + size(stt.today))
-            month.put(getString(R.string.month) + "  " + size(stt.month))
+            // the panel's own history; a very old panel has none: then what was seen since the app is open
+            val old = if (stt.flow.isEmpty()) spark[s.id]?.toList() ?: listOf() else listOf()
+            wave.show(s.id, stt.flowDown.ifEmpty { old.map { it.first } }, stt.flowUp.ifEmpty { old.map { it.second } })
+            data(today, R.string.today, stt.today); data(month, R.string.month, stt.month)
             ping.put(if (x.ping >= 0) getString(R.string.ms, x.ping) else "–")
             ping.setTextColor(if (x.ping < 0) C.muted else if (x.ping < 150) C.green else if (x.ping < 300) C.amber else C.red)
             us.put("${stt.online}/${stt.users} " + getString(R.string.online).lowercase())

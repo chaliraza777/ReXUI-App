@@ -72,6 +72,19 @@ fun Context.solid(col: Int, radiusDp: Int): Drawable {
 fun android.view.View.lift(col: Int, h: Int = 4) {
     elevation = context.dp(h).toFloat()
     if (android.os.Build.VERSION.SDK_INT >= 28) { outlineSpotShadowColor = col; outlineAmbientShadowColor = col }
+    // the boxes around it must not cut the shadow (it showed as a square corner)
+    addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: android.view.View) {
+            var p = v.parent
+            for (i in 0..2) {
+                val g = p as? android.view.ViewGroup ?: return
+                if (g is android.widget.ScrollView || g is android.widget.AbsListView) return
+                g.clipChildren = false; g.clipToPadding = false
+                p = g.parent
+            }
+        }
+        override fun onViewDetachedFromWindow(v: android.view.View) {}
+    })
 }
 
 /** An icon on its tile. Flags and text signs, which are not our line icons, stay on a quiet box. */
@@ -82,4 +95,4 @@ fun Context.tile(ic: String, sizeDp: Int, col: Int, radiusDp: Int): android.view
 
 /** Icon lines run from a lighter to a deeper tone. */
 fun toneTop(c: Int) = if (c == -1) c else mix(c, -1, if (C.light) 0.30f else 0.45f)
-fun toneLow(c: Int) = if (c == -1) 0xFFEDE6FF.toInt() else mix(c, 0xFF000000.toInt(), if (C.light) 0.12f else 0.10f)
+fun toneLow(c: Int) = if (c == -1) c else mix(c, 0xFF000000.toInt(), if (C.light) 0.12f else 0.10f)

@@ -113,14 +113,15 @@ class UsersActivity : Base() {
         lv.setPadding(0, dp(4), 0, dp(90))
         lv.clipToPadding = false
         lv.setSelector(android.R.color.transparent)
-        lv.setOnItemClickListener { _, _, i, _ ->
+        lv.setOnItemClickListener { _, v, i, _ ->
             val r = rows.getOrNull(i) ?: return@setOnItemClickListener
-            val u = r.u
+            val u = (v.tag as? UserRow)?.now ?: r.u   // the user written on the row that was touched
             if (u == null) { if (!closed.remove(r.s.id)) closed.add(r.s.id); apply() }
             else if (bulk) { if (!picked.remove(key(u))) picked.add(key(u)); drawBulk(); ad.notifyDataSetChanged() }
             else { remember(q); startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
         }
-        lv.setOnItemLongClickListener { _, _, i, _ -> rows.getOrNull(i)?.u?.let { actions(it) }; true }
+        lv.setOnItemLongClickListener { _, v, i, _ -> ((v.tag as? UserRow)?.now ?: rows.getOrNull(i)?.u)?.let { actions(it) }; true }
+        lv.isVerticalScrollBarEnabled = false   // it was drawn over the cards
         swipe = SwipeRefreshLayout(this)
         swipe.setColorSchemeColors(C.accent)
         swipe.setProgressBackgroundColorSchemeColor(C.card2)
@@ -224,11 +225,11 @@ class UsersActivity : Base() {
     private fun ask(s: Server, old: Got?) = pool.execute {
         val day = java.time.LocalDate.now()
         val who = Net.flag(s.cc) + " " + s.name + ": "
-        var ok = false
+        var ok = false; var miss = false
         val now = try {
             val st = stateOf(s)
             val ct = st.optLong("_cached", 0L)
-            ok = ct == 0L
+            ok = ct == 0L; miss = !ok
             val note = if (ct > 0) who + getString(R.string.cached_note, ago(ct)) else ""
             val a = st.optJSONArray("users")
             if (old != null && a != null && a === old.raw && old.sig == s.sig && old.day == day) (if (old.note == note) old else Got(a, s.sig, day, old.users, note))
@@ -236,6 +237,7 @@ class UsersActivity : Base() {
         } catch (e: Net.Msg) {
             Got(null, s.sig, day, listOf(), who + getString(R.string.login_bad))
         } catch (e: Exception) {
+            miss = e is java.io.IOException
             Got(null, s.sig, day, listOf(), who + loadErr(e))
         }
         runOnUiThread {
@@ -245,6 +247,8 @@ class UsersActivity : Base() {
             if (ended) swipe.isRefreshing = false
             if (servers.any { it.id == s.id }) {
                 val was = data[s.id]
+                // one miss is no news: keep what was shown and ask again
+                val now = if (miss && !turns.down(s.id)) (if (was != null) was else if (now.users.isNotEmpty()) Got(now.raw, now.sig, now.day, now.users, "") else now) else now
                 data[s.id] = now
                 if (ended || was == null || now.users !== was.users && !(now.users.isEmpty() && was.users.isEmpty()) || now.note != was.note) collect()
             }
@@ -252,7 +256,20 @@ class UsersActivity : Base() {
         }
     }
 
+    private var finger = false
+    private var held = false
+
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> finger = true
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> lv.postDelayed({ finger = false; if (held) { held = false; if (!isDestroyed) collect() } }, 150)
+        }
+        return super.dispatchTouchEvent(e)
+    }
+
     private fun collect() {
+        // the list must not move under a finger: a tap could open the user next to it
+        if (finger) { held = true; return }
         all = servers.flatMap { data[it.id]?.users ?: listOf() }
         val notes = servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }
         note.text = notes.joinToString("\n")
@@ -302,7 +319,7 @@ class UsersActivity : Base() {
 
     private fun trialType(s: Server) {
         val ks = PUser.KINDS
-        val icons = mapOf("v2ray" to "◈", "ssh" to "⌁", "ovpn" to "◎", "hy2" to "⚡", "wg" to "◆", "dns" to "◉")
+        val icons = mapOf("v2ray" to "◈", "ssh" to "⌁", "ovpn" to "◎", "hy2" to "⚡", "wg" to "◆", "dns" to "◉")   // drawn in Sym.kt
         sheet("⏱ " + getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name, "24 h · 2 GB", ks.map { k -> SheetItem(icons[k] ?: "•", PUser.kindName(k), C.amber) { trialMake(s, k) } })
     }
 
@@ -310,13 +327,24 @@ class UsersActivity : Base() {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
         pool.execute {
             var name = ""
-            val err = try { name = Api.json(s, "api/trial", JSONObject().put("kind", kind)).optString("name"); null }
+            val err = try { name = trialAsk(s, kind); null }
                 catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
                 else startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", name).putExtra("new", true))
             }
+        }
+    }
+
+    /** Ask for a trial. When the connection broke, look first if the panel made it already, so there are never two. */
+    private fun trialAsk(s: Server, kind: String): String {
+        fun trials() = States.get(s).optJSONArray("users").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.filter { it.optBoolean("trial") && it.optString("kind") == kind }.map { it.optString("name") } }
+        fun ask() = Api.json(s, "api/trial", JSONObject().put("kind", kind)).optString("name")
+        val had = steady { trials() }.toSet()
+        return try { ask() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
+            Thread.sleep(1500)
+            steady { trials() }.firstOrNull { it !in had } ?: if (e is java.net.SocketTimeoutException) throw e else ask()
         }
     }
 
@@ -450,7 +478,7 @@ class UsersActivity : Base() {
         }
         bulkBar.addView(n, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         fun b(t: String, col: Int, go: (List<PUser>) -> Unit) {
-            val x = label(t, 13f, col, true)
+            val x: View = if (hasSym(t)) sym(t, 18, col) else label(t, 13f, col, true)
             x.background = box(C.card, dp(10).toFloat(), C.line, 1)
             x.setPadding(dp(10), dp(7), dp(10), dp(7))
             x.setOnClickListener {
@@ -579,6 +607,7 @@ class UsersActivity : Base() {
         private var sel: Boolean? = null
         private val card = LinearLayout(this@UsersActivity)
         val view: View get() = card
+        val now: PUser? get() = u
 
         init {
             val c = this@UsersActivity
@@ -618,6 +647,7 @@ class UsersActivity : Base() {
                 card.background = press(if (s) C.sel else C.card, dp(20).toFloat(), if (s) C.accent else C.line, 1)
                 cb.put(if (s) "☑" else "☐"); cb.setTextColor(if (s) C.accent else C.muted)
             }
+            card.setPadding(dp(12), dp(11), dp(if (bulk) 14 else 2), dp(11))
             show(cb, bulk); show(more, !bulk); show(tr, u.trial); show(sp, u.on > 0)
             val p = (if (u.lim > 0) u.usedPart else 0.0).coerceIn(0.0, 1.0).toFloat()
             av.set(u.name.take(1).uppercase(), if (u.disabled) C.muted else PAL[Math.floorMod(u.name.hashCode(), PAL.size)], p, barColor(p.toDouble()))

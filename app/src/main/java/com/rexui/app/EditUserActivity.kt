@@ -58,10 +58,10 @@ class EditUserActivity : Base() {
             var r: JSONObject? = null
             val l = mutableListOf<Pair<String, String>>()
             try {
-                r = Api.json(s, "api/user/detail", JSONObject().put("name", uname))
+                r = detail()
                 val k = r.optString("kind")
                 if (PUser.hasX(k) || slimKind(k)) {
-                    val stt = Api.json(s, "api/state")
+                    val stt = steady { Api.json(s, "api/state") }
                     val a = stt.optJSONArray("ibs")
                     if (PUser.hasX(k) && a != null) for (i in 0 until a.length()) a.optJSONObject(i)?.let { l.add(it.optString("id") to it.optString("name")) }
                     // the speed limit is in the user list, not in the details
@@ -87,6 +87,10 @@ class EditUserActivity : Base() {
         return super.onOptionsItemSelected(item)
     }
 
+    /** The user as the panel has it now. An answer that is not about this user is an error, never "unlimited". */
+    private fun detail(): JSONObject = steady { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) }
+        .also { if (it.optString("name") != uname || !it.has("lim") || !it.has("dev")) throw java.io.IOException("answer") }
+
     private fun head(t: String): TextView {
         val h = label(t, 13f, C.muted)
         h.setPadding(dp(2), dp(14), 0, dp(6))
@@ -96,7 +100,13 @@ class EditUserActivity : Base() {
     private fun form(d: JSONObject) {
         pane.removeAllViews()
         val kind = d.optString("kind", "both")
+        pane.addView(label(uname, 22f, C.text, true))
         pane.addView(label(Net.flag(s.cc) + " " + s.name + "  ·  " + PUser.kindName(kind), 13f, C.muted))
+        // what he has now, in plain words, so it is clear before anything is changed
+        val lim = d.optDouble("lim", 0.0); val dv = d.optInt("dev")
+        val cur = label(listOf(if (lim > 0) limText(lim) + " GB" else "GB ∞", getString(R.string.devices) + " " + (if (dv > 0) dv.toString() else "∞"), expNow(d)).joinToString("  ·  "), 14f, C.accent, true)
+        cur.setPadding(0, dp(4), 0, 0)
+        pane.addView(cur)
         if (PUser.hasPw(kind)) {
             pane.addView(head(getString(R.string.password_keep)))
             val p = input(d.optString("pw"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
@@ -198,16 +208,20 @@ class EditUserActivity : Base() {
         val p = pw?.text?.toString() ?: ""
         val b = JSONObject().put("name", uname).put("pw", if (p == d.optString("pw")) "" else p)
             .put("expmode", mode).put("days", if (mode == "never") 0 else dy)
-            .put("lim", g)
-            .put("dev", dv).put("rday", d.optInt("rday"))
+            .put("lim", g).put("dev", dv).put("rday", d.optInt("rday"))
             .put("sni", d.optString("sni")).put("host", d.optString("host")).put("note", note.text.toString())
         if (ibRow != null) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
         if (slim != null) b.put("slim", sl)
         save.isEnabled = false
-        pool.execute {
-            val err = try { Api.json(s, "api/user/edit", b); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+        val same = gbs.text.toString() == limText(d.optDouble("lim", 0.0)); val sameDev = dev.text.toString() == limText(d.optInt("dev").toDouble())
+        Work.act(s.id) {   // goes on when this screen is closed right after the tap
+            val err = try {
+                // boxes that were not touched keep what the panel has now
+                if (same || sameDev) { val f = detail(); if (same) b.put("lim", f.optDouble("lim", 0.0)); if (sameDev) b.put("dev", f.optInt("dev")) }
+                Api.json(s, "api/user/edit", b); null
+            } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) { Toast.makeText(applicationContext, err ?: getString(R.string.done_ok), Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 save.isEnabled = true
                 if (err != null) { msg.text = err; return@runOnUiThread }
                 Toast.makeText(this, R.string.done_ok, Toast.LENGTH_SHORT).show()

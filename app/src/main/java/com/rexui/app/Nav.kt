@@ -48,7 +48,7 @@ object Nav {
             if (on) { pillw.background = a.solid(C.accent, 15); pillw.lift(C.fill, 3) }
             val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
             ic.color = if (on) android.graphics.Color.WHITE else tint
-            pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
+            pillw.addView(ic, FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
             if (cls == SettingsActivity::class.java && Updater.pending(a) != null) {
                 val dot = View(a)
                 dot.background = box(C.red, a.dp(5).toFloat(), C.nav, a.dp(2))
@@ -156,6 +156,18 @@ class Snack(private val a: Activity, private val frame: FrameLayout, private val
     }
 }
 
+/** "⏱ Trial": the first sign is drawn as our icon, then the text. */
+private fun Activity.wideBtn(t: String): View {
+    val r = LinearLayout(this)
+    r.orientation = LinearLayout.HORIZONTAL
+    r.gravity = Gravity.CENTER
+    r.addView(sym(t.substringBefore(' '), 20, android.graphics.Color.WHITE), LinearLayout.LayoutParams(dp(20), dp(20)).also { it.marginEnd = dp(6) })
+    val l = label(t.substringAfter(' '), 14f, android.graphics.Color.WHITE, true)
+    l.maxLines = 1
+    r.addView(l)
+    return r
+}
+
 /** Top bar of a tab screen: title (with the logo on Servers) and small round buttons on the right. */
 fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -> Unit>): LinearLayout {
     val h = LinearLayout(this)
@@ -172,10 +184,10 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     h.addView(label(title, 26f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     for ((ic, go) in acts) {
         val wide = ic.length > 2
-        val b: View = if (wide) label(ic, 14f, android.graphics.Color.WHITE, true).also { it.gravity = Gravity.CENTER } else sym(ic, 20, android.graphics.Color.WHITE)
+        val b: View = if (wide) wideBtn(ic) else sym(ic, 23, android.graphics.Color.WHITE)
         b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), solid(if (wide) C.amber else C.accent, 14), box(-1, dp(14).toFloat()))
         b.lift(if (wide) C.amber else C.fill)
-        if (wide) b.setPadding(dp(16), 0, dp(16), 0)
+        if (wide) b.setPadding(dp(12), 0, dp(14), 0)
         b.setOnClickListener { go() }
         val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(40), dp(40))
         lp.marginStart = dp(6)

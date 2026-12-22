@@ -23,11 +23,13 @@ object Work {
 /**
  * Which servers are being checked now (main thread only). A server that has not answered yet is not asked again,
  * and one that failed is left alone for some seconds, so one dead server never slows down the others.
+ * The first miss is asked again soon: after switching apps or a VPN change the phone's network needs a moment.
  */
 class Turns(private val clock: () -> Long = { System.currentTimeMillis() }) {
     private val busy = HashSet<String>()
     private val again = HashSet<String>()
     private val wait = HashMap<String, Long>()
+    private val miss = HashMap<String, Int>()
 
     /** May this server be asked now? live = the timer; anything else (a change, a pull) is asked once more when the running check ends. */
     fun start(id: String, live: Boolean): Boolean {
@@ -40,9 +42,13 @@ class Turns(private val clock: () -> Long = { System.currentTimeMillis() }) {
     /** The answer is here. true = ask again at once. */
     fun done(id: String, ok: Boolean): Boolean {
         busy.remove(id)
-        if (ok) wait.remove(id) else wait[id] = clock() + 15_000
+        if (ok) { wait.remove(id); miss.remove(id) }
+        else { val n = (miss[id] ?: 0) + 1; miss[id] = n; wait[id] = clock() + if (n == 1) 2_000 else 15_000 }
         return again.remove(id)
     }
+
+    /** Failed more than once in a row = really not reachable. */
+    fun down(id: String) = (miss[id] ?: 0) > 1
 
     fun idle() = busy.isEmpty()
 }
@@ -68,6 +74,16 @@ object States {
     }
 
     fun drop(id: String) { m.keys.removeAll { it.startsWith("$id|") } }
+}
+
+/** Ask again once when the phone's network failed at once (app just opened, VPN going on or off). A slow time-out is not repeated. */
+fun <T> steady(pause: Long = 1200, job: () -> T): T {
+    val t0 = System.nanoTime()
+    try { return job() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
+        if (System.nanoTime() - t0 > 4_000_000_000L) throw e
+    }
+    Thread.sleep(pause)
+    return job()
 }
 
 /** The same question to several servers at once; the answers come back in the same order. */

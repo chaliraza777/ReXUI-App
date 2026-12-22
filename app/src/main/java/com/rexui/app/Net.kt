@@ -27,7 +27,7 @@ object Net {
                 /** panel's own ReXUI version / newer one on GitHub ("" = none), Xray version, panel uptime % (7 days, -1 unknown). */
                 val rxCur: String = "", val rxNew: String = "", val xver: String = "", val upPct: Double = -1.0, val disk: Int = 0,
                 /** traffic of the last minutes, one number every 5 seconds (the panel's own history) */
-                val flow: List<Double> = listOf()) {
+                val flow: List<Double> = listOf(), val flowDown: List<Double> = listOf(), val flowUp: List<Double> = listOf()) {
         fun toJson(): JSONObject = JSONObject().put("users", users).put("online", online).put("cpu", cpu).put("ram", ram)
             .put("today", today).put("month", month).put("rx", rx).put("tx", tx).put("uptime", uptime)
             .put("rxCur", rxCur).put("rxNew", rxNew).put("xver", xver).put("upPct", upPct).put("disk", disk)
@@ -207,7 +207,9 @@ object Net {
         val ramP = if (ram != null && ram.length() == 2 && ram.optDouble(1) > 0) (ram.optDouble(0) * 100 / ram.optDouble(1)).toInt() else 0
         val hr = j.optJSONObject("hist")?.optJSONArray("rx"); val ht = j.optJSONObject("hist")?.optJSONArray("tx")
         val hn = minOf(hr?.length() ?: 0, ht?.length() ?: 0)
-        val flow = if (hr == null || ht == null) listOf() else (maxOf(0, hn - 40) until hn).map { hr.optDouble(hr.length() - hn + it, 0.0) + ht.optDouble(ht.length() - hn + it, 0.0) }
+        fun line(a: org.json.JSONArray?) = if (a == null) listOf() else (maxOf(0, hn - 40) until hn).map { a.optDouble(a.length() - hn + it, 0.0) }
+        val fd = line(hr); val fu = line(ht)
+        val flow = fd.indices.map { fd[it] + fu[it] }
         val dk = j.optJSONArray("disk")
         val diskP = if (dk != null && dk.optDouble(1, 0.0) > 0) (dk.optDouble(0, 0.0) * 100 / dk.optDouble(1)).toInt() else 0
         val days = j.optJSONObject("stats")?.optJSONArray("days")
@@ -222,7 +224,7 @@ object Net {
         return Stats(users, j.optJSONArray("online")?.length() ?: 0, j.optDouble("cpu").toInt(), ramP, today,
             month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0), j.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0,
             rx?.optString("cur") ?: "", rxNew, j.optJSONObject("xray")?.optString("ver") ?: "",
-            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP, flow)
+            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP, flow, fd, fu)
     }
 
     /** Log in like the panel's login page. Returns "sid=..." or "" (2FA on), throws Msg on a wrong password. */
