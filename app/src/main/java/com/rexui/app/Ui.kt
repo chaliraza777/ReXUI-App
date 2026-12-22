@@ -18,23 +18,15 @@ object C {
         light = t == 1
         teal = 0xFF14B8A6.toInt(); pink = 0xFFEC4899.toInt()
         when (t) {
-            1 -> { // light
-                bg = 0xFFF3F4FA.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFEEF0F8.toInt(); line = 0xFFE6E8F3.toInt()
-                text = 0xFF14162B.toInt(); muted = 0xFF6A6F8C.toInt(); accent = 0xFF4F46E5.toInt(); purple = 0xFFB4469E.toInt()
+            1 -> { // white
+                bg = 0xFFF6F6F7.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFF0F0F2.toInt(); line = 0xFFE7E7EA.toInt()
+                text = 0xFF111114.toInt(); muted = 0xFF67676F.toInt(); accent = 0xFF6D3DF0.toInt(); purple = 0xFF45454F.toInt()
                 green = 0xFF0E9F6E.toInt(); red = 0xFFDC3F4D.toInt(); amber = 0xFFC77700.toInt()
-                fill = accent; hero1 = 0xFF3B32B8.toInt(); hero2 = 0xFF6A5CF0.toInt()
+                fill = accent; hero1 = 0xFF3E1FA8.toInt(); hero2 = 0xFF7C52F7.toInt()
                 nav = 0xFFFFFFFF.toInt(); navOn = accent; ripple = 0x1F000000; track = 0x12000000
-                snack = 0xFF1E2140.toInt(); sel = 0xFFE4E3FD.toInt()
+                snack = 0xFF1C1C20.toInt(); sel = 0xFFEAE2FE.toInt()
             }
-            2 -> { // purple
-                bg = 0xFF150A1E.toInt(); card = 0xFF22132F.toInt(); card2 = 0xFF311D42.toInt(); line = 0xFF2F1C3F.toInt()
-                text = 0xFFF6EBFD.toInt(); muted = 0xFFAD98BD.toInt(); accent = 0xFFD28BF7.toInt(); purple = 0xFFF58BC0.toInt()
-                green = 0xFF3FD18B.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
-                fill = 0xFF9333CF.toInt(); hero1 = 0xFF6B1FA0.toInt(); hero2 = 0xFFB0489F.toInt()
-                nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x14FFFFFF
-                snack = 0xFF3B2350.toInt(); sel = 0xFF43275C.toInt()
-            }
-            else -> { // dark
+            2 -> { // purple tint
                 bg = 0xFF0C0E1A.toInt(); card = 0xFF161929.toInt(); card2 = 0xFF212538.toInt(); line = 0xFF202438.toInt()
                 text = 0xFFECEDF8.toInt(); muted = 0xFF9095B2.toInt(); accent = 0xFF8B85FF.toInt(); purple = 0xFFF08BC4.toInt()
                 green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
@@ -42,9 +34,19 @@ object C {
                 nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x14FFFFFF
                 snack = 0xFF262B45.toInt(); sel = 0xFF292C52.toInt()
             }
+            else -> { // black
+                bg = 0xFF000000.toInt(); card = 0xFF111113.toInt(); card2 = 0xFF1E1E21.toInt(); line = 0xFF232326.toInt()
+                text = 0xFFF5F5F7.toInt(); muted = 0xFF98989F.toInt(); accent = 0xFFA78BFF.toInt(); purple = 0xFFD6D6DC.toInt()
+                green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
+                fill = 0xFF6D3DF0.toInt(); hero1 = 0xFF321A86.toInt(); hero2 = 0xFF6A40E8.toInt()
+                nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x18FFFFFF
+                snack = 0xFF2A2A2F.toInt(); sel = 0xFF2A2145.toInt()
+            }
         }
+        teal = accent
         // deep enough for a white letter in every theme
-        intArrayOf(0xFF6D5AE6.toInt(), 0xFF0E9F6E.toInt(), 0xFF2F7FC1.toInt(), 0xFFC77700.toInt(), 0xFFC2416F.toInt(), 0xFF0F8F8A.toInt()).copyInto(PAL)
+        (if (t == 2) intArrayOf(0xFF6D5AE6.toInt(), 0xFF0E9F6E.toInt(), 0xFF2F7FC1.toInt(), 0xFFC77700.toInt(), 0xFFC2416F.toInt(), 0xFF0F8F8A.toInt())
+        else intArrayOf(0xFF6D3DF0.toInt(), 0xFF6E6E7A.toInt(), 0xFF9468F5.toInt(), 0xFF4A4A56.toInt(), 0xFF4F2BB8.toInt(), 0xFF8A84A3.toInt())).copyInto(PAL)
     }
 }
 

@@ -142,7 +142,6 @@
     <string name="restart_xray">ری‌استارت Xray</string>
     <string name="restart_q">Xray روی %1$s ری‌استارت شود؟ کاربران V2Ray چند ثانیه قطع می‌شوند.</string>
     <string name="xray_restarted">Xray ری‌استارت شد</string>
-    <string name="speed_running">در حال تست سرعت سرور… حدود ۳۰ ثانیه.</string>
     <string name="ping">پینگ</string>
     <string name="f_fast">سریع‌ترین الان</string>
     <string name="speed_title">سرعت سرورها</string>
@@ -342,4 +341,6 @@
     <string name="upd_installing">در حال نصب…</string>
     <string name="copy_user_link">کپی لینک کاربر</string>
     <string name="yesterday_n">دیروز: %1$s</string>
+    <string name="retry">تلاش دوباره</string>
+    <string name="speed_data">تست از ترافیک خود سرور مصرف می‌کند: روی سرور پرسرعت تا چند گیگابایت.</string>
 </resources>

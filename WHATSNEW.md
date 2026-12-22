@@ -1,4 +1,5 @@
-- New look for the whole app: new colours in Dark, Light and Purple, a big card on top with today's traffic and live speed, new tabs
+- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; purple icons everywhere
+- A big card on top with today's traffic and live speed, and new tabs
 - Servers: round CPU, RAM and disk gauges that glide, and a live traffic line that flows without jumps
 - Users: data use is a ring around the first letter, with cleaner rows
 - Servers, Users and Online load faster: each server shows as soon as it answers, and one offline server no longer holds up the others
@@ -12,6 +13,8 @@
 - Panel backups: pick which server's backup to share. Shared files are cleared from the app's cache
 - The app asks before it accepts a new certificate in "Edit server"
 - Daily report: a late one is about the right day, and a server that does not answer is tried again
+- A speed test starts only when you press the button
+- Panel inside the app: no more zoom jump while typing, a loading screen, a progress line and "Try again" when it can not open
 - Ping chart shows the real ping
 - New icons in one style, new "Add server" window with a button to show the password, tidier Settings and Servers
 - Share screen: the button is now called "Copy user link"

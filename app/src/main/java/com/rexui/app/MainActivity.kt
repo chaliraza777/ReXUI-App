@@ -216,7 +216,7 @@ class MainActivity : Base() {
         right.orientation = LinearLayout.VERTICAL
         right.gravity = Gravity.END
         right.setPadding(0, 0, 0, dp(5))
-        right.addView(text(14f)); right.addView(text(14f))
+        for (i in 0..1) right.addView(text(14f), LinearLayout.LayoutParams(wrap, wrap))
         top.addView(right)
         sum.addView(top, LinearLayout.LayoutParams(match, wrap))
         val low = row()
@@ -327,7 +327,7 @@ class MainActivity : Base() {
             SheetItem("🖥", getString(R.string.open_panel), C.accent) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
             SheetItem("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
             SheetItem("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id)) },
-            SheetItem("⚡", getString(R.string.speed_test)) { ooklaTest(s) },
+            SheetItem("⚡", getString(R.string.speed_test)) { startActivity(Intent(this, SpeedActivity::class.java).putExtra("id", s.id)) },
             SheetItem("↻", getString(R.string.restart_xray), C.amber) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.restart_q, s.name))
                     .setPositiveButton(R.string.restart_xray) { _, _ -> restartXray(s) }.setNegativeButton(R.string.cancel, null).show()
@@ -523,7 +523,7 @@ class MainActivity : Base() {
             val end = LinearLayout(c)
             end.orientation = LinearLayout.VERTICAL
             end.gravity = Gravity.END
-            end.addView(state)
+            end.addView(state, LinearLayout.LayoutParams(wrap, wrap))
             // a newer ReXUI on GitHub: small badge, tap opens the server screen (Update there)
             upd.setOnClickListener { s?.let { x -> startActivity(Intent(c, ServerActivity::class.java).putExtra("id", x.id)) } }
             end.addView(upd, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(4) })
@@ -541,14 +541,14 @@ class MainActivity : Base() {
                 b.orientation = LinearLayout.VERTICAL
                 b.gravity = Gravity.CENTER_HORIZONTAL
                 b.addView(g, LinearLayout.LayoutParams(dp(54), dp(50)))
-                b.addView(label(getString(listOf(R.string.cpu, R.string.ram, R.string.disk)[i]), 11f, C.muted))
+                b.addView(label(getString(listOf(R.string.cpu, R.string.ram, R.string.disk)[i]), 11f, C.muted), LinearLayout.LayoutParams(wrap, wrap))
                 r1.addView(b, LinearLayout.LayoutParams(wrap, wrap).also { it.marginEnd = dp(10) })
             }
             val sp = LinearLayout(c)
             sp.orientation = LinearLayout.VERTICAL
             sp.gravity = Gravity.END
             one(down); one(up)
-            sp.addView(down)
+            sp.addView(down, LinearLayout.LayoutParams(wrap, wrap))
             sp.addView(up, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(6) })
             r1.addView(sp, LinearLayout.LayoutParams(0, wrap, 1f))
             body.addView(r1)

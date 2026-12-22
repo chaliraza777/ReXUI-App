@@ -36,7 +36,7 @@ object Nav {
         val b = LinearLayout(a)
         b.orientation = LinearLayout.HORIZONTAL
         b.background = box(C.nav, a.dp(24).toFloat(), C.line, 1)
-        b.elevation = a.dp(6).toFloat()
+        b.elevation = a.dp(3).toFloat()
         b.setPadding(a.dp(6), a.dp(8), a.dp(6), a.dp(8))
         TABS.forEachIndexed { i, (t, cls) ->
             val col = LinearLayout(a)
@@ -172,7 +172,7 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     h.addView(label(title, 26f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     for ((ic, go) in acts) {
         val wide = ic.length > 2
-        val b: View = if (wide) label(ic, 14f, C.amber, true).also { it.gravity = Gravity.CENTER } else sym(ic, 19, C.text)
+        val b: View = if (wide) label(ic, 14f, C.amber, true).also { it.gravity = Gravity.CENTER } else sym(ic, 20, C.accent)
         b.background = if (wide) press((C.amber and 0x00FFFFFF) or 0x22000000, dp(14).toFloat()) else press(C.card, dp(14).toFloat(), C.line, 1)
         if (wide) b.setPadding(dp(16), 0, dp(16), 0)
         b.setOnClickListener { go() }

@@ -53,19 +53,28 @@ class SpeedActivity : Base() {
         lv.setPadding(dp(12), dp(12), dp(12), dp(8))
         lv.clipToPadding = false
         lv.setSelector(android.R.color.transparent)
-        lv.setOnItemClickListener { _, _, i, _ -> sorted().getOrNull(i)?.let { test(listOf(it)) } }
+        lv.setOnItemClickListener { _, _, i, _ ->
+            // a card asks first: a test uses real data of the server
+            sorted().getOrNull(i)?.takeIf { !it.testing }?.let { r ->
+                androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.speed_test) + " · " + r.s.name).setMessage(R.string.speed_data)
+                    .setPositiveButton(R.string.speed_test) { _, _ -> test(listOf(r)) }.setNegativeButton(R.string.cancel, null).show()
+            }
+        }
         root.addView(lv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        go = button("⚡ " + getString(R.string.test_all), true)
+        go = button(getString(R.string.test_all), true)
         go.setOnClickListener { test(rows) }
+        val info = label(getString(R.string.speed_data), 12f, C.muted)
+        info.gravity = Gravity.CENTER
+        info.setPadding(dp(24), dp(4), dp(24), dp(6))
+        root.addView(info)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54))
         lp.setMargins(dp(16), dp(4), dp(16), dp(16))
         root.addView(go, lp)
         setContentView(root)
         val one = intent.getStringExtra("id")
         rows = Store.load(this).filter { one == null || it.id == one }.map { Row(it) }
-        if (one != null) rows.firstOrNull()?.let { title = Net.flag(it.s.cc) + " " + it.s.name; go.text = "⚡ " + getString(R.string.speed_test) }
+        if (one != null) rows.firstOrNull()?.let { title = Net.flag(it.s.cc) + " " + it.s.name; go.text = getString(R.string.speed_test) }
         for (r in rows) refresh(r)
-        if (one != null) test(rows)
     }
 
     override fun onStart() { super.onStart(); Lock.onStart() }
@@ -159,7 +168,7 @@ class SpeedActivity : Base() {
             val c = this@SpeedActivity
             val card = LinearLayout(c)
             card.orientation = LinearLayout.VERTICAL
-            card.background = box(C.card, dp(14).toFloat(), if (position == 0 && r.down > 0) C.green else C.line, if (position == 0 && r.down > 0) 2 else 1)
+            card.background = box(C.card, dp(20).toFloat(), if (position == 0 && r.down > 0) C.green else C.line, if (position == 0 && r.down > 0) 2 else 1)
             card.setPadding(dp(14), dp(12), dp(14), dp(12))
 
             val top = LinearLayout(c)
@@ -186,9 +195,7 @@ class SpeedActivity : Base() {
                 m.gravity = Gravity.CENTER_HORIZONTAL
                 m.background = box(C.card2, dp(10).toFloat())
                 m.setPadding(dp(4), dp(8), dp(4), dp(8))
-                m.addView(label(v, 20f, C.text, true))
-                m.addView(label(unit, 11f, C.muted))
-                m.addView(label(k, 11f, C.muted))
+                for (t in listOf(label(v, 20f, C.text, true), label(unit, 11f, C.muted), label(k, 11f, C.muted))) m.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 lp.setMargins(dp(3), 0, dp(3), 0)
                 big.addView(m, lp)

@@ -462,7 +462,7 @@ class UsersActivity : Base() {
             bulkBar.addView(x, lp)
         }
         b("+30d", C.accent) { us -> later(us, getString(R.string.bulk_30, us.size)) { edit(it, 30, 0.0, true) } }
-        b("+10GB", C.purple) { us -> later(us, getString(R.string.bulk_10, us.size)) { if (it.lim > 0) edit(it, 0, 10.0, true) } }
+        b("+10GB", C.accent) { us -> later(us, getString(R.string.bulk_10, us.size)) { if (it.lim > 0) edit(it, 0, 10.0, true) } }
         b("⏸", C.amber) { us -> later(us, getString(R.string.bulk_off, us.size)) { if (!it.disabled) toggle(it) } }
         val x = label("✕", 16f, C.muted)
         x.setPadding(dp(10), dp(4), dp(6), dp(4))
@@ -598,7 +598,7 @@ class UsersActivity : Base() {
             val end = LinearLayout(c)
             end.orientation = LinearLayout.VERTICAL
             end.gravity = Gravity.END
-            end.addView(st)
+            end.addView(st, LinearLayout.LayoutParams(wrap, wrap))
             end.addView(dt, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(4) })
             end.addView(tr, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(4) })
             card.addView(end)

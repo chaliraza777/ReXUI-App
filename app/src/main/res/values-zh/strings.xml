@@ -142,7 +142,6 @@
     <string name="restart_xray">重启 Xray</string>
     <string name="restart_q">重启 %1$s 上的 Xray？V2Ray 用户会断开几秒钟。</string>
     <string name="xray_restarted">Xray 已重启</string>
-    <string name="speed_running">正在测试服务器速度…大约 30 秒。</string>
     <string name="ping">延迟</string>
     <string name="f_fast">当前最快</string>
     <string name="speed_title">服务器速度</string>
@@ -342,4 +341,6 @@
     <string name="upd_installing">正在安装…</string>
     <string name="copy_user_link">复制用户链接</string>
     <string name="yesterday_n">昨天：%1$s</string>
+    <string name="retry">重试</string>
+    <string name="speed_data">测试会消耗服务器自身的流量：高速服务器可达数 GB。</string>
 </resources>

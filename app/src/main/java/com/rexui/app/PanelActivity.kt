@@ -54,7 +54,20 @@ class PanelActivity : Base() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         wv = WebView(this)
-        setContentView(wv)
+        wv.setBackgroundColor(C.bg)
+        val frame = android.widget.FrameLayout(this)
+        val full = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        frame.addView(wv, android.widget.FrameLayout.LayoutParams(full, full))
+        cover = android.widget.LinearLayout(this)
+        cover.orientation = android.widget.LinearLayout.VERTICAL
+        cover.gravity = android.view.Gravity.CENTER
+        cover.setBackgroundColor(C.bg)
+        cover.isClickable = true
+        frame.addView(cover, android.widget.FrameLayout.LayoutParams(full, full))
+        bar = Bar(this)
+        frame.addView(bar, android.widget.FrameLayout.LayoutParams(full, dp(3)))
+        setContentView(frame)
+        waiting()
         val st = wv.settings
         st.javaScriptEnabled = true
         st.domStorageEnabled = true
@@ -95,8 +108,15 @@ class PanelActivity : Base() {
                 return true
             }
 
+            override fun onPageCommitVisible(view: WebView, url: String?) { if (!failed) cover.visibility = android.view.View.GONE }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) { failed = true; trouble() }
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 view.evaluateJavascript(HELPERS, null)
+                view.evaluateJavascript(CALM, null)
                 if (Store.flag(this@PanelActivity, "desktop")) view.evaluateJavascript(
                     "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=1280'})()", null)
                 if (!allowInject && (url ?: "").startsWith(s.url))
@@ -111,6 +131,11 @@ class PanelActivity : Base() {
         }
 
         wv.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, p: Int) {
+                bar.f = p / 100f
+                bar.visibility = if (p >= 100) android.view.View.GONE else android.view.View.VISIBLE
+            }
+
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = cb
@@ -141,6 +166,8 @@ class PanelActivity : Base() {
     /** Check the certificate and log in natively first, so the password is not given to the page.
      *  Only if that cannot log in (2FA/captcha) does the page get the old auto-fill. */
     private fun startPanel() {
+        failed = false
+        waiting()
         Thread {
             var changedPin: String? = null
             var changedPinned = false
@@ -211,9 +238,43 @@ class PanelActivity : Base() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(0, 2, 0, if (Store.flag(this, "desktop")) "📱" else "🖥").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.add(0, 1, 1, "↻").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        for ((id, ic) in listOf(2 to (if (Store.flag(this, "desktop")) "📱" else "🖥"), 1 to "↻")) {
+            val m = menu.add(0, id, id, ic)
+            val b = sym(ic, 21, C.accent)
+            b.layoutParams = android.view.ViewGroup.LayoutParams(dp(48), dp(48))
+            b.setOnClickListener { tap(id) }
+            m.setActionView(b)
+            m.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        }
         return true
+    }
+
+    private lateinit var cover: android.widget.LinearLayout
+    private lateinit var bar: Bar
+    private var failed = false
+
+    private fun tap(id: Int) {
+        if (id == 2) {
+            Store.setFlagTo(this, "desktop", !Store.flag(this, "desktop"))
+            applyDesktop(); invalidateOptionsMenu()
+        }
+        if (failed || wv.url == null) startPanel() else wv.reload()
+    }
+
+    /** Server name and flag while the panel opens, instead of an empty white page. */
+    private fun waiting() = say(Net.flag(s.cc), getString(R.string.checking), false)
+
+    private fun trouble() = say("⚠", getString(R.string.offline), true)
+
+    private fun say(ic: String, t: String, retry: Boolean) {
+        cover.removeAllViews()
+        val wrap = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        fun put(v: android.view.View, top: Int, w: Int = wrap, h: Int = wrap) { val lp = android.widget.LinearLayout.LayoutParams(w, h); lp.topMargin = dp(top); lp.gravity = android.view.Gravity.CENTER_HORIZONTAL; cover.addView(v, lp) }
+        put(sym(ic, 46, C.accent), 0, dp(72), dp(60))
+        put(label(s.name, 20f, C.text, true), 10)
+        put(label(t, 14f, C.muted), 6)
+        if (retry) put(button(getString(R.string.retry), true).also { it.setOnClickListener { startPanel() } }, 22, dp(170), dp(48))
+        cover.visibility = android.view.View.VISIBLE
     }
 
     /** Desktop mode: wide page like on a computer, zoom with two fingers. */
@@ -221,7 +282,7 @@ class PanelActivity : Base() {
         val on = Store.flag(this, "desktop")
         val st = wv.settings
         st.userAgentString = if (on) "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" else null
-        st.useWideViewPort = on
+        st.useWideViewPort = true   // the page decides its width (phone or 1280 px): no zoom jump when a box is tapped
         st.loadWithOverviewMode = on
         st.setSupportZoom(on)
         st.builtInZoomControls = on
@@ -231,11 +292,7 @@ class PanelActivity : Base() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> { finish(); return true }
-            1 -> { wv.reload(); return true }
-            2 -> {
-                Store.setFlagTo(this, "desktop", !Store.flag(this, "desktop"))
-                applyDesktop(); invalidateOptionsMenu(); wv.reload(); return true
-            }
+            1, 2 -> { tap(item.itemId); return true }
         }
         return super.onOptionsItemSelected(item)
     }
@@ -332,6 +389,24 @@ class PanelActivity : Base() {
     }
 
     companion object {
+        /**
+         * The phone zooms far into a wide page when a text box is tapped. While a box is in use the zoom is held
+         * where the user left it; two-finger zoom comes back after typing.
+         */
+        private val CALM = """
+(function(){
+if(window.__calm)return;window.__calm=1;
+var F='input,textarea,select,[contenteditable=true]',keep=null;
+function meta(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';m.content='width=device-width';document.head.appendChild(m)}return m}
+function hold(e){var t=e.target&&e.target.closest&&e.target.closest(F);if(!t||keep!==null||/^(checkbox|radio|button|submit|file|range|color)${'$'}/.test(t.type||''))return;
+var m=meta(),z=((window.visualViewport&&visualViewport.scale)||1).toFixed(4);keep=m.content;
+m.content=keep.split(',').filter(function(p){return !/scale|scalable/.test(p)}).concat(['minimum-scale='+z,'maximum-scale='+z]).join(',')}
+function free(){setTimeout(function(){var a=document.activeElement;if(keep!==null&&!(a&&a.matches&&a.matches(F))){meta().content=keep;keep=null}},400)}
+document.addEventListener('touchstart',hold,{capture:true,passive:true});document.addEventListener('focusin',hold,true);
+document.addEventListener('touchend',free,true);document.addEventListener('focusout',free,true);
+})();
+""".trimIndent()
+
         /** Downloads (blob/data links), share and copy for the panel page, and the auto login. */
         private val HELPERS = """
 (function(){

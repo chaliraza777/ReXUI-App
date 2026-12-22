@@ -120,7 +120,7 @@ class SettingsActivity : Base() {
         val t = Themes.get(this)
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        for ((i, sw) in listOf(3 to intArrayOf(0xFF565B78.toInt(), 0xFF8B85FF.toInt()), 0 to intArrayOf(0xFF0C0E1A.toInt(), 0xFF8B85FF.toInt()), 1 to intArrayOf(0xFFF3F4FA.toInt(), 0xFF4F46E5.toInt()), 2 to intArrayOf(0xFF22132F.toInt(), 0xFFD28BF7.toInt()))) {
+        for ((i, sw) in listOf(3 to intArrayOf(0xFF5B5B63.toInt(), 0xFFA78BFF.toInt()), 0 to intArrayOf(0xFF000000.toInt(), 0xFFA78BFF.toInt()), 1 to intArrayOf(0xFFF6F6F7.toInt(), 0xFF6D3DF0.toInt()), 2 to intArrayOf(0xFF161929.toInt(), 0xFF8B85FF.toInt()))) {
             val b = LinearLayout(this)
             b.orientation = LinearLayout.VERTICAL
             b.gravity = Gravity.CENTER

@@ -145,7 +145,6 @@
     <string name="restart_xray">Restart Xray</string>
     <string name="restart_q">Restart Xray on %1$s? V2Ray users drop for a few seconds.</string>
     <string name="xray_restarted">Xray restarted</string>
-    <string name="speed_running">Testing the server\'s speed… about 30 seconds.</string>
     <string name="ping">Ping</string>
     <string name="f_fast">Fastest now</string>
     <string name="speed_title">Server speed</string>
@@ -343,4 +342,6 @@
     <string name="upd_installing">Installing…</string>
     <string name="copy_user_link">Copy user link</string>
     <string name="yesterday_n">Yesterday: %1$s</string>
+    <string name="retry">Try again</string>
+    <string name="speed_data">A test uses the server\'s own data: up to several GB on a fast server.</string>
 </resources>

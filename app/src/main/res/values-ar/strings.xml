@@ -142,7 +142,6 @@
     <string name="restart_xray">إعادة تشغيل Xray</string>
     <string name="restart_q">إعادة تشغيل Xray على %1$s؟ سينقطع مستخدمو V2Ray لبضع ثوانٍ.</string>
     <string name="xray_restarted">تمت إعادة تشغيل Xray</string>
-    <string name="speed_running">جارٍ اختبار سرعة الخادم… نحو 30 ثانية.</string>
     <string name="ping">البينغ</string>
     <string name="f_fast">الأسرع الآن</string>
     <string name="speed_title">سرعة الخوادم</string>
@@ -342,4 +341,6 @@
     <string name="upd_installing">جارٍ التثبيت…</string>
     <string name="copy_user_link">نسخ رابط المستخدم</string>
     <string name="yesterday_n">أمس: %1$s</string>
+    <string name="retry">أعد المحاولة</string>
+    <string name="speed_data">يستهلك الاختبار بيانات الخادم نفسه: قد تصل إلى عدة غيغابايت على خادم سريع.</string>
 </resources>

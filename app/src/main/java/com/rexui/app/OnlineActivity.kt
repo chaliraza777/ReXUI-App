@@ -266,8 +266,8 @@ class OnlineActivity : Base() {
         val sp = LinearLayout(this)
         sp.orientation = LinearLayout.VERTICAL
         sp.gravity = Gravity.END
-        sp.addView(down)
-        sp.addView(up)
+        sp.addView(down, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        sp.addView(up, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         top.addView(sp)
         c.addView(top)
         if (u.km > 0) c.addView(label("⚠  " + getString(R.string.sharing, u.km), 12f, C.amber, true).also { it.setPadding(0, dp(8), 0, 0) })

@@ -142,7 +142,6 @@
     <string name="restart_xray">Перезапустить Xray</string>
     <string name="restart_q">Перезапустить Xray на %1$s? Пользователи V2Ray отключатся на несколько секунд.</string>
     <string name="xray_restarted">Xray перезапущен</string>
-    <string name="speed_running">Проверяем скорость сервера… около 30 секунд.</string>
     <string name="ping">Пинг</string>
     <string name="f_fast">Самые быстрые сейчас</string>
     <string name="speed_title">Скорость серверов</string>
@@ -342,4 +341,6 @@
     <string name="upd_installing">Установка…</string>
     <string name="copy_user_link">Копировать ссылку пользователя</string>
     <string name="yesterday_n">Вчера: %1$s</string>
+    <string name="retry">Повторить</string>
+    <string name="speed_data">Тест расходует трафик сервера: на быстром сервере до нескольких ГБ.</string>
 </resources>
