@@ -20,7 +20,8 @@
 - New icons in one style, new "Add server" window with a button to show the password, tidier Settings and Servers
 - Share screen: the button is now called "Copy user link"
 - More texts translated in all 5 languages
-- Coming back to the app, or a VPN going on or off, no longer shows "offline" for a moment: the app asks again first
+- Coming back to the app, or a VPN going on or off, no longer shows "offline": it is said only after 12 seconds without any answer, with a short reason. When no server answers, the app tells you to check the phone's internet or VPN
+- Users opens with the list of the last visit at once, fresh numbers follow
 - Trial: an icon for every type, and a short network break no longer stops it or makes it twice
 - Edit user: name, GB, devices and expiry are shown on top, and boxes you did not touch keep the panel's value
 - The users list does not move while your finger is on it

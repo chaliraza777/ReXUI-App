@@ -344,4 +344,5 @@
     <string name="yesterday_n">Yesterday: %1$s</string>
     <string name="retry">Try again</string>
     <string name="speed_data">A test uses the server\'s own data: up to several GB on a fast server.</string>
+    <string name="no_net">No server answers: check this phone\'s internet or VPN</string>
 </resources>

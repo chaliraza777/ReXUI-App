@@ -21,34 +21,48 @@ object Work {
 }
 
 /**
- * Which servers are being checked now (main thread only). A server that has not answered yet is not asked again,
- * and one that failed is left alone for some seconds, so one dead server never slows down the others.
- * The first miss is asked again soon: after switching apps or a VPN change the phone's network needs a moment.
+ * Which servers are being checked now (main thread only). A server that has not answered yet is not asked again.
+ * A server is called offline only after 12 seconds without any answer while the screen is open: after switching apps or a VPN change
+ * the phone holds the app's internet for some seconds. Until then it is asked again every 2 seconds, after that every 10.
  */
 class Turns(private val clock: () -> Long = { System.currentTimeMillis() }) {
     private val busy = HashSet<String>()
     private val again = HashSet<String>()
     private val wait = HashMap<String, Long>()
+    private val since = HashMap<String, Long>()      // the first question without an answer
+    private val asked = HashMap<String, Long>()
     private val miss = HashMap<String, Int>()
+
+    /** One visit of the screen. Questions of an earlier visit say nothing when they fail: the phone cut them. */
+    var visit = 0
+        private set
+
+    /** The screen is open again: start clean. */
+    fun back() { visit++; busy.clear(); again.clear(); wait.clear(); since.clear(); miss.clear() }
 
     /** May this server be asked now? live = the timer; anything else (a change, a pull) is asked once more when the running check ends. */
     fun start(id: String, live: Boolean): Boolean {
         if (id in busy) { if (!live) again.add(id); return false }
         if (live && clock() < (wait[id] ?: 0L)) return false
-        busy.add(id)
+        busy.add(id); asked[id] = clock()
         return true
     }
 
     /** The answer is here. true = ask again at once. */
-    fun done(id: String, ok: Boolean): Boolean {
+    fun done(id: String, ok: Boolean, of: Int = visit): Boolean {
+        if (of != visit) { if (ok) { since.remove(id); miss.remove(id); wait.remove(id) }; return false }
         busy.remove(id)
-        if (ok) { wait.remove(id); miss.remove(id) }
-        else { val n = (miss[id] ?: 0) + 1; miss[id] = n; wait[id] = clock() + if (n == 1) 2_000 else 15_000 }
+        if (ok) { wait.remove(id); since.remove(id); miss.remove(id) }
+        else {
+            since.getOrPut(id) { asked[id] ?: clock() }
+            miss[id] = (miss[id] ?: 0) + 1
+            wait[id] = clock() + if (down(id)) 10_000 else 2_000
+        }
         return again.remove(id)
     }
 
-    /** Failed more than once in a row = really not reachable. */
-    fun down(id: String) = (miss[id] ?: 0) > 1
+    /** No answer for 12 seconds, asked more than once = really not reachable. */
+    fun down(id: String): Boolean = (miss[id] ?: 0) > 1 && clock() - (since[id] ?: clock()) >= 12_000
 
     fun idle() = busy.isEmpty()
 }
@@ -76,14 +90,34 @@ object States {
     fun drop(id: String) { m.keys.removeAll { it.startsWith("$id|") } }
 }
 
-/** Ask again once when the phone's network failed at once (app just opened, VPN going on or off). A slow time-out is not repeated. */
-fun <T> steady(pause: Long = 1200, job: () -> T): T {
+/** Ask again when the phone's network failed (app just opened, VPN going on or off): a few quick tries within about 8 seconds, at least two. */
+fun <T> steady(pause: Long = 1500, job: () -> T): T {
     val t0 = System.nanoTime()
-    try { return job() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
-        if (System.nanoTime() - t0 > 4_000_000_000L) throw e
+    var n = 0
+    while (true) {
+        n++
+        try { return job() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
+            if (n >= 5 || n > 1 && System.nanoTime() - t0 > 6_500_000_000L) throw e
+        }
+        Thread.sleep(pause)
     }
-    Thread.sleep(pause)
-    return job()
+}
+
+/** The notes above a list. Every server silent at the same time: it is this phone's internet or VPN, not the servers. [silent] = how many gave no answer at all. */
+fun android.content.Context.netNotes(notes: List<String>, silent: Int, all: Int): List<String> {
+    if (all < 2 || silent < all) return notes
+    val w = notes.firstOrNull()?.let { if (it.endsWith(")")) " (" + it.substringAfterLast("(") else "" } ?: ""
+    return listOf(getString(R.string.no_net) + w)
+}
+
+/** Short word for why there was no answer, so a screenshot says what went wrong. */
+fun why(e: Throwable): String = when (e) {
+    is java.net.UnknownHostException -> "DNS"
+    is java.net.SocketTimeoutException -> "timeout"
+    is java.net.ConnectException -> "no connection"
+    is javax.net.ssl.SSLException -> "TLS"
+    is java.net.SocketException -> "network cut"
+    else -> e.javaClass.simpleName
 }
 
 /** The same question to several servers at once; the answers come back in the same order. */

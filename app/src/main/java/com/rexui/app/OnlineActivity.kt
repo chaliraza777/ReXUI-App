@@ -64,7 +64,7 @@ class OnlineActivity : Base() {
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
-    override fun onResume() { super.onResume(); Lock.check(this) { load(all.isNotEmpty()) } }
+    override fun onResume() { super.onResume(); turns.back(); Lock.check(this) { load(all.isNotEmpty()) } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
 
     private val live = android.os.Handler(android.os.Looper.getMainLooper())
@@ -73,7 +73,7 @@ class OnlineActivity : Base() {
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 6000) }
 
     /** last answer of each server: who is online, or why it could not say */
-    private class Got(val us: List<U>, val note: String)
+    private class Got(val us: List<U>, val note: String, val silent: Boolean = false)
     private val data = HashMap<String, Got>()
     private val turns = Turns()
 
@@ -87,16 +87,18 @@ class OnlineActivity : Base() {
 
     private fun collect() {
         all = servers.flatMap { data[it.id]?.us ?: listOf() }.sortedWith(compareByDescending<U> { it.down + it.up }.thenBy { it.name.lowercase() })
-        notes = servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }
+        notes = netNotes(servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }, servers.count { data[it.id]?.silent == true }, servers.size)
         Nav.setOnline(all.size)
         draw()
     }
 
-    private fun ask(s: Server) = pool.execute {
+    private fun ask(s: Server) {
+        val visit = turns.visit
+        pool.execute {
             val got = mutableListOf<U>()
-            var bad = ""
+            var bad = ""; var miss = false
             try {
-                val st = steady { States.get(s) }
+                val st = States.get(s)
                 val spd = HashMap<String, Pair<Double, Double>>()
                 st.optJSONArray("users")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> o.optJSONArray("spd")?.let { spd[o.optString("name")] = it.optDouble(1, 0.0) to it.optDouble(0, 0.0) } } }
                 val g = try { Api.json(s, "api/geo", JSONObject()) } catch (e: Throwable) { null }
@@ -131,16 +133,19 @@ class OnlineActivity : Base() {
                 }
             } catch (e: Throwable) {
                 got.clear()
-                bad = Net.flag(s.cc) + " " + s.name + ": " + loadErr(e)
+                miss = e is java.io.IOException && e !is Net.PinError
+                bad = Net.flag(s.cc) + " " + s.name + ": " + loadErr(e) + (if (miss) " (" + why(e) + ")" else "")
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                val more = turns.done(s.id, bad.isEmpty())
-                if (turns.idle() && !more) swipe.isRefreshing = false
-                // one miss is no news: keep what was shown and ask again
-                if (servers.any { it.id == s.id } && (bad.isEmpty() || turns.down(s.id) || data[s.id] == null)) { data[s.id] = Got(got, bad); collect() }
+                val more = turns.done(s.id, bad.isEmpty(), visit)
+                if (miss && visit != turns.visit) return@runOnUiThread   // cut when the screen was left: says nothing
+                if (turns.idle() && !more && (!miss || turns.down(s.id))) swipe.isRefreshing = false
+                // no answer yet is no news: keep what is shown and ask again
+                if (servers.any { it.id == s.id } && (!miss || turns.down(s.id))) { data[s.id] = Got(got, bad, miss); collect() }
                 if (more) load(true)
             }
+        }
     }
 
     private fun tile(row: LinearLayout, v: String, k: String, col: Int) {

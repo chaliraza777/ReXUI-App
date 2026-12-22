@@ -155,7 +155,7 @@ class UsersActivity : Base() {
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
-    override fun onResume() { super.onResume(); Lock.check(this) { load(all.isNotEmpty()) } }
+    override fun onResume() { super.onResume(); turns.back(); Lock.check(this) { load(all.isNotEmpty()) } }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
@@ -200,7 +200,7 @@ class UsersActivity : Base() {
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
 
     /** what one server answered last: its list as sent (the same object while nothing changed), the users made from it, and a note */
-    private class Got(val raw: JSONArray?, val sig: String, val day: java.time.LocalDate, val users: List<PUser>, val note: String)
+    private class Got(val raw: JSONArray?, val sig: String, val day: java.time.LocalDate, val users: List<PUser>, val note: String, val silent: Boolean = false)
     private val data = HashMap<String, Got>()
     private val turns = Turns()
     private var srvSig = ""
@@ -222,33 +222,44 @@ class UsersActivity : Base() {
         if (live && System.currentTimeMillis() - drawnAt > 30_000) { drawnAt = System.currentTimeMillis(); ad.notifyDataSetChanged() }
     }
 
-    private fun ask(s: Server, old: Got?) = pool.execute {
+    private fun ask(s: Server, old: Got?) {
+        val visit = turns.visit
+        pool.execute { answer(s, old, visit) }
+    }
+
+    private fun answer(s: Server, old: Got?, visit: Int) {
+        // first look: the users of the last visit at once, the fresh ones a moment later
+        if (old == null) Cache.load(this, s.id)?.first?.optJSONArray("users")?.let { a ->
+            val g = try { Got(a, s.sig, java.time.LocalDate.now(), (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, "") } catch (e: Exception) { null }
+            if (g != null) runOnUiThread { if (!isFinishing && !isDestroyed && data[s.id] == null && servers.any { it.id == s.id }) { data[s.id] = g; collect() } }
+        }
         val day = java.time.LocalDate.now()
         val who = Net.flag(s.cc) + " " + s.name + ": "
         var ok = false; var miss = false
         val now = try {
-            val st = stateOf(s)
+            val st = stateOf(s, false)
             val ct = st.optLong("_cached", 0L)
             ok = ct == 0L; miss = !ok
-            val note = if (ct > 0) who + getString(R.string.cached_note, ago(ct)) else ""
+            val note = if (ct > 0) who + getString(R.string.cached_note, ago(ct)) + " (" + st.optString("_why") + ")" else ""
             val a = st.optJSONArray("users")
-            if (old != null && a != null && a === old.raw && old.sig == s.sig && old.day == day) (if (old.note == note) old else Got(a, s.sig, day, old.users, note))
-            else Got(a, s.sig, day, if (a == null) listOf() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, note)
+            if (old != null && a != null && a === old.raw && old.sig == s.sig && old.day == day) (if (old.note == note) old else Got(a, s.sig, day, old.users, note, miss))
+            else Got(a, s.sig, day, if (a == null) listOf() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, note, miss)
         } catch (e: Net.Msg) {
             Got(null, s.sig, day, listOf(), who + getString(R.string.login_bad))
         } catch (e: Exception) {
             miss = e is java.io.IOException
-            Got(null, s.sig, day, listOf(), who + loadErr(e))
+            Got(null, s.sig, day, listOf(), who + loadErr(e) + (if (miss) " (" + why(e) + ")" else ""), miss)
         }
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            val more = turns.done(s.id, ok)
-            val ended = swipe.isRefreshing && turns.idle() && !more
+            val more = turns.done(s.id, ok, visit)
+            if (miss && visit != turns.visit) return@runOnUiThread   // cut when the screen was left: says nothing
+            val ended = swipe.isRefreshing && turns.idle() && !more && (!miss || turns.down(s.id))
             if (ended) swipe.isRefreshing = false
             if (servers.any { it.id == s.id }) {
                 val was = data[s.id]
-                // one miss is no news: keep what was shown and ask again
-                val now = if (miss && !turns.down(s.id)) (if (was != null) was else if (now.users.isNotEmpty()) Got(now.raw, now.sig, now.day, now.users, "") else now) else now
+                // no answer yet is no news: keep what is shown and ask again
+                if (miss && !turns.down(s.id)) { if (was == null && now.users.isNotEmpty()) { data[s.id] = Got(now.raw, now.sig, now.day, now.users, ""); collect() }; if (more) load(true); return@runOnUiThread }
                 data[s.id] = now
                 if (ended || was == null || now.users !== was.users && !(now.users.isEmpty() && was.users.isEmpty()) || now.note != was.note) collect()
             }
@@ -271,7 +282,7 @@ class UsersActivity : Base() {
         // the list must not move under a finger: a tap could open the user next to it
         if (finger) { held = true; return }
         all = servers.flatMap { data[it.id]?.users ?: listOf() }
-        val notes = servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }
+        val notes = netNotes(servers.mapNotNull { data[it.id]?.note?.ifEmpty { null } }, servers.count { data[it.id]?.silent == true }, servers.size)
         note.text = notes.joinToString("\n")
         note.visibility = if (notes.isEmpty()) View.GONE else View.VISIBLE
         apply()

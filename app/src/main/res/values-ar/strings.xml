@@ -343,4 +343,5 @@
     <string name="yesterday_n">أمس: %1$s</string>
     <string name="retry">أعد المحاولة</string>
     <string name="speed_data">يستهلك الاختبار بيانات الخادم نفسه: قد تصل إلى عدة غيغابايت على خادم سريع.</string>
+    <string name="no_net">لا يوجد خادم يستجيب: تحقق من إنترنت الهاتف أو VPN</string>
 </resources>

@@ -137,16 +137,18 @@ object Net {
     /**
      * Is the panel answering? Asks for a tiny address under the panel path (any 2xx–4xx answer
      * = the panel is up) instead of the panel page, which is hundreds of KB and timed out on slow
-     * mobile data, so a working server was shown as offline. Tries twice before saying no.
+     * mobile data, so a working server was shown as offline. Tries for about 12 seconds before saying no.
      * Throws PinError when the certificate changed.
      */
     fun alive(url: String, pin: String, timeout: Int = 8000): Boolean {
         val probe = (if (url.endsWith("/")) url else "$url/") + "api/alive"
-        for (i in 0..1) {
+        val t0 = System.nanoTime()
+        for (i in 0..5) {   // quick failures (the phone holds the internet for some seconds) are asked again for about 12 seconds
             try { if (req(probe, pin, timeout = if (i == 0) timeout else timeout + 6000).code in 200..499) return true }
             catch (e: PinError) { throw e }
             catch (e: Exception) { }
-            if (i == 0) try { Thread.sleep(1500) } catch (e: InterruptedException) { return false }
+            if (i >= 1 && System.nanoTime() - t0 > 11_000_000_000L) return false
+            try { Thread.sleep(2000) } catch (e: InterruptedException) { return false }
         }
         return false
     }
@@ -162,7 +164,7 @@ object Net {
             val dv = HttpsURLConnection.getDefaultHostnameVerifier()
             c.hostnameVerifier = HostnameVerifier { h, s -> tm.pinned || dv.verify(h, s) }
         }
-        c.connectTimeout = timeout
+        c.connectTimeout = minOf(timeout, 8000)   // a held connection is given up soon and asked again
         c.readTimeout = timeout
         c.instanceFollowRedirects = false
         c.requestMethod = method

@@ -51,15 +51,15 @@ object Cache {
         File(File(c.filesDir, "state"), id.filter { it.isLetterOrDigit() } + ".json").delete() } catch (e: Exception) { } }
 }
 
-/** api/state for a screen: saved when it works; when the server can not be reached the saved copy comes back with "_cached" (its time). */
-fun Context.stateOf(s: Server): JSONObject = try {
-    steady { States.get(s) }.also { Cache.save(this, s.id, it); Alerts.seenUp(this, s.id) }
+/** api/state for a screen: saved when it works; when the server can not be reached the saved copy comes back with "_cached" (its time). [tries] = false: one question only (a screen that asks again by itself). */
+fun Context.stateOf(s: Server, tries: Boolean = true): JSONObject = try {
+    (if (tries) steady { States.get(s) } else States.get(s)).also { Cache.save(this, s.id, it); Alerts.seenUp(this, s.id) }
 } catch (e: Api.TwoFa) { throw e
 } catch (e: Net.PinError) { throw e   // certificate changed: say so, do not call it "offline"
 } catch (e: Net.Msg) { throw e
 } catch (e: Exception) {
     val k = Cache.load(this, s.id) ?: throw e
-    k.first.put("_cached", k.second)
+    k.first.put("_cached", k.second).put("_why", why(e))
 }
 
 /** 5: one account used from places far apart, or from more devices than it may use. */

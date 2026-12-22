@@ -343,4 +343,5 @@
     <string name="yesterday_n">Вчера: %1$s</string>
     <string name="retry">Повторить</string>
     <string name="speed_data">Тест расходует трафик сервера: на быстром сервере до нескольких ГБ.</string>
+    <string name="no_net">Ни один сервер не отвечает: проверьте интернет или VPN на телефоне</string>
 </resources>

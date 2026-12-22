@@ -343,4 +343,5 @@
     <string name="yesterday_n">دیروز: %1$s</string>
     <string name="retry">تلاش دوباره</string>
     <string name="speed_data">تست از ترافیک خود سرور مصرف می‌کند: روی سرور پرسرعت تا چند گیگابایت.</string>
+    <string name="no_net">هیچ سروری پاسخ نمی‌دهد: اینترنت یا VPN این گوشی را بررسی کنید</string>
 </resources>

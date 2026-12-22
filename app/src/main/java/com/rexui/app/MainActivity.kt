@@ -124,6 +124,7 @@ class MainActivity : Base() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() {
         super.onResume()
+        visit++; turns.back()
         Lock.check(this) {
             reload(true, st.isNotEmpty())
             askNotify()
@@ -152,12 +153,14 @@ class MainActivity : Base() {
                 }
                 if (id in checking || !turns.start(id, true)) continue   // still waiting for its last answer
                 val ck = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
+                val v = visit; val tv = turns.visit
                 pool.execute {
                     val n = try { Net.stats(url, pin, ck) } catch (e: Exception) { null }
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
-                        turns.done(id, n != null)
+                        turns.done(id, n != null, tv)
                         // no answer: a full check says if it is offline or only needs a new login (before, the card stayed "Online" with old numbers)
+                        if (n == null && v != visit) return@runOnUiThread   // cut when the screen was left
                         if (n == null) { list.firstOrNull { it.id == id }?.let { if (id !in checking) status(it, false) }; return@runOnUiThread }
                         st[id]?.stats = n
                         Alerts.seenUp(this@MainActivity, id)
@@ -252,7 +255,11 @@ class MainActivity : Base() {
         if (ss.isNotEmpty()) Nav.setOnline(ss.sumOf { it.online })
     }
 
+    /** One visit of the screen: a check that was running when the screen was left says nothing when it fails. */
+    private var visit = 0
+
     private fun status(s: Server, first: Boolean = true) {
+        val v = visit
         checking.add(s.id)
         checkedAt[s.id] = System.currentTimeMillis()
         val old = st[s.id]
@@ -298,6 +305,10 @@ class MainActivity : Base() {
                     val path = try { URL(url).path.ifEmpty { "/" } } catch (e: Exception) { "/" }
                     CookieManager.getInstance().setCookie(url, "$sid; Path=$path; Secure; HttpOnly")
                     CookieManager.getInstance().flush()
+                }
+                if (v != visit && res.color == C.red) {   // the phone cut it while the app was away: ask again
+                    list.firstOrNull { it.id == id }?.let { status(it, first) } ?: checking.remove(id)
+                    return@runOnUiThread
                 }
                 st[id] = res
                 if (res.color == C.green) Alerts.seenUp(this, id)

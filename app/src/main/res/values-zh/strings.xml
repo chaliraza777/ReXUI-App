@@ -343,4 +343,5 @@
     <string name="yesterday_n">昨天：%1$s</string>
     <string name="retry">重试</string>
     <string name="speed_data">测试会消耗服务器自身的流量：高速服务器可达数 GB。</string>
+    <string name="no_net">所有服务器均无响应：请检查手机网络或 VPN</string>
 </resources>
