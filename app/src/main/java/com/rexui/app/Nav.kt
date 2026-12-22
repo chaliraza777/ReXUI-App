@@ -35,7 +35,8 @@ object Nav {
     fun bar(a: Activity, current: Int): LinearLayout {
         val b = LinearLayout(a)
         b.orientation = LinearLayout.HORIZONTAL
-        b.setBackgroundColor(C.nav)
+        b.background = box(C.nav, a.dp(24).toFloat(), C.line, 1)
+        b.elevation = a.dp(6).toFloat()
         b.setPadding(a.dp(6), a.dp(8), a.dp(6), a.dp(8))
         TABS.forEachIndexed { i, (t, cls) ->
             val col = LinearLayout(a)
@@ -44,7 +45,7 @@ object Nav {
             val on = i == current
             val tint = if (on) C.navOn else C.muted
             val pillw = FrameLayout(a)
-            if (on) pillw.background = box((C.accent and 0x00FFFFFF) or 0x2E000000, a.dp(16).toFloat())
+            if (on) pillw.background = box((C.accent and 0x00FFFFFF) or 0x22000000, a.dp(15).toFloat())
             val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
             ic.color = tint
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
@@ -96,7 +97,7 @@ object Nav {
         if (fab != null) {
             val f = a.label("+", 28f, android.graphics.Color.WHITE)
             f.gravity = Gravity.CENTER
-            f.background = grad(C.accent, C.purple, a.dp(28).toFloat())
+            f.background = grad(C.hero1, C.hero2, a.dp(20).toFloat())
             f.elevation = a.dp(6).toFloat()
             f.setOnClickListener { fab() }
             val lp = FrameLayout.LayoutParams(a.dp(56), a.dp(56), Gravity.BOTTOM or Gravity.END)
@@ -104,10 +105,9 @@ object Nav {
             frame.addView(f, lp)
         }
         root.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        val ln = View(a)
-        ln.setBackgroundColor(C.line)
-        root.addView(ln, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
-        root.addView(bar(a, current))
+        val nl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        nl.setMargins(a.dp(12), a.dp(4), a.dp(12), a.dp(10))
+        root.addView(bar(a, current), nl)
         a.setContentView(root)
         return frame
     }
@@ -169,14 +169,14 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
         lp.marginEnd = dp(12)
         h.addView(iv, lp)
     }
-    h.addView(label(title, 22f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    h.addView(label(title, 26f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     for ((ic, go) in acts) {
         val wide = ic.length > 2
         val b: View = if (wide) label(ic, 14f, C.amber, true).also { it.gravity = Gravity.CENTER } else sym(ic, 19, C.text)
-        b.background = if (wide) press(0x26F0B44C, dp(19).toFloat(), 0x66F0B44C, 1) else press(C.card, dp(19).toFloat(), C.line, 1)
+        b.background = if (wide) press((C.amber and 0x00FFFFFF) or 0x22000000, dp(14).toFloat()) else press(C.card, dp(14).toFloat(), C.line, 1)
         if (wide) b.setPadding(dp(16), 0, dp(16), 0)
         b.setOnClickListener { go() }
-        val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(38), dp(38))
+        val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(40), dp(40))
         lp.marginStart = dp(6)
         h.addView(b, lp)
     }

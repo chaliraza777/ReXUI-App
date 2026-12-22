@@ -122,7 +122,7 @@ class UserActivity : Base() {
     private fun card(): LinearLayout {
         val c = LinearLayout(this)
         c.orientation = LinearLayout.VERTICAL
-        c.background = box(C.card, dp(14).toFloat(), C.line, 1)
+        c.background = box(C.card, dp(20).toFloat(), C.line, 1)
         c.setPadding(dp(14), dp(12), dp(14), dp(12))
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.topMargin = dp(10)
@@ -523,7 +523,7 @@ class UserActivity : Base() {
             rows.add("IP" to o.optString("ip"))
         }
         if (rows.isEmpty()) return
-        val c = card(pane, "🔌  " + getString(R.string.conn_details))
+        val c = card(pane, getString(R.string.conn_details))
         for ((k, v) in rows) {
             if (k.startsWith("#")) {
                 val h = label(k.substring(1), 13f, C.accent, true)

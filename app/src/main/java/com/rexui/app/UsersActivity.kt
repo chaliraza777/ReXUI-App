@@ -74,6 +74,7 @@ class UsersActivity : Base() {
 
         sort = getSharedPreferences("rexui", MODE_PRIVATE).getString("sort", "name") ?: "name"
         search = input(getString(R.string.search_users), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        search.background = box(C.card, dp(16).toFloat(), C.line, 1)
         search.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
         search.setOnEditorActionListener { _, _, _ -> remember(q); false }
         search.addTextChangedListener(object : TextWatcher {
@@ -565,58 +566,42 @@ class UsersActivity : Base() {
     /** User row. Made once and used again while scrolling and on every live update. */
     private inner class UserRow {
         private val cb = label("☐", 20f, C.muted)
-        private val av = avatar("", C.card2, 38)
+        private val av = UserBadge(this@UsersActivity)
         private val n = label("", 15f, C.text, true)
         private val tr = pill(getString(R.string.trial), C.amber)
-        private val st = pill("", C.muted)
+        private val st = label("", 12f, C.muted, true)
         private val sk = label("", 12f, C.muted)
         private val dt = label("", 12f, C.muted)
-        private val fill = View(this@UsersActivity)
-        private val rest = View(this@UsersActivity)
-        private val bar = LinearLayout(this@UsersActivity)
-        private val pt = label("", 11f, C.muted)
+        private val pt = label("", 12f, C.text)
         private val sp = label("", 11f, C.green)
         private val more = label("⋮", 20f, C.muted)
         private var u: PUser? = null
         private var sel: Boolean? = null
-        private var avc = 0; private var stc = 0; private var barc = 0; private var part = -1f
         private val card = LinearLayout(this@UsersActivity)
         val view: View get() = card
 
         init {
             val c = this@UsersActivity
             val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            fun line(top: Int): LinearLayout { val l = LinearLayout(c); l.orientation = LinearLayout.HORIZONTAL; l.gravity = Gravity.CENTER_VERTICAL; l.setPadding(0, top, 0, 0); return l }
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
-            card.setPadding(dp(12), dp(10), dp(4), dp(10))
+            card.setPadding(dp(12), dp(11), dp(2), dp(11))
             cb.setPadding(0, 0, dp(10), 0)
             card.addView(cb)
-            card.addView(av)
+            card.addView(av, LinearLayout.LayoutParams(dp(48), dp(48)))
+            fun one(t: TextView) { t.maxLines = 1; t.ellipsize = android.text.TextUtils.TruncateAt.END }
             val col = LinearLayout(c)
             col.orientation = LinearLayout.VERTICAL
-            col.setPadding(dp(12), 0, dp(6), 0)
-            val l1 = line(0)
-            n.maxLines = 1
-            l1.addView(n, LinearLayout.LayoutParams(0, wrap, 1f))
-            l1.addView(tr, LinearLayout.LayoutParams(wrap, wrap).also { it.marginEnd = dp(4) })
-            l1.addView(st)
-            col.addView(l1)
-            val l2 = line(dp(3))
-            sk.maxLines = 1
-            l2.addView(sk, LinearLayout.LayoutParams(0, wrap, 1f))
-            l2.addView(dt)
-            col.addView(l2)
-            val l3 = line(dp(6))
-            bar.background = box(C.card2, dp(3).toFloat())
-            bar.addView(fill, LinearLayout.LayoutParams(0, dp(5), 0.001f))
-            bar.addView(rest, LinearLayout.LayoutParams(0, dp(5), 1f))
-            l3.addView(bar, LinearLayout.LayoutParams(0, dp(5), 1f))
-            l3.addView(pt)
-            col.addView(l3)
-            sp.setPadding(0, dp(4), 0, 0)
-            col.addView(sp)
+            col.setPadding(dp(12), 0, dp(8), 0)
+            for (t in listOf(n, sk, pt, sp)) { one(t); col.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, wrap).also { if (t !== n) it.topMargin = dp(2) }) }
             card.addView(col, LinearLayout.LayoutParams(0, wrap, 1f))
+            val end = LinearLayout(c)
+            end.orientation = LinearLayout.VERTICAL
+            end.gravity = Gravity.END
+            end.addView(st)
+            end.addView(dt, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(4) })
+            end.addView(tr, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(4) })
+            card.addView(end)
             more.gravity = Gravity.CENTER
             more.setOnClickListener { u?.let { x -> quick(more, x) } }
             card.addView(more, LinearLayout.LayoutParams(dp(34), dp(44)))
@@ -630,32 +615,23 @@ class UsersActivity : Base() {
             val s = bulk && key(u) in picked
             if (sel != s) {
                 sel = s
-                card.background = press(if (s) C.sel else C.card, dp(16).toFloat(), if (s) C.accent else C.line, 1)
+                card.background = press(if (s) C.sel else C.card, dp(20).toFloat(), if (s) C.accent else C.line, 1)
                 cb.put(if (s) "☑" else "☐"); cb.setTextColor(if (s) C.accent else C.muted)
             }
             show(cb, bulk); show(more, !bulk); show(tr, u.trial); show(sp, u.on > 0)
-            av.put(u.name.take(1).uppercase())
-            val ac = if (u.disabled) C.card2 else PAL[Math.floorMod(u.name.hashCode(), PAL.size)]
-            if (ac != avc) { avc = ac; av.background = box(ac, dp(19).toFloat()) }
+            val p = (if (u.lim > 0) u.usedPart else 0.0).coerceIn(0.0, 1.0).toFloat()
+            av.set(u.name.take(1).uppercase(), if (u.disabled) C.muted else PAL[Math.floorMod(u.name.hashCode(), PAL.size)], p, barColor(p.toDouble()))
             n.put(u.name); n.setTextColor(if (u.disabled) C.muted else C.text)
             val (stt, sc) = status(u)
             st.put("● $stt")
-            if (sc != stc) { stc = sc; tint(st, sc) }
+            st.setTextColor(sc)
             val seen = if (u.on == 0 && u.seen > 0) "  ·  " + getString(R.string.seen_ago, ago(u.seen)) else ""
             sk.put((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind) + seen)
             val (t, dc) = daysText(u)
             dt.put(t); dt.setTextColor(dc)
             dt.setTypeface(null, if (dc != C.muted) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            val p = (if (u.lim > 0) u.usedPart else 0.0).coerceIn(0.0, 1.0).toFloat()
-            val bc = barColor(p.toDouble())
-            if (bc != barc) { barc = bc; fill.background = box(bc, dp(3).toFloat()) }
-            if (p != part) {
-                part = p
-                fill.layoutParams = LinearLayout.LayoutParams(0, dp(5), maxOf(p, 0.001f))
-                rest.layoutParams = LinearLayout.LayoutParams(0, dp(5), maxOf(1f - p, 0.001f))
-            }
-            pt.put("  " + gb(u.used) + (if (u.lim > 0) "/" + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " GB · ∞"))
-            if (u.on > 0) sp.put("↓ " + speed(u.down) + "   ↑ " + speed(u.up) + "   ·   " + getString(R.string.today) + " " + size(u.today))
+            pt.put(gb(u.used) + (if (u.lim > 0) " / " + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " GB · ∞"))
+            if (u.on > 0) sp.put("↓ " + speed(u.down) + "  ↑ " + speed(u.up) + "  ·  " + size(u.today))
         }
     }
 

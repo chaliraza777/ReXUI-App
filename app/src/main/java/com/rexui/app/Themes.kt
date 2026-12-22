@@ -40,6 +40,7 @@ open class Base : AppCompatActivity() {
         C.set(eff)
         setTheme(Themes.style(eff))
         super.onCreate(savedInstanceState)
+        supportActionBar?.elevation = 0f
         applySecure()
     }
 

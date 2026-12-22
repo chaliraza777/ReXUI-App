@@ -25,14 +25,14 @@ object Net {
     class Stats(val users: Int, val online: Int, val cpu: Int, val ram: Int, val today: Double,
                 val month: Double, val rx: Double, val tx: Double, val uptime: Double = 0.0,
                 /** panel's own ReXUI version / newer one on GitHub ("" = none), Xray version, panel uptime % (7 days, -1 unknown). */
-                val rxCur: String = "", val rxNew: String = "", val xver: String = "", val upPct: Double = -1.0) {
+                val rxCur: String = "", val rxNew: String = "", val xver: String = "", val upPct: Double = -1.0, val disk: Int = 0) {
         fun toJson(): JSONObject = JSONObject().put("users", users).put("online", online).put("cpu", cpu).put("ram", ram)
             .put("today", today).put("month", month).put("rx", rx).put("tx", tx).put("uptime", uptime)
-            .put("rxCur", rxCur).put("rxNew", rxNew).put("xver", xver).put("upPct", upPct)
+            .put("rxCur", rxCur).put("rxNew", rxNew).put("xver", xver).put("upPct", upPct).put("disk", disk)
         companion object {
             fun fromJson(j: JSONObject) = Stats(j.optInt("users"), j.optInt("online"), j.optInt("cpu"), j.optInt("ram"),
                 j.optDouble("today", 0.0), j.optDouble("month", 0.0), 0.0, 0.0, j.optDouble("uptime", 0.0),
-                j.optString("rxCur"), j.optString("rxNew"), j.optString("xver"), j.optDouble("upPct", -1.0))
+                j.optString("rxCur"), j.optString("rxNew"), j.optString("xver"), j.optDouble("upPct", -1.0), j.optInt("disk"))
         }
     }
 
@@ -175,6 +175,8 @@ object Net {
         if (j.optString("uh").isNotEmpty()) userCache[url] = j.optString("uh") to users
         val ram = j.optJSONArray("ram")
         val ramP = if (ram != null && ram.length() == 2 && ram.optDouble(1) > 0) (ram.optDouble(0) * 100 / ram.optDouble(1)).toInt() else 0
+        val dk = j.optJSONArray("disk")
+        val diskP = if (dk != null && dk.optDouble(1, 0.0) > 0) (dk.optDouble(0, 0.0) * 100 / dk.optDouble(1)).toInt() else 0
         val days = j.optJSONObject("stats")?.optJSONArray("days")
         val last = if (days != null && days.length() > 0) days.optJSONArray(days.length() - 1) else null
         val today = if (last != null) last.optDouble(1) + last.optDouble(2) else 0.0
@@ -187,7 +189,7 @@ object Net {
         return Stats(users, j.optJSONArray("online")?.length() ?: 0, j.optDouble("cpu").toInt(), ramP, today,
             month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0), j.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0,
             rx?.optString("cur") ?: "", rxNew, j.optJSONObject("xray")?.optString("ver") ?: "",
-            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0)
+            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP)
     }
 
     /** Log in like the panel's login page. Returns "sid=..." or "" (2FA on), throws Msg on a wrong password. */

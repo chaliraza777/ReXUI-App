@@ -9,6 +9,8 @@ object C {
     var bg = 0; var card = 0; var card2 = 0; var line = 0; var text = 0; var muted = 0
     var accent = 0; var purple = 0; var teal = 0; var pink = 0; var green = 0; var red = 0; var amber = 0
     var nav = 0; var navOn = 0; var ripple = 0; var track = 0; var snack = 0; var sel = 0
+    /** fill of buttons and chosen chips (white text on it), and the two ends of the big coloured card */
+    var fill = 0; var hero1 = 0; var hero2 = 0
     var light = false
     init { set(0) }
 
@@ -17,28 +19,32 @@ object C {
         teal = 0xFF14B8A6.toInt(); pink = 0xFFEC4899.toInt()
         when (t) {
             1 -> { // light
-                bg = 0xFFF3F5FA.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFEEF2F8.toInt(); line = 0xFFE2E8F0.toInt()
-                text = 0xFF0F172A.toInt(); muted = 0xFF64748B.toInt(); accent = 0xFF2F6FED.toInt(); purple = 0xFF7C3AED.toInt()
-                green = 0xFF12A867.toInt(); red = 0xFFE5484D.toInt(); amber = 0xFFD98E04.toInt()
+                bg = 0xFFF3F4FA.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFEEF0F8.toInt(); line = 0xFFE6E8F3.toInt()
+                text = 0xFF14162B.toInt(); muted = 0xFF6A6F8C.toInt(); accent = 0xFF4F46E5.toInt(); purple = 0xFFB4469E.toInt()
+                green = 0xFF0E9F6E.toInt(); red = 0xFFDC3F4D.toInt(); amber = 0xFFC77700.toInt()
+                fill = accent; hero1 = 0xFF3B32B8.toInt(); hero2 = 0xFF6A5CF0.toInt()
                 nav = 0xFFFFFFFF.toInt(); navOn = accent; ripple = 0x1F000000; track = 0x12000000
-                snack = 0xFF1E293B.toInt(); sel = 0xFFE3ECFF.toInt()
+                snack = 0xFF1E2140.toInt(); sel = 0xFFE4E3FD.toInt()
             }
             2 -> { // purple
-                bg = 0xFF120B1F.toInt(); card = 0xFF1C1330.toInt(); card2 = 0xFF271B42.toInt(); line = 0xFF33264F.toInt()
-                text = 0xFFEDE9FE.toInt(); muted = 0xFF9F94B8.toInt(); accent = 0xFFA78BFA.toInt(); purple = 0xFFEC4899.toInt()
-                green = 0xFF3FD18B.toInt(); red = 0xFFF26B6B.toInt(); amber = 0xFFF0B44C.toInt()
-                nav = 0xFF170F28.toInt(); navOn = 0xFFC4B5FD.toInt(); ripple = 0x22FFFFFF; track = 0x14FFFFFF
-                snack = 0xFF2E2150.toInt(); sel = 0xFF2E2150.toInt()
+                bg = 0xFF150A1E.toInt(); card = 0xFF22132F.toInt(); card2 = 0xFF311D42.toInt(); line = 0xFF2F1C3F.toInt()
+                text = 0xFFF6EBFD.toInt(); muted = 0xFFAD98BD.toInt(); accent = 0xFFD28BF7.toInt(); purple = 0xFFF58BC0.toInt()
+                green = 0xFF3FD18B.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
+                fill = 0xFF9333CF.toInt(); hero1 = 0xFF6B1FA0.toInt(); hero2 = 0xFFB0489F.toInt()
+                nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x14FFFFFF
+                snack = 0xFF3B2350.toInt(); sel = 0xFF43275C.toInt()
             }
             else -> { // dark
-                bg = 0xFF0B0F19.toInt(); card = 0xFF131A2A.toInt(); card2 = 0xFF1C2436.toInt(); line = 0xFF222B3D.toInt()
-                text = 0xFFE5E9F0.toInt(); muted = 0xFF8B94A5.toInt(); accent = 0xFF4C8DFF.toInt(); purple = 0xFF8B5CF6.toInt()
-                green = 0xFF3FD18B.toInt(); red = 0xFFF26B6B.toInt(); amber = 0xFFF0B44C.toInt()
-                nav = 0xFF0E1322.toInt(); navOn = 0xFF7AA5FF.toInt(); ripple = 0x22FFFFFF; track = 0x14FFFFFF
-                snack = 0xFF1F2940.toInt(); sel = 0xFF1A2747.toInt()
+                bg = 0xFF0C0E1A.toInt(); card = 0xFF161929.toInt(); card2 = 0xFF212538.toInt(); line = 0xFF202438.toInt()
+                text = 0xFFECEDF8.toInt(); muted = 0xFF9095B2.toInt(); accent = 0xFF8B85FF.toInt(); purple = 0xFFF08BC4.toInt()
+                green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
+                fill = 0xFF5F57EE.toInt(); hero1 = 0xFF332B9E.toInt(); hero2 = 0xFF5A4BD8.toInt()
+                nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x14FFFFFF
+                snack = 0xFF262B45.toInt(); sel = 0xFF292C52.toInt()
             }
         }
-        PAL[0] = purple; PAL[1] = green; PAL[2] = accent; PAL[3] = amber; PAL[4] = pink; PAL[5] = teal
+        // deep enough for a white letter in every theme
+        intArrayOf(0xFF6D5AE6.toInt(), 0xFF0E9F6E.toInt(), 0xFF2F7FC1.toInt(), 0xFFC77700.toInt(), 0xFFC2416F.toInt(), 0xFF0F8F8A.toInt()).copyInto(PAL)
     }
 }
 
@@ -75,8 +81,8 @@ fun Context.label(text: CharSequence, size: Float, color: Int, bold: Boolean = f
 
 fun Context.chip(text: String, on: Boolean): android.widget.TextView {
     val t = label(text, 13f, if (on) android.graphics.Color.WHITE else C.text)
-    t.background = box(if (on) C.accent else C.card2, dp(20).toFloat(), if (on) C.accent else C.line, 1)
-    t.setPadding(dp(12), dp(6), dp(12), dp(6))
+    t.background = box(if (on) C.fill else C.card, dp(12).toFloat(), if (on) C.fill else C.line, 1)
+    t.setPadding(dp(14), dp(8), dp(14), dp(8))
     return t
 }
 
@@ -89,8 +95,8 @@ fun Context.input(hint: String, type: Int, value: String = ""): android.widget.E
     e.setTextColor(C.text)
     e.setHintTextColor(C.muted)
     e.textSize = 15f
-    e.background = box(C.card2, dp(10).toFloat(), C.line, 1)
-    e.setPadding(dp(12), dp(10), dp(12), dp(10))
+    e.background = box(C.card2, dp(14).toFloat(), C.line, 1)
+    e.setPadding(dp(14), dp(12), dp(14), dp(12))
     return e
 }
 
@@ -100,7 +106,7 @@ fun Context.button(text: String, primary: Boolean): android.widget.Button {
     b.isAllCaps = false
     b.textSize = 15f
     b.setTextColor(if (primary) android.graphics.Color.WHITE else C.text)
-    b.background = press(if (primary) C.accent else C.card2, dp(12).toFloat(), if (primary) C.accent else C.line, 1)
+    b.background = press(if (primary) C.fill else C.card2, dp(16).toFloat(), if (primary) C.fill else C.line, 1)
     b.stateListAnimator = null
     b.elevation = 0f
     return b
@@ -213,7 +219,7 @@ fun Context.ago(t: Long): String {
 fun Context.card(parent: android.widget.LinearLayout, title: String = ""): android.widget.LinearLayout {
     val c = android.widget.LinearLayout(this)
     c.orientation = android.widget.LinearLayout.VERTICAL
-    c.background = box(C.card, dp(16).toFloat(), C.line, 1)
+    c.background = box(C.card, dp(20).toFloat(), C.line, 1)
     c.setPadding(dp(14), dp(12), dp(14), dp(14))
     if (title.isNotEmpty()) {
         val t = label(title, 13f, C.muted, true)
@@ -358,7 +364,7 @@ fun Context.emptyBox(icon: String, text: String): android.widget.LinearLayout {
 /** A password box with an eye at its end: tap to see what was typed, tap again to hide it. */
 fun Context.withEye(e: android.widget.EditText): android.view.View {
     val f = android.widget.FrameLayout(this)
-    e.setPaddingRelative(dp(12), dp(10), dp(48), dp(10))
+    e.setPaddingRelative(dp(14), dp(12), dp(48), dp(12))
     f.addView(e, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
     val b = android.widget.FrameLayout(this)
     var on = false

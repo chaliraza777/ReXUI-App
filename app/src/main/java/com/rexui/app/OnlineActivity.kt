@@ -42,6 +42,7 @@ class OnlineActivity : Base() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) { q = s?.toString()?.trim()?.lowercase() ?: ""; draw() }
         })
+        sb.background = box(C.card, dp(16).toFloat(), C.line, 1)
         val sl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         sl.setMargins(dp(14), 0, dp(14), dp(6))
         root.addView(sb, sl)
@@ -144,7 +145,7 @@ class OnlineActivity : Base() {
     private fun tile(row: LinearLayout, v: String, k: String, col: Int) {
         val t = LinearLayout(this)
         t.orientation = LinearLayout.VERTICAL
-        t.background = box(C.card, dp(14).toFloat(), C.line, 1)
+        t.background = box(C.card, dp(20).toFloat(), C.line, 1)
         t.setPadding(dp(10), dp(10), dp(6), dp(10))
         t.addView(label(v, 16f, col, true))
         val kk = label(k, 11f, C.muted)
@@ -240,7 +241,7 @@ class OnlineActivity : Base() {
         }
         val c = card(LinearLayout(this))
         (c.parent as? ViewGroup)?.removeView(c)
-        c.background = press(C.card, dp(16).toFloat(), if (u.km > 0) C.amber else C.line, 1)
+        c.background = press(C.card, dp(20).toFloat(), if (u.km > 0) C.amber else C.line, 1)
         c.setOnClickListener { startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
         val down = label("↓ " + speed(u.down), 12f, C.green, true)
         val up = label("↑ " + speed(u.up), 12f, C.accent, true)

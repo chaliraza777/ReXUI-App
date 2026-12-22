@@ -137,7 +137,7 @@ class ShareActivity : Base() {
         val uc = d.optJSONObject("uc")?.optString("line") ?: ""
         if (uc.isNotEmpty()) row("UDP Custom", uc)
         pane = old
-        card.background = box(C.card, dp(14).toFloat(), C.line, 1)
+        card.background = box(C.card, dp(20).toFloat(), C.line, 1)
         card.setPadding(dp(14), dp(8), dp(14), dp(8))
         val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         clp.topMargin = dp(12)

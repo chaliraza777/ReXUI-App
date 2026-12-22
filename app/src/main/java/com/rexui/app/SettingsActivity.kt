@@ -59,7 +59,7 @@ class SettingsActivity : Base() {
         if (on != null) {
             val sw = LinearLayout(this)
             sw.gravity = if (on) Gravity.END else Gravity.START
-            sw.background = box(if (on) C.accent else C.card2, dp(14).toFloat(), if (on) C.accent else C.line, 1)
+            sw.background = box(if (on) C.fill else C.card2, dp(14).toFloat(), if (on) C.fill else C.line, 1)
             sw.setPadding(dp(3), dp(3), dp(3), dp(3))
             val knob = TextView(this)
             knob.background = box(android.graphics.Color.WHITE, dp(11).toFloat())
@@ -120,7 +120,7 @@ class SettingsActivity : Base() {
         val t = Themes.get(this)
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        for ((i, sw) in listOf(3 to intArrayOf(0xFF64748B.toInt(), 0xFF4C8DFF.toInt()), 0 to intArrayOf(0xFF0B0F19.toInt(), 0xFF4C8DFF.toInt()), 1 to intArrayOf(0xFFF3F5FA.toInt(), 0xFF2F6FED.toInt()), 2 to intArrayOf(0xFF120B1F.toInt(), 0xFFA78BFA.toInt()))) {
+        for ((i, sw) in listOf(3 to intArrayOf(0xFF565B78.toInt(), 0xFF8B85FF.toInt()), 0 to intArrayOf(0xFF0C0E1A.toInt(), 0xFF8B85FF.toInt()), 1 to intArrayOf(0xFFF3F4FA.toInt(), 0xFF4F46E5.toInt()), 2 to intArrayOf(0xFF22132F.toInt(), 0xFFD28BF7.toInt()))) {
             val b = LinearLayout(this)
             b.orientation = LinearLayout.VERTICAL
             b.gravity = Gravity.CENTER

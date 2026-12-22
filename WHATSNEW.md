@@ -1,3 +1,6 @@
+- New look for the whole app: new colours in Dark, Light and Purple, a big card on top with today's traffic and live speed, new tabs
+- Servers: round CPU, RAM and disk gauges that glide, and a live traffic line that flows without jumps
+- Users: data use is a ring around the first letter, with cleaner rows
 - Servers, Users and Online load faster: each server shows as soon as it answers, and one offline server no longer holds up the others
 - Smoother lists and less data: the user list is downloaded again only when something changed
 - A change made just before leaving a screen (delete, +30 days, disable) is now always sent

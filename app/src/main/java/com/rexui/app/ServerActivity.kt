@@ -103,18 +103,21 @@ class ServerActivity : Base() {
         val r = LinearLayout(this)
         r.orientation = LinearLayout.HORIZONTAL
         r.gravity = Gravity.CENTER_VERTICAL
-        r.addView(flagBox(s.cc, 48))
+        c.background = grad(C.hero1, C.hero2, dp(24).toFloat())
+        c.setPadding(dp(18), dp(20), dp(18), dp(20))
+        val white = android.graphics.Color.WHITE
+        r.addView(flagBox(s.cc, 48).also { it.background = box(0x2BFFFFFF, dp(14).toFloat()) })
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.setPadding(dp(12), 0, dp(8), 0)
-        col.addView(label(s.name, 18f, C.text, true))
+        col.addView(label(s.name, 20f, white, true))
         val h = try { java.net.URL(s.url).host } catch (e: Exception) { s.url }
-        val sub = label(if (s.loc.isEmpty()) h else "$h\n${s.loc}", 12f, C.muted)
+        val sub = label(if (s.loc.isEmpty()) h else "$h\n${s.loc}", 12f, 0xD9FFFFFF.toInt())
         sub.ellipsize = TextUtils.TruncateAt.END
         col.addView(sub)
         r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (st != null) r.addView(pill("● " + getString(R.string.online), C.green))
-        else if (ping >= 0) r.addView(pill("● " + getString(R.string.ms, ping), C.amber))
+        if (st != null) r.addView(pill("● " + getString(R.string.online), white).also { it.background = box(0x2BFFFFFF, dp(20).toFloat()) })
+        else if (ping >= 0) r.addView(pill("● " + getString(R.string.ms, ping), white).also { it.background = box(0x2BFFFFFF, dp(20).toFloat()) })
         c.addView(r)
     }
 
@@ -187,7 +190,7 @@ class ServerActivity : Base() {
         // ---- services: small grid, tap one to restart it ----
         val svcs = st.optJSONArray("svc") ?: JSONArray()
         if (svcs.length() > 0 && cached == 0L) {
-            val cs = card(pane, "⚙  " + getString(R.string.services))
+            val cs = card(pane, getString(R.string.services))
             var sr: LinearLayout? = null
             var n = 0
             for (k in 0 until svcs.length()) {
@@ -231,7 +234,7 @@ class ServerActivity : Base() {
         // ---- ping from this phone, last 24 hours ----
         val pl = Pings.list(this, s.id)
         if (pl.size >= 3) {
-            val cp = card(pane, "◉  " + getString(R.string.ping_24h))
+            val cp = card(pane, getString(R.string.ping_24h))
             val ms = pl.map { it.second }
             cp.addView(label(getString(R.string.ping_sum, ms.average().toInt(), ms.minOrNull() ?: 0, ms.maxOrNull() ?: 0), 12f, C.muted))
             val ln = Line(this)
@@ -419,7 +422,7 @@ class ServerActivity : Base() {
     // ---- backup: download from the panel, then let the user pick where to save it ----
     // ---- ReXUI and Xray updates, and the panel's own uptime (not the phone's guess) ----
     private fun updatesCard(st: JSONObject) {
-        val c = card(pane, "⬆  " + getString(R.string.upd_title))
+        val c = card(pane, getString(R.string.upd_title))
         val rx = st.optJSONObject("rxup")
         val cur = rx?.optString("cur").orEmpty()
         val new = if (rx?.optBoolean("new") == true) rx.optString("latest") else ""
@@ -461,7 +464,7 @@ class ServerActivity : Base() {
         if (btn != null) {
             val b = label(btn, 13f, if (col == C.amber) 0xFFFFFFFF.toInt() else C.accent, true)
             b.gravity = Gravity.CENTER
-            b.background = press(if (col == C.amber) C.accent else C.card2, dp(10).toFloat())
+            b.background = press(if (col == C.amber) C.fill else C.card2, dp(12).toFloat())
             b.setPadding(dp(14), dp(8), dp(14), dp(8))
             b.setOnClickListener { go() }
             r.addView(b)

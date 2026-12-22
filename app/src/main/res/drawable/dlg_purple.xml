@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="20dp" android:insetRight="20dp" android:insetTop="16dp" android:insetBottom="16dp">
     <shape android:shape="rectangle">
-        <solid android:color="#1C1330" />
+        <solid android:color="#22132F" />
         <corners android:radius="22dp" />
-        <stroke android:width="1dp" android:color="#33264F" />
+        <stroke android:width="1dp" android:color="#43275C" />
     </shape>
 </inset>
