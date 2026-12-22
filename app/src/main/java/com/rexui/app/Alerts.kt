@@ -156,7 +156,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         Store.setLong(c, "down_n", n)
         if (al && (wait.isNotEmpty() || n in 1L..20L)) Alerts.recheck(c)
         for (s in list) if (up[s] == true) {
-            Net.ping(s.url)?.let { Pings.record(c, s.id, it.toInt()) }
+            Net.ping(s.url, s.pin)?.let { Pings.record(c, s.id, it.toInt()) }
             if (sh) {
                 val st = try { Api.json(s, "api/state") } catch (e: Exception) { null }
                 if (st != null) for (h in Sharing.find(c, s, st)) Sharing.notify(c, h)

@@ -27,6 +27,7 @@ private val SYM = mapOf(
     "⏏" to "M12 5 L19 14 H5 Z M5 19 H19",
     "⏸" to "M9 5 V19 M15 5 V19",
     "▶" to "M7 4.5 L19 12 L7 19.5 Z",
+    "🔗" to "M10 14 L14 10 M8.6 11 L6 13.6 A3.1 3.1 0 0 0 10.4 18 L13 15.4 M15.4 13 L18 10.4 A3.1 3.1 0 0 0 13.6 6 L11 8.6",
     "⧉" to "M9 9 H20 V20 H9 Z M5 15 H4 V4 H15 V5",
     "▣" to "M3 12 Q7 5.5 12 5.5 Q17 5.5 21 12 Q17 18.5 12 18.5 Q7 18.5 3 12 M4 4 L20 20",
     "👁" to "M3 12 Q7 5.5 12 5.5 Q17 5.5 21 12 Q17 18.5 12 18.5 Q7 18.5 3 12 M12 9.5 A2.5 2.5 0 1 0 12 14.5 A2.5 2.5 0 1 0 12 9.5",
@@ -65,12 +66,19 @@ class Sym(c: Context, data: String, private val half: Boolean = false) : View(c)
         p.strokeWidth = 2f
         p.strokeCap = Paint.Cap.ROUND
         p.strokeJoin = Paint.Join.ROUND
+        if (color == -1) {   // white on a tile: a small shadow under the lines
+            p.shader = null; p.color = 0x38000000
+            canvas.translate(0f, 0.9f); path?.let { canvas.drawPath(it, p) }; canvas.translate(0f, -0.9f)
+            p.color = color
+        }
         p.shader = android.graphics.LinearGradient(0f, 3f, 0f, 21f, toneTop(color), toneLow(color), android.graphics.Shader.TileMode.CLAMP)
         path?.let { canvas.drawPath(it, p) }
         if (fill != null) { p.style = Paint.Style.FILL; canvas.drawPath(fill, p) }
         canvas.restore()
     }
 }
+
+fun hasSym(ic: String) = ic in SYM || ic == "👥" || ic == "🔔" || ic == "🌐"
 
 /** An icon in the middle of its box: drawn when we have it (bell, globe and people come from the bottom tabs), else the text. */
 fun Context.sym(ic: String, sizeDp: Int, color: Int): View {

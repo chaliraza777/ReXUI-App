@@ -42,7 +42,35 @@ object Net {
     private val userCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Int>>()
 
     /** Real ping: time of a TCP connect to the panel port (best of 2), DNS not counted. */
-    fun ping(url: String): Long? {
+    fun ping(url: String, pin: String = ""): Long? {
+        val t = tcp(url)
+        // a VPN on this phone answers the connect itself in 0-4 ms: then time one question to the panel instead
+        return if (t != null && t < 5) through(url, pin) ?: t else t
+    }
+
+    /** One question and answer on a ready, checked TLS connection = the real way to the server and back. */
+    private fun through(url: String, pin: String): Long? = try {
+        val u = URL(url)
+        val port = if (u.port > 0) u.port else u.defaultPort
+        val tm = Tm(pin, false)
+        val ctx = SSLContext.getInstance("TLS")
+        ctx.init(null, arrayOf<TrustManager>(tm), null)
+        val raw = java.net.Socket()
+        raw.connect(java.net.InetSocketAddress(InetAddress.getByName(u.host), port), 4000)
+        (ctx.socketFactory.createSocket(raw, u.host, port, true) as javax.net.ssl.SSLSocket).use { so ->
+            so.soTimeout = 5000
+            so.startHandshake()
+            if (!tm.pinned && !HttpsURLConnection.getDefaultHostnameVerifier().verify(u.host, so.session)) null
+            else {
+                val q = ("GET " + u.path.trimEnd('/') + "/api/alive HTTP/1.1\r\nHost: " + u.host + "\r\nUser-Agent: ReXUI-App\r\nConnection: close\r\n\r\n").toByteArray()
+                val t0 = System.nanoTime()
+                so.outputStream.write(q); so.outputStream.flush()
+                if (so.inputStream.read() < 0) null else (System.nanoTime() - t0) / 1_000_000
+            }
+        }
+    } catch (e: Exception) { null }
+
+    private fun tcp(url: String): Long? {
         return try {
             val u = URL(url)
             val port = if (u.port > 0) u.port else u.defaultPort

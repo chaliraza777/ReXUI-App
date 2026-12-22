@@ -6,9 +6,8 @@ import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.Rect
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
@@ -19,34 +18,34 @@ fun mix(a: Int, b: Int, part: Float): Int {
 }
 fun alpha(c: Int, a: Int) = (c and 0x00FFFFFF) or (a shl 24)
 
-/** Glass look: a soft gradient, a light shine over the upper half and a thin bright edge. */
-class Gloss(private val top: Int, private val bottom: Int, private val radius: Float, private val shine: Int) : Drawable() {
+/**
+ * Solid 3D tile: deeper towards the lower right, a soft light from the upper left, a bright upper edge and a dark lower edge.
+ */
+class Solid(private val hi: Int, private val low: Int, private val radius: Float, private val d: Float) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
-    private val path = Path()
+
+    private fun edge(canvas: Canvas, l: Float, t: Float, w: Float, h: Float, width: Float, a: Int, b: Int) {
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = width
+        val k = width / 2
+        r.set(l + k, t + k, l + w - k, t + h - k)
+        p.shader = LinearGradient(0f, t, 0f, t + h, a, b, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(r, radius - k, radius - k, p)
+    }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
         val l = b.left.toFloat(); val t = b.top.toFloat(); val w = b.width().toFloat(); val h = b.height().toFloat()
+        if (w <= 0f || h <= 0f) return
         p.style = Paint.Style.FILL
         r.set(l, t, l + w, t + h)
-        p.shader = LinearGradient(0f, t, 0f, t + h, top, bottom, Shader.TileMode.CLAMP)
+        p.shader = LinearGradient(l, t, l + w * 0.75f, t + h, hi, low, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(r, radius, radius, p)
-        canvas.save()
-        path.reset(); path.addRoundRect(r, radius, radius, Path.Direction.CW)
-        canvas.clipPath(path)
-        // the shine ends in a gentle curve
-        path.reset()
-        path.moveTo(l, t); path.lineTo(l + w, t); path.lineTo(l + w, t + h * 0.38f)
-        path.quadTo(l + w / 2, t + h * 0.62f, l, t + h * 0.38f); path.close()
-        p.shader = LinearGradient(0f, t, 0f, t + h * 0.55f, alpha(-1, shine), alpha(-1, shine / 6), Shader.TileMode.CLAMP)
-        canvas.drawPath(path, p)
-        canvas.restore()
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 1.5f
-        r.set(l + 0.75f, t + 0.75f, l + w - 0.75f, t + h - 0.75f)
-        p.shader = LinearGradient(0f, t, 0f, t + h, alpha(-1, minOf(255, shine + 50)), alpha(top, 0x30), Shader.TileMode.CLAMP)
+        p.shader = RadialGradient(l + w * 0.28f, t + h * 0.12f, maxOf(w, h) * 0.75f, 0x2BFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(r, radius, radius, p)
+        edge(canvas, l, t, w, h, 1.6f * d, 0x00000000, 0x33000000)
+        edge(canvas, l, t, w, h, 1.1f * d, 0x80FFFFFF.toInt(), 0x0AFFFFFF)
         p.shader = null
     }
 
@@ -57,14 +56,30 @@ class Gloss(private val top: Int, private val bottom: Int, private val radius: F
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
 
-/** Glossy box behind an icon, tinted with the icon's colour. */
-fun Context.glass(col: Int, radiusDp: Int): Drawable = if (C.light) Gloss(alpha(col, 0x1E), alpha(col, 0x3A), dp(radiusDp).toFloat(), 0xB0)
-    else Gloss(alpha(col, 0x4A), alpha(col, 0x20), dp(radiusDp).toFloat(), 0x2E)
+/** The 3D tile in a colour of the theme (accent, amber, red, ...). */
+fun Context.solid(col: Int, radiusDp: Int): Drawable {
+    val (hi, low) = when (col) {   // clear, full colours: mixing with white or grey made them look washed out
+        C.accent -> if (C.tint) 0xFF8D85FF.toInt() to 0xFF443BCF.toInt() else 0xFF9D6EFF.toInt() to 0xFF5423D2.toInt()
+        C.red -> 0xFFFF6F7D.toInt() to 0xFFC81F3E.toInt()
+        C.amber -> 0xFFF7A02E.toInt() to 0xFFBF6200.toInt()
+        C.green -> 0xFF2CC58C.toInt() to 0xFF08784F.toInt()
+        else -> mix(col, -1, 0.15f) to mix(col, 0xFF000000.toInt(), 0.25f)
+    }
+    return Solid(hi, low, dp(radiusDp).toFloat(), resources.displayMetrics.density)
+}
 
-/** The same for something to press. */
-fun Context.glassPress(col: Int, radiusDp: Int): Drawable = android.graphics.drawable.RippleDrawable(
-    android.content.res.ColorStateList.valueOf(C.ripple), glass(col, radiusDp), box(-1, dp(radiusDp).toFloat()))
+/** Lift a tile a little, with a shadow in its own colour. */
+fun android.view.View.lift(col: Int, h: Int = 4) {
+    elevation = context.dp(h).toFloat()
+    if (android.os.Build.VERSION.SDK_INT >= 28) { outlineSpotShadowColor = col; outlineAmbientShadowColor = col }
+}
+
+/** An icon on its tile. Flags and text signs, which are not our line icons, stay on a quiet box. */
+fun Context.tile(ic: String, sizeDp: Int, col: Int, radiusDp: Int): android.view.View {
+    if (!hasSym(ic) && ic != "Aa") return sym(ic, sizeDp, col).also { it.background = box(C.card2, dp(radiusDp).toFloat()) }
+    return sym(ic, sizeDp, android.graphics.Color.WHITE).also { it.background = solid(col, radiusDp); it.lift(if (col == C.accent) C.fill else col) }
+}
 
 /** Icon lines run from a lighter to a deeper tone. */
-fun toneTop(c: Int) = mix(c, -1, if (C.light) 0.30f else 0.45f)
-fun toneLow(c: Int) = mix(c, 0xFF000000.toInt(), if (C.light) 0.12f else 0.10f)
+fun toneTop(c: Int) = if (c == -1) c else mix(c, -1, if (C.light) 0.30f else 0.45f)
+fun toneLow(c: Int) = if (c == -1) 0xFFEDE6FF.toInt() else mix(c, 0xFF000000.toInt(), if (C.light) 0.12f else 0.10f)

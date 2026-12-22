@@ -45,9 +45,9 @@ object Nav {
             val on = i == current
             val tint = if (on) C.navOn else C.muted
             val pillw = FrameLayout(a)
-            if (on) pillw.background = a.glass(C.accent, 15)
+            if (on) { pillw.background = a.solid(C.accent, 15); pillw.lift(C.fill, 3) }
             val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
-            ic.color = tint
+            ic.color = if (on) android.graphics.Color.WHITE else tint
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
             if (cls == SettingsActivity::class.java && Updater.pending(a) != null) {
                 val dot = View(a)
@@ -97,8 +97,8 @@ object Nav {
         if (fab != null) {
             val f = a.label("+", 28f, android.graphics.Color.WHITE)
             f.gravity = Gravity.CENTER
-            f.background = Gloss(C.hero2, C.hero1, a.dp(20).toFloat(), 0x48)
-            f.elevation = a.dp(6).toFloat()
+            f.background = a.solid(C.accent, 20)
+            f.lift(C.fill, 8)
             f.setOnClickListener { fab() }
             val lp = FrameLayout.LayoutParams(a.dp(56), a.dp(56), Gravity.BOTTOM or Gravity.END)
             lp.setMargins(0, 0, a.dp(18), a.dp(18))
@@ -172,8 +172,9 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     h.addView(label(title, 26f, C.text, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     for ((ic, go) in acts) {
         val wide = ic.length > 2
-        val b: View = if (wide) label(ic, 14f, C.amber, true).also { it.gravity = Gravity.CENTER } else sym(ic, 20, C.accent)
-        b.background = if (wide) glassPress(C.amber, 14) else glassPress(C.accent, 14)
+        val b: View = if (wide) label(ic, 14f, android.graphics.Color.WHITE, true).also { it.gravity = Gravity.CENTER } else sym(ic, 20, android.graphics.Color.WHITE)
+        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), solid(if (wide) C.amber else C.accent, 14), box(-1, dp(14).toFloat()))
+        b.lift(if (wide) C.amber else C.fill)
         if (wide) b.setPadding(dp(16), 0, dp(16), 0)
         b.setOnClickListener { go() }
         val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(40), dp(40))

@@ -102,7 +102,7 @@ class SpeedActivity : Base() {
 
     private fun refresh(r: Row) {
         pool.execute {
-            val p = try { Net.ping(r.s.url) } catch (e: Throwable) { null }
+            val p = try { Net.ping(r.s.url, r.s.pin) } catch (e: Throwable) { null }
             val j = try { Api.json(r.s, "api/state") } catch (e: Exception) { null }
             val h = try { Api.json(r.s, "api/st-status", JSONObject()).optJSONArray("hist")?.optJSONObject(0) } catch (e: Exception) { null }
             runOnUiThread {

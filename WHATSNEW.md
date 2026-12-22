@@ -1,4 +1,4 @@
-- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; glossy purple icons everywhere
+- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; solid 3D purple icons everywhere
 - A big card on top with today's traffic and live speed, and new tabs
 - Servers: round CPU, RAM and disk gauges that glide, and a live traffic line from the last minute that never stops and shows small and big traffic differently
 - Users: data use is a ring around the first letter, with cleaner rows
@@ -16,7 +16,7 @@
 - "Server is offline" is said only after a second check some minutes later, so a sleeping phone or a VPN that reconnects gives no false alert. "Back online" comes within minutes, and an old offline message goes away when you open the app
 - A speed test starts only when you press the button
 - Panel inside the app: no more zoom jump while typing, a loading screen, a progress line and "Try again" when it can not open
-- Ping chart shows the real ping
+- Ping is the real way to the server, also while a VPN is on
 - New icons in one style, new "Add server" window with a button to show the password, tidier Settings and Servers
 - Share screen: the button is now called "Copy user link"
 - More texts translated in all 5 languages

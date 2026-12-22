@@ -63,7 +63,7 @@ class ServerActivity : Base() {
             var st: JSONObject? = null
             var hist: JSONObject? = null
             var logs: JSONObject? = null
-            val ping = try { Net.ping(s.url) } catch (e: Throwable) { null }
+            val ping = try { Net.ping(s.url, s.pin) } catch (e: Throwable) { null }
             try {
                 st = stateOf(s)
                 hist = try { Api.json(s, "api/hist") } catch (e: Exception) { null }
@@ -174,7 +174,7 @@ class ServerActivity : Base() {
             b.gravity = Gravity.CENTER
             b.background = press(C.card2, dp(12).toFloat())
             b.setPadding(dp(4), dp(12), dp(4), dp(12))
-            b.addView(sym(ic, 20, C.accent).also { it.background = glass(C.accent, 12) }, LinearLayout.LayoutParams(dp(40), dp(38)).also { it.bottomMargin = dp(5) })
+            b.addView(tile(ic, 20, C.accent, 13), LinearLayout.LayoutParams(dp(40), dp(38)).also { it.bottomMargin = dp(5) })
             val tt = label(t, 11f, C.text)
             tt.gravity = Gravity.CENTER
             tt.maxLines = 2

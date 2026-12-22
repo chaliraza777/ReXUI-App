@@ -12,10 +12,12 @@ object C {
     /** fill of buttons and chosen chips (white text on it), and the two ends of the big coloured card */
     var fill = 0; var hero1 = 0; var hero2 = 0
     var light = false
+    /** the Purple theme (dark with a purple-blue tint) */
+    var tint = false
     init { set(0) }
 
     fun set(t: Int) {
-        light = t == 1
+        light = t == 1; tint = t == 2
         teal = 0xFF14B8A6.toInt(); pink = 0xFFEC4899.toInt()
         when (t) {
             1 -> { // white

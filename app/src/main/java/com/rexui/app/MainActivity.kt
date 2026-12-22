@@ -272,7 +272,7 @@ class MainActivity : Base() {
                 // one request when the session is still good: the stats answer itself proves the panel is up
                 val now = try { Net.stats(url, pin, cookie) } catch (e: Net.PinError) { throw e } catch (e: Exception) { null }
                 if (now != null || Net.alive(url, pin, timeout = 7000)) {
-                    val png = Net.ping(url) ?: (System.currentTimeMillis() - t0)
+                    val png = Net.ping(url, pin) ?: (System.currentTimeMillis() - t0)
                     res = St(getString(R.string.online), C.green, ping = png.toInt())
                     Pings.record(this, s.id, png.toInt())
                     res.stats = now

@@ -44,8 +44,7 @@ fun Activity.sheet(title: String, sub: String, items: List<SheetItem>) {
         row.gravity = Gravity.CENTER_VERTICAL
         row.background = box(C.card2, dp(12).toFloat())
         row.setPadding(dp(12), dp(10), dp(12), dp(10))
-        val ic = sym(it.icon, 18, if (it.color == C.text) C.accent else it.color)
-        ic.background = glass(if (it.color == C.text) C.accent else it.color, 12)
+        val ic = tile(it.icon, 18, if (it.color == C.text) C.accent else it.color, 12)
         row.addView(ic, LinearLayout.LayoutParams(dp(36), dp(36)))
         val t = label(it.label, 15f, it.color)
         t.setPadding(dp(12), 0, 0, 0)

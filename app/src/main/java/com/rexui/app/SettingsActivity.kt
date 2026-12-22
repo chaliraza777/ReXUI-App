@@ -47,8 +47,7 @@ class SettingsActivity : Base() {
         r.orientation = LinearLayout.HORIZONTAL
         r.gravity = Gravity.CENTER_VERTICAL
         r.setPadding(0, dp(10), 0, dp(10))
-        val ic = sym(icon, 19, C.accent)
-        ic.background = glass(C.accent, 12)
+        val ic = tile(icon, 19, C.accent, 12)
         r.addView(ic, LinearLayout.LayoutParams(dp(38), dp(38)))
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL

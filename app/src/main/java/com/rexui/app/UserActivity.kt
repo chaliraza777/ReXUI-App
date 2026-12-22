@@ -138,7 +138,7 @@ class UserActivity : Base() {
         val t = label(v, 14f, col)
         if (tapCopy) {
             r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            r.addView(label("⧉", 15f, C.accent))
+            r.addView(sym("⧉", 17, C.accent), LinearLayout.LayoutParams(dp(20), dp(22)))
             r.background = press(C.card, dp(8).toFloat())
             r.setOnClickListener { copySecret(v); buzz() }
         } else {
@@ -211,18 +211,20 @@ class UserActivity : Base() {
         val keys = LinearLayout(this)
         keys.orientation = LinearLayout.HORIZONTAL
         keys.setPadding(0, dp(8), 0, 0)
-        fun kb(t: String, go: () -> Unit) {
-            val b = label(t, 12f, C.accent, true)
+        fun kb(ic: String, t: String, go: () -> Unit) {
+            val b = LinearLayout(this)
             b.gravity = android.view.Gravity.CENTER
+            b.addView(sym(ic, 15, C.accent), LinearLayout.LayoutParams(dp(16), dp(18)).also { it.marginEnd = dp(7) })
+            b.addView(label(t, 12f, C.accent, true))
             b.background = press((C.accent and 0x00FFFFFF) or 0x1F000000, dp(16).toFloat())
             b.setPadding(dp(10), dp(9), dp(10), dp(9))
             b.setOnClickListener { go() }
             val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            lp.marginEnd = dp(6)
+            if (keys.childCount > 0) lp.marginStart = dp(8)
             keys.addView(b, lp)
         }
-        if (PUser.hasX(kind) || kind == "dns") kb("↻ " + getString(R.string.new_uuid)) { confirm(getString(R.string.new_uuid_q, uname)) { act("api/user/newuuid", JSONObject().put("name", uname)) } }
-        kb("🔗 " + getString(R.string.new_sub)) { confirm(getString(R.string.new_sub_q, uname)) { act("api/user/newsub", JSONObject().put("name", uname)) } }
+        if (PUser.hasX(kind) || kind == "dns") kb("↻", getString(R.string.new_uuid)) { confirm(getString(R.string.new_uuid_q, uname)) { act("api/user/newuuid", JSONObject().put("name", uname)) } }
+        kb("🔗", getString(R.string.new_sub)) { confirm(getString(R.string.new_sub_q, uname)) { act("api/user/newsub", JSONObject().put("name", uname)) } }
         c2.addView(keys)
         if (d.optString("note").isNotEmpty()) kv(c2, getString(R.string.note), d.optString("note"))
 
@@ -256,8 +258,7 @@ class UserActivity : Base() {
             b.gravity = android.view.Gravity.CENTER_HORIZONTAL
             b.background = press(C.card, dp(12).toFloat())
             b.setPadding(dp(2), dp(8), dp(2), dp(8))
-            val icv = sym(ic, 20, col)
-            icv.background = glass(col, 14)
+            val icv = tile(ic, 21, col, 15)
             b.addView(icv, LinearLayout.LayoutParams(dp(44), dp(44)))
             val tv = label(t, 11f, C.text)
             tv.gravity = android.view.Gravity.CENTER
@@ -539,11 +540,11 @@ class UserActivity : Base() {
             val t = label(v, 14f, C.text)
             if (v.length > 60) { t.maxLines = 2; t.ellipsize = android.text.TextUtils.TruncateAt.END } else t.setTextIsSelectable(true)
             r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            r.addView(label("⧉", 15f, C.accent).also { it.setPadding(dp(10), 0, dp(4), 0); it.setOnClickListener { _ -> copySecret(v) } })
+            r.addView(sym("⧉", 17, C.accent).also { it.setOnClickListener { _ -> copySecret(v) } }, LinearLayout.LayoutParams(dp(36), dp(28)))
             c.addView(r)
         }
         val all = rows.joinToString("\n") { if (it.first.startsWith("#")) "\n" + it.first.substring(1) else it.first + ": " + it.second }.trim()
-        val b = button("⧉  " + getString(R.string.copy_all), false)
+        val b = button(getString(R.string.copy_all), false)
         b.setOnClickListener { copySecret(all) }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
         lp.topMargin = dp(8)
@@ -580,7 +581,7 @@ class UserActivity : Base() {
 
     private fun payloadsCard(d: JSONObject, kind: String) {
         if (kind != "ssh" && kind != "both") return
-        val c = card(pane, "⌁  " + getString(R.string.payloads))
+        val c = card(pane, getString(R.string.payloads))
         c.addView(label(getString(R.string.checking), 12f, C.muted))
         val names = listOf(d.optString("addr"), d.optString("whost"), try { java.net.URL(s.url).host } catch (e: Exception) { "" }).filter { it.isNotEmpty() }
         pool.execute {
@@ -603,7 +604,7 @@ class UserActivity : Base() {
                     tv.background = box(C.bg, dp(10).toFloat(), C.line, 1)
                     tv.setPadding(dp(10), dp(8), dp(10), dp(8))
                     c.addView(tv)
-                    val cp = label("⧉  " + getString(R.string.copy), 13f, C.accent, true)
+                    val cp = label(getString(R.string.copy), 13f, C.accent, true)
                     cp.setPadding(dp(4), dp(8), dp(4), dp(4))
                     cp.setOnClickListener { copySecret(t) }
                     c.addView(cp)
@@ -656,8 +657,8 @@ class UserActivity : Base() {
         c.addView(hint)
         val br = LinearLayout(this)
         br.orientation = LinearLayout.HORIZONTAL
-        val cp = button("⧉  " + getString(R.string.copy), true)
-        val sh = button("↗  " + getString(R.string.share), false)
+        val cp = button(getString(R.string.copy), true)
+        val sh = button(getString(R.string.share), false)
         val l1 = LinearLayout.LayoutParams(0, dp(46), 1f); l1.marginEnd = dp(8)
         br.addView(cp, l1)
         br.addView(sh, LinearLayout.LayoutParams(0, dp(46), 1f))
