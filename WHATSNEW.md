@@ -1,6 +1,6 @@
 - New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; solid 3D purple icons everywhere
 - A big card on top with today's traffic and live speed, and new tabs
-- Servers: new card. Round CPU, RAM and disk gauges and the data on the left, live speed on the right with a download and an upload line of the last minute; all servers share one scale, so the higher line is the busier server
+- Servers: new card. Round CPU, RAM and disk gauges and the data on the left, live speed below "Online", and on the right a download and an upload line of the last minute; all servers share one scale, so the higher line is the busier server
 - Users: data use is a ring around the first letter, with cleaner rows
 - Servers, Users and Online load faster: each server shows as soon as it answers, and one offline server no longer holds up the others
 - Smoother lists and less data: the user list is downloaded again only when something changed
@@ -26,4 +26,4 @@
 - The users list does not move while your finger is on it
 - Clearer, bigger icons, without the cut shadow at the corners
 - Speeds are shown in Kbps, Mbps and Gbps, like a speed test
-- Speed test: a speedometer in Mbps that moves live during the test
+- Speed test: a speedometer in Mbps (up to 10G) that moves live during the test, a small one for each server when you test them all

@@ -497,8 +497,9 @@ class MainActivity : Base() {
         private val upd = pill("", C.amber)
         private val body = LinearLayout(c)
         private val rings = List(3) { Ring(c) }
-        private val down = label("", 18f, C.text, true)
-        private val up = label("", 18f, C.text, true)
+        private val now = label("", 13f, C.text, true)
+        /** narrow phone or big text: the two speeds below each other, so the server name keeps its place */
+        private val narrow = resources.displayMetrics.widthPixels < dp(430) * Fonts.scale
         private val today = label("", 13f, C.muted)
         private val month = label("", 13f, C.muted)
         private val wave = Wave(c)
@@ -527,6 +528,9 @@ class MainActivity : Base() {
             end.orientation = LinearLayout.VERTICAL
             end.gravity = Gravity.END
             end.addView(state, LinearLayout.LayoutParams(wrap, wrap))
+            now.maxLines = if (narrow) 2 else 1
+            now.gravity = Gravity.END
+            end.addView(now, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(3) })
             // a newer ReXUI on GitHub: small badge, tap opens the server screen (Update there)
             upd.setOnClickListener { s?.let { x -> startActivity(Intent(c, ServerActivity::class.java).putExtra("id", x.id)) } }
             end.addView(upd, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(4) })
@@ -538,10 +542,10 @@ class MainActivity : Base() {
             view.addView(top)
 
             body.orientation = LinearLayout.VERTICAL
-            // left: gauges and data, right: live speed with its lines below
+            // left half: gauges and data, right half: the lines of the last minute, from the middle of the card
             val mid = LinearLayout(c)
             mid.orientation = LinearLayout.HORIZONTAL
-            mid.setPadding(0, dp(14), 0, 0)
+            mid.setPadding(0, dp(11), 0, 0)
             val left = LinearLayout(c)
             left.orientation = LinearLayout.VERTICAL
             val r1 = row(0)
@@ -553,23 +557,17 @@ class MainActivity : Base() {
                 b.addView(label(getString(listOf(R.string.cpu, R.string.ram, R.string.disk)[i]), 11f, C.muted), LinearLayout.LayoutParams(wrap, wrap))
                 r1.addView(b, LinearLayout.LayoutParams(wrap, wrap).also { if (i < 2) it.marginEnd = dp(8) })
             }
-            left.addView(r1)
+            left.addView(r1, LinearLayout.LayoutParams(wrap, wrap))   // wrap: the row must not get the width of the texts below it
+            left.minimumWidth = (resources.displayMetrics.widthPixels - dp(24 + 32)) / 2 - dp(6)
             one(month); one(today)
             left.addView(month, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(12) })
             left.addView(today, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(5) })
             mid.addView(left, LinearLayout.LayoutParams(wrap, wrap))
-            val sp = LinearLayout(c)
-            sp.orientation = LinearLayout.VERTICAL
-            sp.gravity = Gravity.END
-            one(down); one(up)
-            sp.addView(down, LinearLayout.LayoutParams(wrap, wrap))
-            sp.addView(up, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(3) })
             wave.color = C.green; wave.color2 = C.accent; wave.fillAlpha = 0x24; wave.dots = true
             wave.minimumHeight = dp(50)
-            sp.addView(wave, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).also { it.topMargin = dp(8) })
-            mid.addView(sp, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).also { it.marginStart = dp(16) })
+            mid.addView(wave, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).also { it.marginStart = dp(6); it.topMargin = dp(6) })
             body.addView(mid)
-            val r3 = row(dp(12))
+            val r3 = row(dp(8))
             us.gravity = Gravity.CENTER; upt.gravity = Gravity.END
             for (t in listOf(ping, us, upt)) { one(t); r3.addView(t, LinearLayout.LayoutParams(0, wrap, 1f)) }
             body.addView(r3)
@@ -580,14 +578,17 @@ class MainActivity : Base() {
 
         private fun show(v: View, on: Boolean) { val x = if (on) View.VISIBLE else View.GONE; if (v.visibility != x) v.visibility = x }
 
-        private fun arrow(t: TextView, a: String, col: Int, v: String) {
-            if (t.text.toString() == "$a $v") return
+        /** "↓ 1.4 Mbps  ↑ 1.6 Mbps" below Online, the arrows in the colours of the two lines. */
+        private fun arrows(d: String, u: String) {
+            val gap = if (narrow) "\n" else "   "
+            val s = "↓ $d$gap↑ $u"
+            if (now.text.toString() == s) return
             val sp = android.text.SpannableStringBuilder()
-            sp.append("$a $v")
-            sp.setSpan(android.text.style.ForegroundColorSpan(col), 0, 1, 0)
-            val k = sp.indexOf(' ', 2)   // the unit small and quiet
-            if (k > 0) { sp.setSpan(android.text.style.RelativeSizeSpan(0.66f), k, sp.length, 0); sp.setSpan(android.text.style.ForegroundColorSpan(C.muted), k, sp.length, 0) }
-            t.text = sp
+            sp.append(s)
+            sp.setSpan(android.text.style.ForegroundColorSpan(C.green), 0, 1, 0)
+            val k = 2 + d.length + gap.length
+            sp.setSpan(android.text.style.ForegroundColorSpan(C.accent), k, k + 1, 0)
+            now.text = sp
         }
 
         /** "Today  27.3 GB": the name quiet, the number strong. */
@@ -610,7 +611,7 @@ class MainActivity : Base() {
             show(upd, nv.isNotEmpty())
             if (nv.isNotEmpty()) upd.put("⬆ v$nv")
             val stt = x?.stats
-            show(body, stt != null)
+            show(body, stt != null); show(now, stt != null)
             show(hint, stt == null && x != null && x.hint.isNotEmpty())
             if (x == null) return
             if (stt == null) {
@@ -619,7 +620,7 @@ class MainActivity : Base() {
                 return
             }
             rings[0].set(s.id, stt.cpu); rings[1].set(s.id, stt.ram); rings[2].set(s.id, stt.disk)
-            arrow(down, "↓", C.green, speed(stt.rx)); arrow(up, "↑", C.accent, speed(stt.tx))
+            arrows(speed(stt.rx), speed(stt.tx))
             // the panel's own history; a very old panel has none: then what was seen since the app is open
             val old = if (stt.flow.isEmpty()) spark[s.id]?.toList() ?: listOf() else listOf()
             wave.show(s.id, stt.flowDown.ifEmpty { old.map { it.first } }, stt.flowUp.ifEmpty { old.map { it.second } })

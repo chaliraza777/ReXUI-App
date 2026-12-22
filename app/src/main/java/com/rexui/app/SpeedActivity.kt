@@ -139,7 +139,7 @@ class SpeedActivity : Base() {
                         }
                         val res = now.optJSONObject("res")
                         val er = now.optString("err")
-                        runOnUiThread { if (res != null) take(r, res) else r.err = er.ifEmpty { getString(R.string.offline) } }
+                        runOnUiThread { if (res != null) take(r, res) else { r.err = er.ifEmpty { getString(R.string.offline) }; r.meter.goal = 0.0 } }
                         break
                     }
                 } catch (e: Net.Msg) { runOnUiThread { r.err = e.message ?: "" } } catch (e: Throwable) { runOnUiThread { if (!isFinishing && !isDestroyed) r.err = getString(R.string.offline) } }
@@ -192,31 +192,54 @@ class SpeedActivity : Base() {
                 if (r.off) C.red else if (pg != null && pg < 150) C.green else if (pg != null && pg < 300) C.amber else C.muted))
             card.addView(top)
 
-            if (r.testing || rows.size == 1 && r.t > 0 && r.err.isEmpty()) {
-                val way = if (r.testing && r.phase == "upload") "↑ " + getString(R.string.upload_s) else "↓ " + getString(R.string.download_s)
-                val ml = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(184))
-                ml.topMargin = dp(8)
-                card.addView(Meter(c, r.meter, "Mbps  $way"), ml)
-            }
-
+            val upl = r.testing && r.phase == "upload"
+            val has = r.t > 0 && r.err.isEmpty()
+            val dl = if (r.testing) (if (r.dl > 0) mbps(r.dl) else "–") else if (has) mbps(r.down) else "–"
+            val ul = if (r.testing) (if (r.ul > 0) mbps(r.ul) else "–") else if (has) mbps(r.up) else "–"
+            val pn = if (has && !r.testing && r.tping >= 0) String.format(Locale.US, if (r.tping < 10) "%.1f" else "%.0f", r.tping) else "–"
             val big = LinearLayout(c)
             big.orientation = LinearLayout.HORIZONTAL
-            big.setPadding(0, dp(12), 0, 0)
-            fun cell(k: String, v: String, unit: String) {
-                val m = LinearLayout(c)
-                m.orientation = LinearLayout.VERTICAL
-                m.gravity = Gravity.CENTER_HORIZONTAL
-                m.background = box(C.card2, dp(10).toFloat())
-                m.setPadding(dp(4), dp(8), dp(4), dp(8))
-                for (t in listOf(label(v, 20f, C.text, true), label(unit, 11f, C.muted), label(k, 11f, C.muted))) m.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                lp.setMargins(dp(3), 0, dp(3), 0)
-                big.addView(m, lp)
+            big.gravity = Gravity.CENTER_VERTICAL
+            big.setPadding(0, dp(10), 0, 0)
+            if (rows.size == 1) {
+                // one server: a big meter, the numbers below it
+                val way = if (upl) "↑ " + getString(R.string.upload_s) else "↓ " + getString(R.string.download_s)
+                card.addView(Meter(c, r.meter, "Mbps  $way"), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(184)).also { it.topMargin = dp(8) })
+                fun cell(k: String, v: String, unit: String) {
+                    val m = LinearLayout(c)
+                    m.orientation = LinearLayout.VERTICAL
+                    m.gravity = Gravity.CENTER_HORIZONTAL
+                    m.background = box(C.card2, dp(10).toFloat())
+                    m.setPadding(dp(4), dp(8), dp(4), dp(8))
+                    for (t in listOf(label(v, 20f, C.text, true), label(unit, 11f, C.muted), label(k, 11f, C.muted))) m.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    big.addView(m, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.setMargins(dp(3), 0, dp(3), 0) })
+                }
+                cell("↓ " + getString(R.string.download_s), dl, "Mbps")
+                cell("↑ " + getString(R.string.upload_s), ul, "Mbps")
+                cell(getString(R.string.ping), pn, "ms")
+            } else {
+                // all servers: a small meter with the numbers beside it
+                big.addView(Meter(c, r.meter, if (upl) "Mbps ↑" else "Mbps ↓", true), LinearLayout.LayoutParams(dp(124), dp(98)))
+                val col = LinearLayout(c)
+                col.orientation = LinearLayout.VERTICAL
+                fun line(k: String, v: String, unit: String, kc: Int) {
+                    val w = LinearLayout(c)
+                    w.orientation = LinearLayout.HORIZONTAL
+                    w.gravity = Gravity.CENTER_VERTICAL
+                    w.background = box(C.card2, dp(9).toFloat())
+                    w.setPadding(dp(10), dp(5), dp(10), dp(5))
+                    val n = label(k, 12f, kc)
+                    n.maxLines = 1
+                    w.addView(n, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    w.addView(label(v, 15f, C.text, true))
+                    w.addView(label(" $unit", 11f, C.muted))
+                    col.addView(w, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { if (col.childCount > 0) it.topMargin = dp(4) })
+                }
+                line("↓ " + getString(R.string.download_s), dl, "Mbps", C.green)
+                line("↑ " + getString(R.string.upload_s), ul, "Mbps", C.accent)
+                line(getString(R.string.ping), pn, "ms", C.muted)
+                big.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.marginStart = dp(12) })
             }
-            val has = r.t > 0 && r.err.isEmpty()
-            cell("↓ " + getString(R.string.download_s), if (r.testing) (if (r.dl > 0) mbps(r.dl) else "–") else if (has) mbps(r.down) else "–", "Mbps")
-            cell("↑ " + getString(R.string.upload_s), if (r.testing) (if (r.ul > 0) mbps(r.ul) else "–") else if (has) mbps(r.up) else "–", "Mbps")
-            cell(getString(R.string.ping), if (has && r.tping >= 0) String.format(Locale.US, if (r.tping < 10) "%.1f" else "%.0f", r.tping) else "–", "ms")
             card.addView(big)
 
             val st: TextView = when {

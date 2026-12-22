@@ -214,8 +214,8 @@ class UserBadge(c: Context) : View(c) {
 /** What a speed meter shows now. Kept outside the view: a list row made again goes on from the same place. */
 class MeterAt { var goal = 0.0; var shown = 0.0; var at = 0L }
 
-/** Speedometer in Mbps, 0 to 1000. The scale is not even (0, 10, 50, 100, 500, 1G), so slow and fast lines can both be read. */
-class Meter(c: Context, private val m: MeterAt, private val unit: String) : View(c) {
+/** Speedometer in Mbps, 0 to 10 Gbps. The scale is not even, so slow and fast servers can both be read. [small] = without the numbers around it. */
+class Meter(c: Context, private val m: MeterAt, private val unit: String, private val small: Boolean = false) : View(c) {
     private val d = c.resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
@@ -227,13 +227,13 @@ class Meter(c: Context, private val m: MeterAt, private val unit: String) : View
         m.at = t
         m.shown += (m.goal - m.shown) * minOf(1f, dt * 4f)
         if (Math.abs(m.goal - m.shown) < maxOf(0.05, m.goal * 0.002)) m.shown = m.goal
-        val rad = minOf(width / 2f - 34 * d, (height - 48 * d) / 1.5f)
+        val rad = if (small) minOf(width / 2f - 5 * d, (height - 10 * d) / 1.5f) else minOf(width / 2f - 34 * d, (height - 48 * d) / 1.5f)
         if (rad <= 0f) return
-        val cx = width / 2f; val cy = 30 * d + rad
+        val cx = width / 2f; val cy = (if (small) 5 * d else 30 * d) + rad
         r.set(cx - rad, cy - rad, cx + rad, cy + rad)
         p.style = Paint.Style.STROKE
         p.strokeCap = Paint.Cap.ROUND
-        p.strokeWidth = 12 * d
+        p.strokeWidth = (if (small) 8 else 12) * d
         p.color = C.card2
         canvas.drawArc(r, FROM, SWEEP, false, p)
         p.color = C.accent
@@ -244,20 +244,20 @@ class Meter(c: Context, private val m: MeterAt, private val unit: String) : View
         p.isFakeBoldText = false
         p.color = C.muted
         p.textSize = 10 * d
-        for (v in MARKS) {
+        if (!small) for (v in MARKS) {
             val a = Math.toRadians((FROM + SWEEP * part(v)).toDouble()); val k = rad + 20 * d
-            canvas.drawText(if (v >= 1000) "1G" else v.toInt().toString(), cx + (k * Math.cos(a)).toFloat(), cy + (k * Math.sin(a)).toFloat() + 4 * d, p)
+            canvas.drawText(if (v >= 1000) (v / 1000).toInt().toString() + "G" else v.toInt().toString(), cx + (k * Math.cos(a)).toFloat(), cy + (k * Math.sin(a)).toFloat() + 4 * d, p)
         }
-        p.textSize = 12 * d
-        canvas.drawText(unit, cx, cy + 24 * d, p)
+        p.textSize = (if (small) 10 else 12) * d
+        canvas.drawText(unit, cx, cy + (if (small) 19 else 24) * d, p)
         p.color = C.text
         p.isFakeBoldText = true
-        p.textSize = 34 * d
+        p.textSize = (if (small) 22 else 34) * d
         canvas.drawText(String.format(java.util.Locale.US, if (m.shown < 9.95) "%.1f" else "%.0f", m.shown), cx, cy + 6 * d, p)
         if (m.shown != m.goal) postInvalidateOnAnimation() else m.at = 0L
     }
 
-    private fun part(v: Double) = (Math.log(1 + maxOf(0.0, v) / 10) / Math.log(101.0)).coerceIn(0.0, 1.0).toFloat()
+    private fun part(v: Double) = (Math.log(1 + maxOf(0.0, v) / 50) / Math.log(201.0)).coerceIn(0.0, 1.0).toFloat()
 
-    private companion object { const val FROM = 150f; const val SWEEP = 240f; val MARKS = doubleArrayOf(0.0, 10.0, 50.0, 100.0, 500.0, 1000.0) }
+    private companion object { const val FROM = 150f; const val SWEEP = 240f; val MARKS = doubleArrayOf(0.0, 100.0, 500.0, 1000.0, 5000.0, 10000.0) }
 }
