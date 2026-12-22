@@ -108,6 +108,7 @@ class Icon(ctx: Context, private val kind: Int) : View(ctx) {
         super.onDraw(canvas)
         val s = minOf(width, height).toFloat()
         val ox = (width - s) / 2; val oy = (height - s) / 2
+        p.shader = LinearGradient(0f, oy, 0f, oy + s, toneTop(color), toneLow(color), Shader.TileMode.CLAMP)
         fun x(v: Float) = ox + v * s / 24f
         fun y(v: Float) = oy + v * s / 24f
         p.color = color

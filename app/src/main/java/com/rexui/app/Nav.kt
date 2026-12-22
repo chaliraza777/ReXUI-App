@@ -45,7 +45,7 @@ object Nav {
             val on = i == current
             val tint = if (on) C.navOn else C.muted
             val pillw = FrameLayout(a)
-            if (on) pillw.background = box((C.accent and 0x00FFFFFF) or 0x22000000, a.dp(15).toFloat())
+            if (on) pillw.background = a.glass(C.accent, 15)
             val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
             ic.color = tint
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
@@ -97,7 +97,7 @@ object Nav {
         if (fab != null) {
             val f = a.label("+", 28f, android.graphics.Color.WHITE)
             f.gravity = Gravity.CENTER
-            f.background = grad(C.hero1, C.hero2, a.dp(20).toFloat())
+            f.background = Gloss(C.hero2, C.hero1, a.dp(20).toFloat(), 0x48)
             f.elevation = a.dp(6).toFloat()
             f.setOnClickListener { fab() }
             val lp = FrameLayout.LayoutParams(a.dp(56), a.dp(56), Gravity.BOTTOM or Gravity.END)
@@ -173,7 +173,7 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     for ((ic, go) in acts) {
         val wide = ic.length > 2
         val b: View = if (wide) label(ic, 14f, C.amber, true).also { it.gravity = Gravity.CENTER } else sym(ic, 20, C.accent)
-        b.background = if (wide) press((C.amber and 0x00FFFFFF) or 0x22000000, dp(14).toFloat()) else press(C.card, dp(14).toFloat(), C.line, 1)
+        b.background = if (wide) glassPress(C.amber, 14) else glassPress(C.accent, 14)
         if (wide) b.setPadding(dp(16), 0, dp(16), 0)
         b.setOnClickListener { go() }
         val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(40), dp(40))

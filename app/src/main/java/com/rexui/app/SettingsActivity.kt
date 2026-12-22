@@ -48,7 +48,7 @@ class SettingsActivity : Base() {
         r.gravity = Gravity.CENTER_VERTICAL
         r.setPadding(0, dp(10), 0, dp(10))
         val ic = sym(icon, 19, C.accent)
-        ic.background = box(C.card2, dp(10).toFloat())
+        ic.background = glass(C.accent, 12)
         r.addView(ic, LinearLayout.LayoutParams(dp(38), dp(38)))
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL

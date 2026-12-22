@@ -40,10 +40,8 @@ class MainActivity : Base() {
     private val st = HashMap<String, St>()
     /** last speeds (rx + tx) of each server, for the small line on the card. */
     private val spark = HashMap<String, ArrayList<Double>>()
-    /** how many live numbers came per server, and all servers together for the big card */
-    private val came = HashMap<String, Int>()
-    private val total = ArrayList<Double>()
-    private var totalN = 0
+    /** all servers together for the big card, one number per tick */
+    private var total = listOf<Double>()
     private val lastLogin = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val pool = newPool(12)
     private val turns = Turns()
@@ -140,9 +138,9 @@ class MainActivity : Base() {
         override fun run() {
             val ss = list.mapNotNull { st[it.id]?.stats }
             if (ss.isNotEmpty()) {
-                total.add(ss.sumOf { it.rx + it.tx }); totalN++
-                while (total.size > 30) total.removeAt(0)
-                heroWave?.show("all", totalN, total.toList())
+                if (total.isEmpty()) total = past(ss)
+                total = (total + ss.sumOf { it.rx + it.tx }).takeLast(30)
+                heroWave?.show("all", total)
             }
             for (s in list) {
                 val x = st[s.id] ?: continue
@@ -170,13 +168,15 @@ class MainActivity : Base() {
             live.postDelayed(this, 3000)
         }
     }
-    override fun onPause() { super.onPause(); live.removeCallbacks(tick) }
+    override fun onPause() { super.onPause(); live.removeCallbacks(tick); total = listOf() }   // on return the panels' history fills the gap
+
+    /** The last minute of all servers together, from the panels' own 5-second numbers. */
+    private fun past(ss: List<Net.Stats>) = (24 downTo 1).map { i -> ss.sumOf { s -> s.flow.getOrNull(s.flow.size - 1 - i * 3 / 5) ?: s.flow.firstOrNull() ?: 0.0 } }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 3000) }
 
     private fun addSpark(id: String, n: Net.Stats) {
         val a = spark.getOrPut(id) { ArrayList() }
         a.add(n.rx + n.tx)
-        came[id] = (came[id] ?: 0) + 1
         while (a.size > 30) a.removeAt(0)
     }
 
@@ -231,7 +231,7 @@ class MainActivity : Base() {
             low.addView(b, LinearLayout.LayoutParams(0, wrap, 1f))
         }
         sum.addView(low, LinearLayout.LayoutParams(match, wrap))
-        val w = Wave(this)
+        val w = Wave(this, 3f, 20)
         w.color = white; w.fillAlpha = 0x38
         heroWave = w
         sum.addView(w, LinearLayout.LayoutParams(match, dp(46)))
@@ -595,7 +595,7 @@ class MainActivity : Base() {
             }
             rings[0].set(s.id, stt.cpu); rings[1].set(s.id, stt.ram); rings[2].set(s.id, stt.disk)
             arrow(down, "↓", C.green, speed(stt.rx)); arrow(up, "↑", C.accent, speed(stt.tx))
-            wave.show(s.id, came[s.id] ?: 0, spark[s.id]?.toList() ?: listOf())
+            wave.show(s.id, stt.flow.ifEmpty { spark[s.id]?.toList() ?: listOf() })
             today.put(getString(R.string.today) + "  " + size(stt.today))
             month.put(getString(R.string.month) + "  " + size(stt.month))
             ping.put(if (x.ping >= 0) getString(R.string.ms, x.ping) else "–")

@@ -10,7 +10,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.LinearInterpolator
 
 /** Round gauge (CPU, RAM, disk). A new number glides to its place instead of jumping. */
 class Ring(c: Context) : View(c) {
@@ -63,72 +62,72 @@ class Ring(c: Context) : View(c) {
     }
 }
 
-/** Live traffic line: it flows to the left all the time, from one answer of the server to the next. */
-class Wave(c: Context) : View(c) {
+/**
+ * Live traffic line. It keeps flowing at the speed of time, a little behind the newest number, so a late answer never makes it
+ * stop or jump. The height is a fixed scale (small, middle and big traffic look different), not "the biggest number fills the box".
+ * [period] = seconds between two numbers, [seen] = how many of them fit in the width.
+ */
+class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 13) : View(c) {
     var color = C.accent
-    var fillAlpha = 0x30
-    private var vals = listOf<Double>()
-    private var key = ""
-    private var count = -1
-    private var t = 1f
-    private var max = 1.0; private var maxFrom = 1.0
-    private var lastAt = 0L
-    private var anim: ValueAnimator? = null
+    var fillAlpha = 0x38
+    private var who = ""
+    private var v = listOf<Double>()
+    private var base = 0          // running number of v[0]
+    private var head = 0f         // running number shown at the right edge now
+    private var top = TOP
+    private var at = 0L
     private val d = c.resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val area = Path()
-    private val seen = 22   // points across the width
 
-    /** n = how many numbers came for [who] since the screen opened (one more = one new point at the end). */
-    fun show(who: String, n: Int, v: List<Double>) {
-        if (who == key && n == count) return
-        val flow = who == key && n == count + 1 && v.size > 1
-        val now = android.os.SystemClock.elapsedRealtime()
-        val gap = (now - lastAt).coerceIn(1500, 6000)
-        key = who; count = n; lastAt = now
-        vals = v.takeLast(seen + 2)
-        maxFrom = max
-        max = maxOf(vals.maxOrNull() ?: 0.0, 1.0)
-        anim?.cancel()
-        if (!flow) { maxFrom = max; t = 1f; invalidate(); return }
-        t = 0f
-        anim = ValueAnimator.ofFloat(0f, 1f).also { a ->
-            a.duration = gap
-            a.interpolator = LinearInterpolator()
-            a.addUpdateListener { t = it.animatedValue as Float; invalidate() }
-            a.start()
-        }
+    /** The newest numbers of [key], oldest first. The same list again, or the list moved on by some numbers. */
+    fun show(key: String, now: List<Double>) {
+        if (key == who && now == v) return
+        val step = if (key != who || v.isEmpty()) -1 else (0 until v.size).firstOrNull { k -> now.size >= v.size - k && (0 until v.size - k).all { v[k + it] == now[it] } } ?: -1
+        if (step < 0) { base = 0; head = (now.size - 1).toFloat(); at = 0L }
+        else base += step
+        who = key; v = now
+        val last = base + v.size - 1
+        if (last - head > 4f) head = last - 1.2f   // back after a while: go on from now
+        invalidate()
     }
 
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); anim?.cancel(); t = 1f }
+    private fun part(x: Double) = (Math.log(1 + maxOf(0.0, x) / LOW) / Math.log(1 + top / LOW)).coerceIn(0.0, 1.0).toFloat()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val top = 3 * d; val base = h - 3 * d
-        val m = maxFrom + (max - maxFrom) * minOf(1f, t * 2.5f)
-        fun y(v: Double) = base - ((v / m).coerceIn(0.0, 1.0) * (base - top)).toFloat()
-        val n = vals.size
+        val t = System.nanoTime()
+        val dt = if (at == 0L) 0f else ((t - at) / 1e9f).coerceIn(0f, 0.1f)
+        at = t
+        val last = (base + v.size - 1).toFloat()
+        val lag = last - head
+        if (lag > 0f) head = minOf(last, head + dt / period * (1f + 0.8f * (lag - 1.2f)).coerceIn(0f, 2.5f))
+        val want = maxOf(TOP, v.takeLast(seen + 3).maxOrNull() ?: 0.0)
+        top += (want - top) * minOf(1.0, dt * 2.0)
+
+        val hi = 3 * d; val lo = h - 3 * d
+        val step = w / (seen - 1)
+        fun y(i: Int) = lo - part(v[i]) * (lo - hi)
         path.reset()
-        if (n == 0) { path.moveTo(0f, base); path.lineTo(w, base) }
+        var fx = 0f; var px = 0f; var py = lo
+        if (v.isEmpty()) { path.moveTo(0f, lo); path.lineTo(w, lo); px = w }
         else {
-            val step = w / (seen - 1)
-            fun x(i: Int) = w - (n - 1 - i) * step + (1f - t) * step
-            var px = x(0); var py = y(vals[0])
-            // not enough numbers yet: a quiet line up to the first one
-            if (px > 0f) { path.moveTo(0f, py); path.lineTo(px, py) } else path.moveTo(px, py)
-            for (i in 1 until n) {
-                val nx = x(i); val ny = y(vals[i]); val mid = (px + nx) / 2
+            val from = maxOf(0, Math.floor((head - base - seen).toDouble()).toInt())
+            px = w - (head - base - from) * step; py = y(from)
+            if (px > 0f) { path.moveTo(0f, py); path.lineTo(px, py) } else { fx = px; path.moveTo(px, py) }
+            for (i in from + 1 until v.size) {
+                val nx = px + step; val ny = y(i); val mid = (px + nx) / 2
                 path.cubicTo(mid, py, mid, ny, nx, ny)
                 px = nx; py = ny
+                if (px > w) break
             }
-            if (px < w) path.lineTo(w, py)
         }
         area.reset()
         area.addPath(path)
-        area.lineTo(w + w / seen, h); area.lineTo(0f, h); area.close()
+        area.lineTo(px, h); area.lineTo(fx, h); area.close()
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(0f, 0f, 0f, h, (color and 0x00FFFFFF) or (fillAlpha shl 24), color and 0x00FFFFFF, Shader.TileMode.CLAMP)
         canvas.drawPath(area, p)
@@ -138,7 +137,10 @@ class Wave(c: Context) : View(c) {
         p.strokeJoin = Paint.Join.ROUND
         p.color = color
         canvas.drawPath(path, p)
+        if (last - head > 0.005f || Math.abs(want - top) > want * 0.01) postInvalidateOnAnimation() else at = 0L
     }
+
+    private companion object { const val TOP = 30.0 * 1024 * 1024; const val LOW = 4096.0 }
 }
 
 /** First letter of a user with his data use as a ring around it. */

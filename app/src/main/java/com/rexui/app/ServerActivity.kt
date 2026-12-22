@@ -174,7 +174,7 @@ class ServerActivity : Base() {
             b.gravity = Gravity.CENTER
             b.background = press(C.card2, dp(12).toFloat())
             b.setPadding(dp(4), dp(12), dp(4), dp(12))
-            b.addView(sym(ic, 22, C.accent), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
+            b.addView(sym(ic, 20, C.accent).also { it.background = glass(C.accent, 12) }, LinearLayout.LayoutParams(dp(40), dp(38)).also { it.bottomMargin = dp(5) })
             val tt = label(t, 11f, C.text)
             tt.gravity = Gravity.CENTER
             tt.maxLines = 2

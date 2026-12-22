@@ -65,6 +65,7 @@ class Sym(c: Context, data: String, private val half: Boolean = false) : View(c)
         p.strokeWidth = 2f
         p.strokeCap = Paint.Cap.ROUND
         p.strokeJoin = Paint.Join.ROUND
+        p.shader = android.graphics.LinearGradient(0f, 3f, 0f, 21f, toneTop(color), toneLow(color), android.graphics.Shader.TileMode.CLAMP)
         path?.let { canvas.drawPath(it, p) }
         if (fill != null) { p.style = Paint.Style.FILL; canvas.drawPath(fill, p) }
         canvas.restore()

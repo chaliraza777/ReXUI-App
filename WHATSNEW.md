@@ -1,6 +1,6 @@
-- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; purple icons everywhere
+- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; glossy purple icons everywhere
 - A big card on top with today's traffic and live speed, and new tabs
-- Servers: round CPU, RAM and disk gauges that glide, and a live traffic line that flows without jumps
+- Servers: round CPU, RAM and disk gauges that glide, and a live traffic line from the last minute that never stops and shows small and big traffic differently
 - Users: data use is a ring around the first letter, with cleaner rows
 - Servers, Users and Online load faster: each server shows as soon as it answers, and one offline server no longer holds up the others
 - Smoother lists and less data: the user list is downloaded again only when something changed
