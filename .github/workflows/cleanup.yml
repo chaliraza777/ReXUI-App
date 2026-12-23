@@ -1,0 +1,50 @@
+name: Clean up pre-releases
+
+# Run by hand only (Actions, Run workflow). Deletes test versions and their tags. Public releases are never touched.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DELETE to go on (this can not be undone)'
+        required: true
+        type: string
+      keep_new:
+        description: 'Keep test versions that are newer than the latest public version'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          CONFIRM: ${{ inputs.confirm }}
+          KEEP: ${{ inputs.keep_new }}
+        run: |
+          if [ "$CONFIRM" != "DELETE" ]; then echo "::error::DELETE was not typed: nothing was deleted"; exit 1; fi
+          num() { echo "${1##*.}"; }
+          pub=$(num "$(gh api "repos/$R/releases/latest" --jq .tag_name)")
+          gh api --paginate "repos/$R/releases?per_page=100" --jq '.[] | select(.prerelease and (.draft | not)) | "\(.id) \(.tag_name)"' > list.txt
+          bad=0; n=0
+          while read -r id tag; do
+            [[ "$tag" =~ ^v1\.1\.[0-9]+$ ]] || { echo "$tag: other name, kept"; continue; }
+            if [ "$KEEP" = "true" ] && [ "$(num "$tag")" -gt "$pub" ]; then echo "$tag: newer than the public version, kept"; continue; fi
+            if gh api -X DELETE "repos/$R/releases/$id" < /dev/null; then
+              n=$((n+1)); echo "$tag: release deleted"
+              gh api -X DELETE "repos/$R/git/refs/tags/$tag" < /dev/null && echo "$tag: tag deleted" || { bad=1; echo "::warning::$tag: the tag is still there"; }
+            else bad=1; echo "::warning::$tag: could not be deleted"; fi
+          done < list.txt
+          # left over from a screen test
+          for b in uitest uitest-shots; do
+            if gh api "repos/$R/git/ref/heads/$b" > /dev/null 2>&1; then
+              gh api -X DELETE "repos/$R/git/refs/heads/$b" && echo "branch $b deleted" || { bad=1; echo "::warning::branch $b is still there"; }
+            fi
+          done
+          echo "$n test versions deleted" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $bad
