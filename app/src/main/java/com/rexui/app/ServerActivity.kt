@@ -18,6 +18,18 @@ import org.json.JSONObject
 import java.util.Locale
 
 /** One server: status, today's traffic by hour, 24 h speed, protocols, quick actions, recent activity. */
+/** the panel's name for all programs that are not a service */
+const val CPU_REST = "System and other"
+/** The services with [all] = the CPU of the whole server: what no program is counted for (kernel, network) goes to "System and other". */
+fun cpuParts(svc: List<Pair<String, Double>>, all: Double): Pair<List<Pair<String, Double>>, Double> {
+    val sum = svc.sumOf { it.second }
+    val more = minOf(all, 100.0) - sum
+    if (more < 0.05) return svc to (if (all > 0) all else sum).coerceIn(0.0, 100.0)
+    val m = LinkedHashMap<String, Double>(); for ((n, v) in svc) m[n] = v
+    m[CPU_REST] = (m[CPU_REST] ?: 0.0) + more
+    return m.toList().sortedByDescending { it.second } to minOf(all, 100.0)
+}
+
 class ServerActivity : Base() {
     private val pool = newPool(1)
     private lateinit var s: Server
@@ -96,6 +108,8 @@ class ServerActivity : Base() {
                 cpuPool.execute {
                     var old = false
                     val j = try { Api.json(s, "api/cpu", JSONObject()) } catch (e: Net.Msg) { old = e.message == "bad request" || e.message == "HTTP 404"; null } catch (e: Throwable) { null }
+                    // the CPU of the whole server, the number of the server list: programs alone are less, the kernel's own work is not in them
+                    if (j != null) try { j.put("all", States.get(s).optDouble("cpu", 0.0)) } catch (e: Throwable) { }
                     runOnUiThread {
                         cpuAsking = false
                         if (isFinishing || isDestroyed) return@runOnUiThread
@@ -129,9 +143,10 @@ class ServerActivity : Base() {
         if (j == null) { note(R.string.checking); return }
         fun head(t: Int) = c.addView(label(getString(t), 13f, C.muted, true).also { it.setPadding(0, dp(12), 0, dp(2)) })
         fun rows(a: JSONArray?): List<JSONArray> = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONArray(it) }
-        val us = rows(j.optJSONArray("users")); val sv = rows(j.optJSONArray("svc"))
+        val us = rows(j.optJSONArray("users"))
+        val (sv, all) = cpuParts(rows(j.optJSONArray("svc")).map { it.optString(0) to it.optDouble(1, 0.0) }, j.optDouble("all", 0.0))
         if (sv.isNotEmpty()) {
-            val all = sv.sumOf { it.optDouble(1, 0.0) }.coerceAtMost(100.0); val t = String.format(Locale.US, "%.0f%%", all)
+            val t = String.format(Locale.US, "%d%%", Math.round(all))
             top.addView(label(t, 19f, C.accent, true))
             cpuTile?.let { stat(it, getString(R.string.cpu), t, "", C.accent, all / 100, it) }
         }
@@ -160,8 +175,8 @@ class ServerActivity : Base() {
         for (u in us) { val n = u.optString(0); val k = u.optString(1)
             line(u.optDouble(2, 0.0), mu, Hue.how(k), n, if (k == "UDP Custom") "UDP" else k, u.optInt(3) == 1, true) { startActivity(Intent(this, UserActivity::class.java).putExtra("server", s.id).putExtra("name", n)) } }
         head(R.string.services)
-        val ms = sv.maxOfOrNull { it.optDouble(1, 0.0) } ?: 0.0
-        for (x in sv) { val n = x.optString(0); line(x.optDouble(1, 0.0), ms, Hue.program(n), if (n == "System and other") getString(R.string.cpu_other) else n, "", false, false, null) }
+        val ms = sv.maxOfOrNull { it.second } ?: 0.0
+        for ((n, v) in sv) line(v, ms, Hue.program(n), if (n == CPU_REST) getString(R.string.cpu_other) else n, "", false, false, null)
         c.addView(label(getString(R.string.cpu_note), 12f, C.muted).also { it.setPadding(0, dp(8), 0, 0) })
     }
 

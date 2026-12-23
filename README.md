@@ -17,7 +17,7 @@ Servers, users, inbounds, online devices and alerts, one tap away.</p>
 <p align="center"><b>🌐 English · فارسی · Русский · 中文 · العربية</b></p>
 
 <p align="center">
-<img src="assets/servers.png" alt="Servers with CPU, RAM, disk and live speed" width="19%"> <img src="assets/users.png" alt="Users of all servers" width="19%"> <img src="assets/user.png" alt="One user: usage, actions, connected devices" width="19%"> <img src="assets/inbounds.png" alt="Inbounds of a server" width="19%"> <img src="assets/settings.png" alt="Settings" width="19%">
+<img src="assets/servers.png" alt="Servers with CPU, RAM, disk and live speed" width="19%"> <img src="assets/users.png" alt="Users of all servers" width="19%"> <img src="assets/user.png" alt="One user: usage, actions, connected devices" width="19%"> <img src="assets/cpu.png" alt="Which users and services use the CPU" width="19%"> <img src="assets/inbounds.png" alt="Inbounds of a server" width="19%">
 </p>
 <p align="center"><sub>Sample data</sub></p>
 
@@ -42,18 +42,19 @@ Needs **Android 8 or newer**. Works with every ReXUI version, no change on the s
 - One card on top for everything: today's traffic, live speed, servers and users online, ping
 - Each server: flag, provider, **CPU, RAM and disk gauges**, live download and upload lines, data today and this month
 - Server screen: updates, uptime of the last 7 days, services, 24 h speed, traffic by hour, protocols of the last 30 days
+- **Who uses the CPU**: which users and which services use it now (panel 2.1.21 or newer)
 - Quick actions: open panel, **speed test with a live speedometer**, inbounds, restart Xray, **backup download**, copy the user list
 - The panel opens inside the app and logs in by itself (2FA and captcha still work)
 
 ### 🔗 Inbounds
 - List with on / off, add, edit, clone, order and delete, with the **same options as the panel** (Basics, Stream, Security, Sniffing, Advanced)
 - A free port is picked for you, and Reality targets can be checked and found
-- From Reality to TLS: the app shows what to change for port 443, one button does it
+- From Reality to TLS: the app shows what to change for port 443, one button does it all (port, TLS 1.2 to 1.3, pinned certificate)
 
 ### 👥 Users
-- **Users of all servers in one place**: search, filters (expiring, low data, online, fastest now), grouped by server
+- **Users of all servers in one place**: search, filters (expiring, low data, online, fastest now), one card per server
 - **+30 days, +10 GB**, enable / disable, delete, also for many users at once, with **UNDO**
-- User screen: 30-day usage chart, connected devices (country, city, provider), **kick one device**, **ban an IP**
+- User screen: one big card with data, state, live speed and end, 30-day download and upload chart, connected devices (country, city, provider), **kick one device**, **ban an IP**
 - **Config & QR** for every link of the user, and **share** in one tap (page link, QR, login, files)
 - **Trial** in a few taps (24 h, 2 GB, deletes itself): pick the type and the inbounds it gets
 
@@ -61,10 +62,12 @@ Needs **Android 8 or newer**. Works with every ReXUI version, no change on the s
 - Everyone connected on all servers: where from, protocol, live speed, sharing warning
 - **Offline notification** when a server stops answering, checked twice before it is said, and again when it is back
 - Stopped services, high CPU / RAM / disk, users expiring or almost out of data
+- **Keep alerts on time**: one button takes away the battery limits of the phone
 - **Daily expiry reminder** and a **daily report** with data, new users and the busiest users
 
 ### 🎨 App
-- Themes: **Auto · Dark · Light · Purple**, and every icon in its own colour
+- Themes: **White · Dark**, or **Auto** to follow the phone
+- Download, upload, user types and protocols each have **one colour everywhere**, the same as in the panel
 - Bottom tabs **Servers · Users · Online · Alerts · Settings**
 - Updates inside the app, and **Test updates** for those who want new versions early
 - **Export / import** the server list in a password-protected file, to move to a new phone
@@ -87,12 +90,13 @@ Pick the server, the inbounds and a template (30 days · 50 GB …). Device limi
 
 ## 🆕 What's new
 
-- **Inbounds in the app**, with the same options as the panel
-- **New look and new logo**: Dark is real black, Light is clean white, and every icon has its own colour
-- **New server cards** with round gauges and live download / upload lines
-- **Trial asks which inbounds to give**
-- **Speedometer** in the speed test, for one server or all of them
-- **Daily report** and steadier offline alerts
+- **New colours** in the whole app, the same as in the panel, with **White** and **Dark** themes
+- **Who uses the CPU**: users and services, live, for each server
+- **New user screen** with everything on one big card
+- **One card per server** in Users
+- **Keep alerts on time**: a button in Settings against the battery limits of the phone
+- **Clear graphs** also at low speed, each server on its own scale
+- **"Set for port 443"** does the whole job
 
 All details: **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**
 

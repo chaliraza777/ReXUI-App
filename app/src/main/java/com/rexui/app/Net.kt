@@ -225,7 +225,7 @@ object Net {
         val rx = j.optJSONObject("rxup")
         val rxNew = if (rx != null && rx.optBoolean("new")) rx.optString("latest") else ""
         val up = j.optJSONObject("up")
-        return Stats(users, j.optJSONArray("online")?.length() ?: 0, j.optDouble("cpu").toInt(), ramP, today,
+        return Stats(users, j.optJSONArray("online")?.length() ?: 0, Math.round(j.optDouble("cpu", 0.0)).toInt(), ramP, today,
             month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0), j.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0,
             rx?.optString("cur") ?: "", rxNew, j.optJSONObject("xray")?.optString("ver") ?: "",
             if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP, flow, fd, fu)
