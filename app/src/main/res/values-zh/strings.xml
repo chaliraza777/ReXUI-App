@@ -116,7 +116,7 @@
     <string name="users_here">此服务器的用户</string>
     <string name="expiry_reminder">每日到期提醒</string>
     <string name="exp_title">%1$d 个用户将在 3 天内到期</string>
-    <string name="exp_body">%1$d 个用户流量快用完了。点击查看。</string>
+    <string name="exp_body">%1$d 个用户流量快用完了</string>
     <string name="trial">试用</string>
     <string name="hours_left">剩余 %1$d 小时</string>
     <string name="usage_30">最近 30 天</string>
@@ -336,7 +336,7 @@
     <string name="upd_busy">更新正在下载</string>
     <string name="upd_failed">更新失败：%1$s</string>
     <string name="upd_not_installed">更新未安装</string>
-    <string name="upd_allow">请允许 ReXUI App 安装更新，然后再次点击“下载”</string>
+    <string name="upd_allow">请允许 ReXUI App 安装更新，然后返回：下载会自动开始</string>
     <string name="upd_loading">正在下载 v%1$s…</string>
     <string name="upd_installing">正在安装…</string>
     <string name="copy_user_link">复制用户链接</string>
@@ -462,4 +462,8 @@
     <string name="ib_ext">外部代理</string>
     <string name="ib_ext_s">此入站的更多地址，每个都会生成单独的链接。</string>
     <string name="ib_add_ext">添加地址</string>
+    <string name="test_upd">测试版更新</string>
+    <string name="test_upd_sub">抢先获取测试版本，可能存在问题。</string>
+    <string name="test_ver">测试版</string>
+    <string name="panel_again">手机内存不足，请重新打开面板。</string>
 </resources>

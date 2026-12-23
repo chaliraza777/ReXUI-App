@@ -116,7 +116,7 @@
     <string name="users_here">کاربران این سرور</string>
     <string name="expiry_reminder">یادآور روزانه انقضا</string>
     <string name="exp_title">%1$d کاربر تا ۳ روز دیگر منقضی می‌شوند</string>
-    <string name="exp_body">%1$d کاربر حجمشان رو به اتمام است. برای دیدن بزنید.</string>
+    <string name="exp_body">%1$d کاربر حجمشان رو به اتمام است</string>
     <string name="trial">آزمایشی</string>
     <string name="hours_left">%1$d ساعت مانده</string>
     <string name="usage_30">۳۰ روز گذشته</string>
@@ -336,7 +336,7 @@
     <string name="upd_busy">به‌روزرسانی در حال دانلود است</string>
     <string name="upd_failed">به‌روزرسانی انجام نشد: %1$s</string>
     <string name="upd_not_installed">به‌روزرسانی نصب نشد</string>
-    <string name="upd_allow">به ReXUI App اجازهٔ نصب به‌روزرسانی بدهید، سپس دوباره دانلود را بزنید</string>
+    <string name="upd_allow">به ReXUI App اجازهٔ نصب به‌روزرسانی بدهید و برگردید: دانلود خودش شروع می‌شود</string>
     <string name="upd_loading">در حال دانلود v%1$s…</string>
     <string name="upd_installing">در حال نصب…</string>
     <string name="copy_user_link">کپی لینک کاربر</string>
@@ -462,4 +462,8 @@
     <string name="ib_ext">پراکسی خارجی</string>
     <string name="ib_ext_s">آدرس‌های بیشتر برای این اینباند. هر کدام یک لینک می‌شود.</string>
     <string name="ib_add_ext">افزودن آدرس</string>
+    <string name="test_upd">به‌روزرسانی آزمایشی</string>
+    <string name="test_upd_sub">نسخه‌های آزمایشی را زودتر بگیرید. ممکن است مشکل داشته باشند.</string>
+    <string name="test_ver">نسخه آزمایشی</string>
+    <string name="panel_again">حافظه گوشی کم شد. پنل را دوباره باز کنید.</string>
 </resources>

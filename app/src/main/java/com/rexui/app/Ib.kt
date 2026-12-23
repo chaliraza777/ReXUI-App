@@ -46,6 +46,7 @@ class Ib(private val st: JSONObject, val x: JSONObject?, val clone: Boolean = fa
     /** SNI of TLS (a name of this server) and of Reality (names of the target site, the first one goes in the links): kept apart, so going from one to the other leaves no wrong name */
     var sni = if (s("sec") == "reality") "" else s("sni")
     val names = (if (s("sec") == "reality") listOf(s("sni")) + l(o, "snix") else listOf()).filter { it.isNotEmpty() }.toMutableList()
+    private var named = false
     val sids = l(o, "sids").toMutableList(); var spx = s("spx")
     private val lf = o.optJSONObject("lfb") ?: JSONObject()
     var lfb = lf.optBoolean("on"); var lfAfter = lf.optString("after").ifEmpty { "1024" }; var lfRate = lf.optString("rate").ifEmpty { "100" }
@@ -87,7 +88,9 @@ class Ib(private val st: JSONObject, val x: JSONObject?, val clone: Boolean = fa
         if (!canFallback) fbs.clear()
         if (!canFlow) flow = "" else if (!flowSet) flow = if (sec == "reality") "vision" else ""
         if (auto && (if (cdn) port.toIntOrNull() !in cfPorts() else port.isEmpty())) port = freePort()
-        if (sec == "reality" && names.isEmpty()) set.optString("rsni").takeIf { it.isNotEmpty() }?.let { names.add(it) }
+        // the usual name is filled in once, when Reality is picked: a list the user emptied stays empty
+        if (sec != "reality") named = false
+        else if (!named) { named = true; if (names.isEmpty()) set.optString("rsni").takeIf { it.isNotEmpty() }?.let { names.add(it) } }
     }
 
     /** Ports Cloudflare lets through. */

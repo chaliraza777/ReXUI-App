@@ -437,17 +437,16 @@ class UserActivity : Base() {
     }
 
     private fun quickEdit(days: Int, addGb: Double) {
-        val x = d ?: return
-        val b = JSONObject().put("name", uname).put("pw", "").put("expmode", "add").put("days", days)
-            .put("lim", x.optDouble("lim", 0.0) + addGb).put("dev", x.optInt("dev")).put("rday", x.optInt("rday"))
-            .put("sni", x.optString("sni")).put("host", x.optString("host"))
-        act("api/user/edit", b)
+        if (d == null) return
+        act { renew(s, uname, days, addGb) }
     }
 
-    private fun act(path: String, body: JSONObject, close: Boolean = false) {
+    private fun act(path: String, body: JSONObject, close: Boolean = false) = act(close) { Api.json(s, path, body) }
+
+    private fun act(close: Boolean = false, job: () -> Unit) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
         Work.act(s.id) {   // finishes even when this screen is closed
-            val err = try { Api.json(s, path, body); null } catch (e: Exception) { loadErr(e) }
+            val err = try { job(); null } catch (e: Exception) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) {
                     if (err != null) Toast.makeText(applicationContext, "$uname: $err", Toast.LENGTH_LONG).show()

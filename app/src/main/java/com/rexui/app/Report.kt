@@ -131,7 +131,7 @@ object Report {
                     val u = PUser(s, o)
                     all++
                     if (o.optString("created") == rep) fresh++
-                    if (!u.disabled && u.days == 1) tomorrow++
+                    if (!u.disabled && !u.trial && u.days == 1) tomorrow++
                     if (!u.disabled && u.lowData) low++
                     kept.put(u.name, u.used)
                     val b = if (was != null) since(u.used, if (was.has(u.name)) was.optDouble(u.name, 0.0) else null) else if (old) oldDay(s, u, rep) else u.today

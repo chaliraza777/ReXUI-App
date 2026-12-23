@@ -245,7 +245,7 @@ class UsersActivity : Base() {
             if (old != null && a != null && a === old.raw && old.sig == s.sig && old.day == day) (if (old.note == note) old else Got(a, s.sig, day, old.users, note, miss))
             else Got(a, s.sig, day, if (a == null) listOf() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, note, miss)
         } catch (e: Net.Msg) {
-            Got(null, s.sig, day, listOf(), who + getString(R.string.login_bad))
+            Got(null, s.sig, day, listOf(), who + loadErr(e))
         } catch (e: Exception) {
             miss = e is java.io.IOException
             Got(null, s.sig, day, listOf(), who + loadErr(e) + (if (miss) " (" + why(e) + ")" else ""), miss)
@@ -378,15 +378,7 @@ class UsersActivity : Base() {
 
     /** Add days and / or GB, keeping everything else of the user as it is. */
     private fun edit(u: PUser, days: Int, addGb: Double, now: Boolean = false) {
-        val job = {
-            val d = Api.json(u.s, "api/user/detail", JSONObject().put("name", u.name))
-            val b = JSONObject().put("name", u.name).put("pw", "").put("expmode", "add").put("days", days)
-                .put("lim", d.optDouble("lim", 0.0) + addGb).put("dev", d.optInt("dev")).put("rday", d.optInt("rday"))
-                .put("sni", d.optString("sni")).put("host", d.optString("host"))
-            Api.json(u.s, "api/user/edit", b)
-            Unit
-        }
-        if (now) job() else work(u) { job() }
+        if (now) renew(u.s, u.name, days, addGb) else work(u) { renew(u.s, u.name, days, addGb) }
     }
 
     private fun run(u: PUser, path: String, body: JSONObject) { work(u) { Api.json(u.s, path, body) } }

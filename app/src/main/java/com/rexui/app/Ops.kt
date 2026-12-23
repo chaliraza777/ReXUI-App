@@ -15,6 +15,18 @@ fun Activity.restartXray(s: Server) {
 /** Some panel actions are logged only as "Inbound", with nothing else: not worth a line. */
 fun blankLog(t: String) = t.trim().ifEmpty { "Inbound" } == "Inbound"
 
+/**
+ * Add days and / or GB to a user, everything else stays as the panel has it now (asked just before, so two quick taps both count).
+ * Unlimited data stays unlimited. An answer that is not about this user is an error: his limits must never turn into "unlimited".
+ */
+fun renew(s: Server, name: String, days: Int, addGb: Double) {
+    val d = steady { Api.json(s, "api/user/detail", org.json.JSONObject().put("name", name)) }
+    if (d.optString("name") != name || !d.has("lim") || !d.has("dev")) throw java.io.IOException("answer")
+    Api.json(s, "api/user/edit", org.json.JSONObject().put("name", name).put("pw", "").put("expmode", "add").put("days", days)
+        .put("lim", d.optDouble("lim", 0.0).let { if (it > 0) it + addGb else it }).put("dev", d.optInt("dev")).put("rday", d.optInt("rday"))
+        .put("sni", d.optString("sni")).put("host", d.optString("host")))
+}
+
 /** Why a request failed, in the user's words. */
 fun android.content.Context.loadErr(e: Throwable): String = when (e) {
     is Api.TwoFa -> getString(R.string.open_once)

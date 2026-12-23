@@ -29,3 +29,9 @@
 - Clearer, bigger icons, without the cut shadow at the corners
 - Speeds are shown in Kbps, Mbps and Gbps, like a speed test
 - Speed test: a speedometer in Mbps (up to 10G) that moves live during the test, a small one for each server when you test them all
+- Test updates: a new switch in Settings, About. On: the app also offers test versions and installs them inside the app. Off: public versions only. An older version is never offered
+- Two quick taps on "+30 days" or "+10 GB" both count
+- Panel inside the app: when the phone runs low on memory only the panel closes, not the whole app
+- Clearer reasons when something can not be loaded, and a short network break is tried again on more screens
+- Expiry reminder: names each user with the days left, and leaves out trials
+- Inbounds, Reality: an SNI name removed with ✕ stays removed

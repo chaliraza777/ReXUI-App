@@ -108,6 +108,12 @@ class PanelActivity : Base() {
                 return true
             }
 
+            /** Low memory: Android ended the page's process. Without this the whole app would close. */
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                if (!isFinishing && !isDestroyed) { Toast.makeText(applicationContext, R.string.panel_again, Toast.LENGTH_LONG).show(); finish() }
+                return true
+            }
+
             override fun onPageCommitVisible(view: WebView, url: String?) { if (!failed) cover.visibility = android.view.View.GONE }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
@@ -160,7 +166,7 @@ class PanelActivity : Base() {
             }
         })
 
-        if (savedInstanceState != null) wv.restoreState(savedInstanceState) else startPanel()
+        if (savedInstanceState == null || wv.restoreState(savedInstanceState) == null) startPanel()   // nothing to restore: open it fresh
     }
 
     /** Check the certificate and log in natively first, so the password is not given to the page.

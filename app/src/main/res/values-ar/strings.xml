@@ -116,7 +116,7 @@
     <string name="users_here">مستخدمو هذا الخادم</string>
     <string name="expiry_reminder">تذكير يومي بالانتهاء</string>
     <string name="exp_title">%1$d مستخدمين ينتهون خلال 3 أيام</string>
-    <string name="exp_body">%1$d قاربت بياناتهم على النفاد. اضغط لرؤيتهم.</string>
+    <string name="exp_body">%1$d قاربت بياناتهم على النفاد</string>
     <string name="trial">تجريبي</string>
     <string name="hours_left">متبقٍ %1$d ساعة</string>
     <string name="usage_30">آخر 30 يومًا</string>
@@ -336,7 +336,7 @@
     <string name="upd_busy">يتم تنزيل التحديث بالفعل</string>
     <string name="upd_failed">فشل التحديث: %1$s</string>
     <string name="upd_not_installed">لم يتم تثبيت التحديث</string>
-    <string name="upd_allow">اسمح لتطبيق ReXUI بتثبيت التحديثات، ثم اضغط تنزيل مرة أخرى</string>
+    <string name="upd_allow">اسمح لتطبيق ReXUI بتثبيت التحديثات ثم ارجع: يبدأ التنزيل تلقائيًا</string>
     <string name="upd_loading">جارٍ تنزيل v%1$s…</string>
     <string name="upd_installing">جارٍ التثبيت…</string>
     <string name="copy_user_link">نسخ رابط المستخدم</string>
@@ -462,4 +462,8 @@
     <string name="ib_ext">وكيل خارجي</string>
     <string name="ib_ext_s">عناوين إضافية لهذا الـ inbound. يصبح كل منها رابطًا مستقلًا.</string>
     <string name="ib_add_ext">إضافة عنوان</string>
+    <string name="test_upd">تحديثات تجريبية</string>
+    <string name="test_upd_sub">احصل على النسخ التجريبية قبل الجميع. قد تحتوي على أخطاء.</string>
+    <string name="test_ver">نسخة تجريبية</string>
+    <string name="panel_again">امتلأت ذاكرة الهاتف. افتح اللوحة مرة أخرى.</string>
 </resources>

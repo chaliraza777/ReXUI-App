@@ -15,7 +15,7 @@ object Updater {
 
     private const val API = "https://api.github.com/repos/chaliraza777/ReXUI-App/releases/latest"
 
-    class Rel(val code: Long, val name: String, val url: String, val notes: String = "")
+    class Rel(val code: Long, val name: String, val url: String, val notes: String = "", val pre: Boolean = false)
 
     /** Release text (markdown) as plain lines: "- x" -> "• x", no #, ** or links. */
     fun clean(md: String): String = md.lines().map { l ->
@@ -41,25 +41,50 @@ object Updater {
         return v.toLong()
     }
 
-    fun latest(): Rel? = try {
-        val r = Net.req(API, "", timeout = 8000)
-        if (r.code != 200) null
-        else {
-            val j = JSONObject(r.body)
-            val tag = j.optString("tag_name")
-            val n = tag.substringAfterLast('.').toLongOrNull()
-            var url = j.optString("html_url")
-            val a = j.optJSONArray("assets")
-            if (a != null) for (i in 0 until a.length()) {
-                val o = a.optJSONObject(i) ?: continue
-                val u = o.optString("browser_download_url")
-                if (o.optString("name").endsWith(".apk") && u.startsWith(DL)) { url = u; break }   // only this repo's own files
-            }
-            if (n == null) null else Rel(n, tag.removePrefix("v"), url, clean(j.optString("body")))
+    /** "Test updates" in Settings: also offer the test versions (GitHub pre-releases). */
+    fun testOn(c: Context) = Store.flag(c, "test_upd")
+
+    private val TAG = Regex("v\\d+\\.\\d+\\.(\\d+)")
+    private fun apkOf(tag: String) = DL + tag + "/ReXUI-App-" + tag.removePrefix("v") + ".apk"
+
+    /** One release from GitHub's answer; null = not a version of this app, or its APK is not there yet. */
+    private fun rel(j: JSONObject, needApk: Boolean): Rel? {
+        val tag = j.optString("tag_name")
+        val n = TAG.matchEntire(tag)?.groupValues?.get(1)?.toLongOrNull() ?: return null
+        if (j.optBoolean("draft")) return null
+        var url = ""
+        val a = j.optJSONArray("assets")
+        if (a != null) for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val u = o.optString("browser_download_url")
+            if (o.optString("name").endsWith(".apk") && u.startsWith(DL)) { url = u; break }   // only this repo's own files
         }
-    } catch (e: Exception) {
-        null
-    } ?: fromPage()
+        if (url.isEmpty() && needApk) return null
+        return Rel(n, tag.removePrefix("v"), url.ifEmpty { j.optString("html_url") }, clean(j.optString("body")), j.optBoolean("prerelease"))
+    }
+
+    /** The newest version: public ones only, or test versions too. The build number decides, so an older one is never offered. */
+    fun latest(test: Boolean = false): Rel? = if (test) newest() ?: fromFeed() ?: fromPage() else try {
+        val r = Net.req(API, "", timeout = 8000)
+        if (r.code != 200) null else rel(JSONObject(r.body), false)
+    } catch (e: Exception) { null } ?: fromPage()
+
+    private fun newest(): Rel? = try {
+        val r = Net.req("https://api.github.com/repos/chaliraza777/ReXUI-App/releases?per_page=20", "", timeout = 8000)
+        if (r.code != 200) null else pick(r.body)
+    } catch (e: Exception) { null }
+
+    fun pick(body: String): Rel? = org.json.JSONArray(body).let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { rel(it, true) } } }.maxByOrNull { it.code }
+
+    /** The same list without GitHub's limit per IP (many users share one VPN address). It does not say which ones are tests. */
+    private fun fromFeed(): Rel? = try {
+        val r = Net.req("https://github.com/chaliraza777/ReXUI-App/releases.atom", "", timeout = 8000)
+        if (r.code != 200) null else pickFeed(r.body)
+    } catch (e: Exception) { null }
+
+    fun pickFeed(xml: String): Rel? = Regex("/chaliraza777/ReXUI-App/releases/tag/(v\\d+\\.\\d+\\.\\d+)\"").findAll(xml).map { it.groupValues[1] }
+        .maxByOrNull { TAG.matchEntire(it)!!.groupValues[1].toLong() }
+        ?.let { Rel(TAG.matchEntire(it)!!.groupValues[1].toLong(), it.removePrefix("v"), apkOf(it)) }
 
     private const val DL = "https://github.com/chaliraza777/ReXUI-App/releases/download/"
     /** GitHub's API allows few checks per IP: the releases page tells the latest tag too. */
@@ -70,10 +95,9 @@ object Updater {
         val tag = loc.substringAfter("/releases/tag/", "").substringBefore('?')
         val n = tag.substringAfterLast('.').toLongOrNull()
         if (n == null || !tag.matches(Regex("v\\d+\\.\\d+\\.\\d+"))) null
-        else Rel(n, tag.removePrefix("v"), DL + tag + "/ReXUI-App-" + tag.removePrefix("v") + ".apk")
+        else Rel(n, tag.removePrefix("v"), apkOf(tag))
     } catch (e: Exception) { null }
 
-    /** Download the APK (progress 0..100, -1 unknown), hand it to the installer, delete the file. */
     /** Same package, newer version, and signed by the same key as the installed app. */
     @Suppress("DEPRECATION")
     private fun verifyApk(a: android.app.Activity, f: java.io.File) {
@@ -92,8 +116,12 @@ object Updater {
         if (mine.isEmpty() || theirs.isEmpty() || mine.intersect(theirs).isEmpty()) throw Exception("update signature does not match")
     }
 
+    /** an update that waits for "Install unknown apps" */
+    @Volatile var waiting: Rel? = null
+
     private val installing = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /** Download the APK (progress 0..100, -1 unknown), hand it to the installer, delete the file. */
     fun install(a: android.app.Activity, apk: String, cancel: () -> Boolean, progress: (Int, Long) -> Unit, done: (String?) -> Unit) {
         if (!installing.compareAndSet(false, true)) { done(a.getString(R.string.upd_busy)); return }
         Thread {
@@ -171,14 +199,14 @@ class InstallReceiver : android.content.BroadcastReceiver() {
 /** Look for a new version and offer the download. manual = say so when already up to date. */
 fun android.app.Activity.checkUpdate(manual: Boolean) {
     Thread {
-        val r = Updater.latest()
+        val r = Updater.latest(Updater.testOn(this))
         val cur = try { Updater.current(this) } catch (e: Exception) { 0L }
         if (r != null) Store.setNewVer(this, r.code, r.name)
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             if (r != null && r.code > cur) {
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.update_title)
-                    .setMessage(getString(R.string.update_msg, r.name) + (if (r.notes.isNotEmpty()) "\n\n" + getString(R.string.whats_new) + "\n" + r.notes else ""))
+                    .setMessage(getString(R.string.update_msg, r.name + (if (r.pre) " (" + getString(R.string.test_ver) + ")" else "")) + (if (r.notes.isNotEmpty()) "\n\n" + getString(R.string.whats_new) + "\n" + r.notes else ""))
                     .setPositiveButton(R.string.download) { _, _ -> updateInApp(r) }
                     .setNegativeButton(R.string.later, null).show()
             } else if (manual) android.widget.Toast.makeText(this, if (r == null) R.string.offline else R.string.latest, android.widget.Toast.LENGTH_SHORT).show()
@@ -190,6 +218,7 @@ fun android.app.Activity.checkUpdate(manual: Boolean) {
 fun android.app.Activity.updateInApp(r: Updater.Rel) {
     if (!r.url.endsWith(".apk")) { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.url))) } catch (e: Exception) { }; return }
     if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+        Updater.waiting = r   // goes on by itself when the user comes back with the permission
         android.widget.Toast.makeText(this, R.string.upd_allow, android.widget.Toast.LENGTH_LONG).show()
         try { startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName"))) } catch (e: Exception) { }
         return

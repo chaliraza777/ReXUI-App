@@ -84,7 +84,7 @@ class AlertsActivity : Base() {
         for (s in servers) pool.execute {
             val now = System.currentTimeMillis() / 1000
             try {
-                val st = States.get(s)
+                val st = steady { States.get(s) }
                 val cpu = st.optDouble("cpu", 0.0)
                 if (cpu >= 90) got.add(A(s, now, getString(R.string.high_cpu, cpu.toInt()), C.amber, "problem"))
                 st.optJSONArray("ram")?.let { if (it.optDouble(1) > 0 && it.optDouble(0) / it.optDouble(1) >= 0.9) got.add(A(s, now, getString(R.string.high_ram, (it.optDouble(0) * 100 / it.optDouble(1)).toInt()), C.amber, "problem")) }
@@ -118,7 +118,7 @@ class AlertsActivity : Base() {
             } catch (e: Api.TwoFa) {
                 got.add(A(s, now, getString(R.string.open_once), C.muted, "problem"))
             } catch (e: Net.Msg) {
-                got.add(A(s, now, getString(R.string.login_bad), C.amber, "problem"))
+                got.add(A(s, now, loadErr(e), C.amber, "problem"))
             } catch (e: Exception) {
                 got.add(A(s, now, getString(R.string.server_offline), C.red, "problem"))
             }

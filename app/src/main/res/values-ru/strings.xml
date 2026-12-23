@@ -115,8 +115,8 @@
     <string name="add_user_here">Добавить пользователя здесь</string>
     <string name="users_here">Пользователи этого сервера</string>
     <string name="expiry_reminder">Ежедневное напоминание о сроках</string>
-    <string name="exp_title">Истекают через 3 дня: %1$d</string>
-    <string name="exp_body">Почти закончился трафик: %1$d. Нажмите, чтобы посмотреть.</string>
+    <string name="exp_title">Истекают в ближайшие 3 дня: %1$d</string>
+    <string name="exp_body">Почти закончился трафик: %1$d</string>
     <string name="trial">Пробный</string>
     <string name="hours_left">Осталось часов: %1$d</string>
     <string name="usage_30">Последние 30 дней</string>
@@ -336,7 +336,7 @@
     <string name="upd_busy">Обновление уже скачивается</string>
     <string name="upd_failed">Не удалось обновить: %1$s</string>
     <string name="upd_not_installed">Обновление не установлено</string>
-    <string name="upd_allow">Разрешите ReXUI App устанавливать обновления, затем снова нажмите «Скачать»</string>
+    <string name="upd_allow">Разрешите ReXUI App устанавливать обновления и вернитесь: загрузка начнётся сама</string>
     <string name="upd_loading">Скачивание v%1$s…</string>
     <string name="upd_installing">Установка…</string>
     <string name="copy_user_link">Копировать ссылку пользователя</string>
@@ -462,4 +462,8 @@
     <string name="ib_ext">Внешний адрес</string>
     <string name="ib_ext_s">Дополнительные адреса. Каждый становится отдельной ссылкой.</string>
     <string name="ib_add_ext">Добавить адрес</string>
+    <string name="test_upd">Тестовые обновления</string>
+    <string name="test_upd_sub">Тестовые версии раньше других. В них могут быть ошибки.</string>
+    <string name="test_ver">тестовая версия</string>
+    <string name="panel_again">На телефоне не хватило памяти. Откройте панель ещё раз.</string>
 </resources>

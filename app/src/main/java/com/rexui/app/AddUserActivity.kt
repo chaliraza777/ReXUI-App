@@ -210,16 +210,14 @@ class AddUserActivity : Base() {
             var list = listOf<Pair<String, String>>()
             var err = ""
             try {
-                val a = Api.json(s, "api/state").optJSONArray("ibs")
+                val a = steady { Api.json(s, "api/state") }.optJSONArray("ibs")
                 val l = mutableListOf<Pair<String, String>>()
                 if (a != null) for (i in 0 until a.length()) {
                     val o = a.optJSONObject(i) ?: continue
                     if (o.optBoolean("on", true)) l.add(o.optString("id") to o.optString("name"))
                 }
                 list = l
-            } catch (e: Api.TwoFa) { err = getString(R.string.open_once)
-            } catch (e: Net.Msg) { err = getString(R.string.login_bad)
-            } catch (e: Exception) { err = getString(R.string.offline) }
+            } catch (e: Exception) { err = loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed || srv?.id != s.id) return@runOnUiThread
                 ibs = list; picked.clear(); picked.addAll(list.map { it.first }); ibLoading = false; ibError = err; draw()
@@ -246,7 +244,7 @@ class AddUserActivity : Base() {
         make.isEnabled = false
         make.setText(R.string.working)
         pool.execute {
-            val err = try { Api.json(s, "api/user/add", b); null } catch (e: Net.Msg) { e.message } catch (e: Api.TwoFa) { getString(R.string.open_once) } catch (e: Exception) { getString(R.string.offline) }
+            val err = try { Api.json(s, "api/user/add", b); null } catch (e: Exception) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 make.isEnabled = true

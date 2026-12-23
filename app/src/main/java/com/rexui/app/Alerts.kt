@@ -83,16 +83,28 @@ object Alerts {
 
     fun cancelExpiry(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("expiry") }
 
-    fun expiry(c: Context, soon: Int, low: Int) {
+    /** Users the daily reminder is about: (end in 3 days or less, almost out of data). Trials last some hours and are not meant here. */
+    fun due(l: List<PUser>): Pair<List<PUser>, List<PUser>> {
+        val a = l.filter { !it.disabled && !it.trial }
+        return a.filter { it.days != null && it.days in 0..3 && it.st != "expired" }.sortedBy { it.days } to a.filter { it.lowData && it.st != "expired" }.sortedByDescending { it.usedPart }
+    }
+
+    fun expiry(c: Context, soon: List<PUser>, low: List<PUser>) {
         if (!allowed(c)) return
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel("expiry", c.getString(R.string.expiry_reminder), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = Intent(c, UsersActivity::class.java).putExtra("filter", if (soon > 0) "expiring" else "low")
+        fun some(l: List<PUser>, what: (PUser) -> String) = l.take(6).joinToString("\n") { "• " + it.name + "  ·  " + what(it) } + (if (l.size > 6) "\n+ " + (l.size - 6) else "")
+        val a = some(soon) { if (it.days == 0) c.getString(R.string.today) else c.getString(R.string.days_left, it.days ?: 0) }
+        val b = some(low) { minOf(100, (it.usedPart * 100).toInt()).toString() + "%" }
+        val lowT = c.getString(R.string.exp_body, low.size)
+        val text = if (soon.isEmpty()) b else if (low.isEmpty()) a else a + "\n" + lowT + "\n" + b
+        val open = Intent(c, UsersActivity::class.java).putExtra("filter", if (soon.isNotEmpty()) "expiring" else "low")
         val pi = PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(c, "expiry")
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle(c.getString(R.string.exp_title, soon))
-            .setContentText(c.getString(R.string.exp_body, low))
+            .setContentTitle(if (soon.isNotEmpty()) c.getString(R.string.exp_title, soon.size) else lowT)
+            .setContentText(text.substringBefore("\n"))
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setColor(C.amber)
             .setContentIntent(pi)
             .setAutoCancel(true)
@@ -180,21 +192,15 @@ class ExpiryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params)
     override fun doWork(): Result {
         val c = applicationContext
         if (!Store.expiryOn(c)) return Result.success()
-        var soon = 0
-        var low = 0
+        val all = mutableListOf<PUser>()
         for (s in Store.load(c)) {
             try {
-                val a = Api.json(s, "api/state").optJSONArray("users") ?: continue
-                for (i in 0 until a.length()) {
-                    val u = PUser(s, a.optJSONObject(i) ?: continue)
-                    if (u.disabled) continue
-                    val d = u.days
-                    if (d != null && d in 0..3) soon++
-                    if (u.lowData) low++
-                }
+                val a = steady { Api.json(s, "api/state") }.optJSONArray("users") ?: continue
+                for (i in 0 until a.length()) all.add(PUser(s, a.optJSONObject(i) ?: continue))
             } catch (e: Exception) { }
         }
-        if (soon + low > 0) Alerts.expiry(c, soon, low)
+        val (soon, low) = Alerts.due(all)
+        if (soon.size + low.size > 0) Alerts.expiry(c, soon, low)
         if (Store.expiryOn(c)) Alerts.again(c, "expiry", ExpiryWorker::class.java, 9 * 60)
         return Result.success()
     }

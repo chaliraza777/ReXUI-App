@@ -53,5 +53,7 @@ open class Base : AppCompatActivity() {
         super.onResume()
         if (Themes.get(this) != shown || Themes.effective(this) != shownEff || Fonts.scale != font) { recreate(); return }
         if (Store.flag(this, "secure") != secure) applySecure()
+        // back from "Install unknown apps" with the permission: the update goes on by itself
+        Updater.waiting?.let { r -> if (packageManager.canRequestPackageInstalls()) { Updater.waiting = null; updateInApp(r) } }
     }
 }

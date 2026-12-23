@@ -451,6 +451,8 @@ class MainActivity : Base() {
                         getString(R.string.err_conn, e.message ?: e.javaClass.simpleName)
                     }
                     runOnUiThread {
+                        // closed or cancelled meanwhile: nothing is saved
+                        if (isFinishing || isDestroyed || !d.isShowing) return@runOnUiThread
                         ok.isEnabled = true
                         if (changed) {
                             AlertDialog.Builder(this@MainActivity)
@@ -491,7 +493,7 @@ class MainActivity : Base() {
 
     // ---- Updates ----
     private fun autoUpdate() {
-        if (System.currentTimeMillis() - Store.getLong(this, "upd") < 12 * 3600_000L) return
+        if (System.currentTimeMillis() - Store.getLong(this, "upd") < (if (Updater.testOn(this)) 2 else 12) * 3600_000L) return
         Store.setLong(this, "upd", System.currentTimeMillis())
         checkUpdate(false)
     }

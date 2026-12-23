@@ -48,11 +48,12 @@ class ShareActivity : Base() {
         sv.addView(pane)
         setContentView(sv)
         pool.execute {
-            val r = try { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } catch (e: Exception) { null }
+            var err = ""
+            val r = try { steady { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } } catch (e: Exception) { err = loadErr(e); null }
             val q = r?.optString("sub")?.let { if (it.isNotEmpty()) Qr.make(it, 720) else null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (r == null) { pane.removeAllViews(); pane.addView(label(getString(R.string.offline), 14f, C.red)); return@runOnUiThread }
+                if (r == null) { pane.removeAllViews(); pane.addView(label(err, 14f, C.red)); return@runOnUiThread }
                 qr = q
                 show(r)
             }
