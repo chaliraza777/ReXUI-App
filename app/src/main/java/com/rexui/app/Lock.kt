@@ -13,6 +13,12 @@ object Lock {
     private var leftAt = 0L
     private var started = 0
     private var busy = false
+    /** the screen that waits for the unlock (turning the phone makes a new one while the question is still open) */
+    private var at = java.lang.ref.WeakReference<FragmentActivity>(null)
+    private var go: () -> Unit = {}
+    private fun open() { at.get()?.let { if (!it.isDestroyed) { it.window.decorView.alpha = 1f; go() } }; go = {} }
+    /** a question of a screen that is gone: its window went away with it, so it is asked again */
+    private var asker = java.lang.ref.WeakReference<FragmentActivity>(null)
 
     fun can(c: Context) = BiometricManager.from(c).canAuthenticate(AUTH) == BiometricManager.BIOMETRIC_SUCCESS
 
@@ -28,14 +34,14 @@ object Lock {
         if (!Store.lockOn(a)) { view.alpha = 1f; ok(); return }
         if (!can(a)) {
             // lock is on but the phone has no screen lock any more: do not silently unlock
-            view.alpha = 0f
-            if (busy) return
-            busy = true
+            view.alpha = 0f; at = java.lang.ref.WeakReference(a); go = ok
+            if (busy && asker.get()?.isDestroyed == false) return
+            busy = true; asker = java.lang.ref.WeakReference(a)
             androidx.appcompat.app.AlertDialog.Builder(a)
                 .setTitle(R.string.app_lock)
                 .setMessage(R.string.lock_gone)
                 .setCancelable(false)
-                .setPositiveButton(R.string.lock_turn_off) { _, _ -> busy = false; Store.setLock(a, false); view.alpha = 1f; ok() }
+                .setPositiveButton(R.string.lock_turn_off) { _, _ -> busy = false; Store.setLock(a, false); open() }
                 .setNegativeButton(R.string.cancel) { _, _ -> busy = false; a.finishAffinity() }
                 .show()
             return
@@ -44,15 +50,15 @@ object Lock {
             leftAt = 0; view.alpha = 1f; ok(); return
         }
         unlocked = false
-        view.alpha = 0f
-        if (busy) return
-        busy = true
+        view.alpha = 0f; at = java.lang.ref.WeakReference(a); go = ok
+        if (busy && asker.get()?.isDestroyed == false) return
+        busy = true; asker = java.lang.ref.WeakReference(a)
         val p = BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                busy = false; unlocked = true; leftAt = 0; view.alpha = 1f; ok()
+                busy = false; unlocked = true; leftAt = 0; open()
             }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                busy = false; a.finishAffinity()
+                busy = false; if (!a.isDestroyed) a.finishAffinity()
             }
         })
         p.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(a.getString(R.string.unlock)).setAllowedAuthenticators(AUTH).build())

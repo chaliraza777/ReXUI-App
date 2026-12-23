@@ -35,3 +35,12 @@
 - Clearer reasons when something can not be loaded, and a short network break is tried again on more screens
 - Expiry reminder: names each user with the days left, and leaves out trials
 - Inbounds, Reality: an SNI name removed with ✕ stays removed
+- Add user: no inbound is ticked at the start, you pick the ones you want. "Select all" and "Clear all" in Add and Edit user
+- Users: a trial shows hours and minutes left, like "2h 15m left", and "Expired" as soon as it ends
+- Servers: after a panel restarts or updates, its numbers come back at once (they could stay on "Open the panel once" for up to 30 minutes)
+- Only one login per server when a session ends, and corrected login data works right away
+- Add user waits until the inbounds are loaded, so a user never gets all of them by accident
+- Enable and Disable do what the button says, also when it is tapped twice
+- Panel inside the app: a download that failed is no longer saved as an empty file
+- App lock: turning the phone while it asks no longer leaves an empty screen
+- Fixed: the app could close when you left Alerts while a report was being made

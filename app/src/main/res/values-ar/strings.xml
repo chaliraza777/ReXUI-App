@@ -118,7 +118,6 @@
     <string name="exp_title">%1$d مستخدمين ينتهون خلال 3 أيام</string>
     <string name="exp_body">%1$d قاربت بياناتهم على النفاد</string>
     <string name="trial">تجريبي</string>
-    <string name="hours_left">متبقٍ %1$d ساعة</string>
     <string name="usage_30">آخر 30 يومًا</string>
     <string name="devices">الأجهزة</string>
     <string name="connected">المتصل الآن</string>
@@ -466,4 +465,6 @@
     <string name="test_upd_sub">احصل على النسخ التجريبية قبل الجميع. قد تحتوي على أخطاء.</string>
     <string name="test_ver">نسخة تجريبية</string>
     <string name="panel_again">امتلأت ذاكرة الهاتف. افتح اللوحة مرة أخرى.</string>
+    <string name="sel_all">تحديد الكل</string>
+    <string name="clr_all">إلغاء الكل</string>
 </resources>

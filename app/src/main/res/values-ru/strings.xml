@@ -118,7 +118,6 @@
     <string name="exp_title">Истекают в ближайшие 3 дня: %1$d</string>
     <string name="exp_body">Почти закончился трафик: %1$d</string>
     <string name="trial">Пробный</string>
-    <string name="hours_left">Осталось часов: %1$d</string>
     <string name="usage_30">Последние 30 дней</string>
     <string name="devices">Устройства</string>
     <string name="connected">Подключены сейчас</string>
@@ -466,4 +465,6 @@
     <string name="test_upd_sub">Тестовые версии раньше других. В них могут быть ошибки.</string>
     <string name="test_ver">тестовая версия</string>
     <string name="panel_again">На телефоне не хватило памяти. Откройте панель ещё раз.</string>
+    <string name="sel_all">Выбрать все</string>
+    <string name="clr_all">Снять все</string>
 </resources>

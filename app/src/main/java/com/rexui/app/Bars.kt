@@ -77,7 +77,7 @@ class Bars(ctx: Context) : View(ctx) {
             p.textSize = 12 * d
             p.isFakeBoldText = true
             p.color = C.text
-            val x = ((sel + 0.5f) * w).coerceIn(p.measureText(t) / 2, width - p.measureText(t) / 2)
+            val x = ((sel + 0.5f) * w).coerceAtMost(width - p.measureText(t) / 2).coerceAtLeast(p.measureText(t) / 2)
             p.textAlign = Paint.Align.CENTER
             canvas.drawText(t, x, 14 * d, p)
         }

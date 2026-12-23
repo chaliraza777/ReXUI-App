@@ -50,7 +50,7 @@ class ShareActivity : Base() {
         pool.execute {
             var err = ""
             val r = try { steady { Api.json(s, "api/user/detail", JSONObject().put("name", uname)) } } catch (e: Exception) { err = loadErr(e); null }
-            val q = r?.optString("sub")?.let { if (it.isNotEmpty()) Qr.make(it, 720) else null }
+            val q = r?.optString("sub")?.let { if (it.isNotEmpty()) try { Qr.make(it, 720) } catch (e: Exception) { null } else null }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (r == null) { pane.removeAllViews(); pane.addView(label(err, 14f, C.red)); return@runOnUiThread }

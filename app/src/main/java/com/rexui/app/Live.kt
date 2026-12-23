@@ -10,8 +10,10 @@ import java.util.concurrent.TimeUnit
 
 /** Background threads of one screen. Work given after the screen is closed is dropped (it used to crash the app). */
 fun newPool(n: Int): ExecutorService =
-    ThreadPoolExecutor(n, n, 20, TimeUnit.SECONDS, LinkedBlockingQueue(), { _, p -> if (!p.isShutdown) throw IllegalStateException("pool") })
-        .also { it.allowCoreThreadTimeOut(true) }
+    object : ThreadPoolExecutor(n, n, 20, TimeUnit.SECONDS, LinkedBlockingQueue(), { _, p -> if (!p.isShutdown) throw IllegalStateException("pool") }) {
+        // closing a screen wakes its waiting jobs with an error: that is the end of the job, not a crash
+        override fun execute(job: Runnable) = super.execute { try { job.run() } catch (e: Throwable) { if (!isShutdown) throw e } }
+    }.also { it.allowCoreThreadTimeOut(true) }
 
 /** The user's own changes (delete, edit, kick, ...): one queue per server, in order, and they finish even when the screen is closed. */
 object Work {

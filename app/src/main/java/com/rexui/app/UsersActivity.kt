@@ -339,7 +339,7 @@ class UsersActivity : Base() {
         pool.execute {
             var name = ""
             val err = try { name = trialAsk(s, kind); null }
-                catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
+                catch (e: Throwable) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
@@ -367,7 +367,7 @@ class UsersActivity : Base() {
             SheetItem("📅", getString(R.string.add_30)) { edit(u, 30, 0.0) },
             if (u.lim > 0) SheetItem("📦", getString(R.string.add_10gb)) { edit(u, 0, 10.0) } else null,
             if (u.on > 0) SheetItem("⏏", getString(R.string.kick), C.amber) { run(u, "api/user/kick", JSONObject().put("name", u.name)) } else null,
-            SheetItem(if (u.disabled) "▶" else "⏸", getString(if (u.disabled) R.string.enable else R.string.disable)) { run(u, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) },
+            SheetItem(if (u.disabled) "▶" else "⏸", getString(if (u.disabled) R.string.enable else R.string.disable)) { run(u, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "").put("en", u.disabled)) },
             SheetItem("🗑", getString(R.string.delete), C.red) {
                 AlertDialog.Builder(this).setMessage(getString(R.string.del_user_q, u.name))
                     .setPositiveButton(R.string.delete) { _, _ -> later(listOf(u), getString(R.string.done_del, u.name)) { Api.json(it.s, "api/user/del", JSONObject().put("name", it.name)) } }
@@ -460,7 +460,7 @@ class UsersActivity : Base() {
         return true
     }
 
-    private fun toggle(u: PUser) { Api.json(u.s, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "")) }
+    private fun toggle(u: PUser) { Api.json(u.s, "api/user/toggle", JSONObject().put("name", u.name).put("reason", "").put("en", u.disabled)) }
 
     private fun setBulk(on: Boolean) {
         bulk = on
@@ -549,7 +549,7 @@ class UsersActivity : Base() {
     // ---- rows ----
     private fun status(u: PUser): Pair<String, Int> = when {
         u.disabled -> getString(R.string.f_disabled) to C.muted
-        u.st == "expired" || (u.days != null && u.days < 0) -> getString(R.string.expired) to C.red
+        u.st == "expired" || (u.days != null && u.days < 0) || (u.trial && u.expts > 0 && u.expts <= System.currentTimeMillis() / 1000.0) -> getString(R.string.expired) to C.red
         u.st == "limit" -> getString(R.string.no_data_left) to C.red
         u.on > 0 -> getString(R.string.online) to C.green
         u.expiring -> getString(R.string.expiring) to C.amber
@@ -557,7 +557,7 @@ class UsersActivity : Base() {
     }
 
     private fun daysText(u: PUser): Pair<String, Int> = when {
-        u.trial && u.expts > 0 -> getString(R.string.hours_left, maxOf(0, ((u.expts - System.currentTimeMillis() / 1000.0) / 3600).toInt())) to C.amber
+        u.trial && u.expts > 0 -> u.expts.toLong().let { leftText(it) to (if (it <= System.currentTimeMillis() / 1000) C.red else C.amber) }
         u.fdays > 0 -> getString(R.string.first_use, u.fdays) to C.muted
         u.days == null -> getString(R.string.never_exp) to C.muted
         u.days < 0 -> getString(R.string.expired) to C.red

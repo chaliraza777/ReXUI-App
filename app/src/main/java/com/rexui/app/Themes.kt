@@ -32,6 +32,7 @@ open class Base : AppCompatActivity() {
     private var secure = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Crash.install(applicationContext)
         Fonts.load(this)
         font = Fonts.scale
         shown = Themes.get(this)

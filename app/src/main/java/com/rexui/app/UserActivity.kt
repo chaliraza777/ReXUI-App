@@ -48,7 +48,7 @@ class UserActivity : Base() {
                         runOnUiThread {
                             if (isFinishing || isDestroyed) return@runOnUiThread
                             liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
-                            if (u.on != lastOn) { lastOn = u.on; load() }
+                            if (u.on != lastOn) { val first = lastOn < 0 && d != null; lastOn = u.on; if (!first) load() }
                         }
                     }
                 } catch (e: Exception) { } finally { asking = false }
@@ -83,7 +83,7 @@ class UserActivity : Base() {
 
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
-    override fun onResume() { super.onResume(); Lock.check(this) { load() } }
+    override fun onResume() { super.onResume(); Store.get(this, s.id)?.let { s = it }; Lock.check(this) { load() } }   // the server may have been edited meanwhile
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
     override fun onPause() { super.onPause(); live.removeCallbacks(tick); live.removeCallbacks(geoTick); snack.flush() }
     private val geoTick = Runnable { if (!isFinishing && !isDestroyed) loadGeo() }
@@ -247,7 +247,7 @@ class UserActivity : Base() {
             Act("📦", getString(R.string.add_10gb), C.accent) { if ((d?.optDouble("lim", 0.0) ?: 0.0) > 0) quickEdit(0, 10.0) else Toast.makeText(this, R.string.unlimited, Toast.LENGTH_SHORT).show() },
             Act("⏏", getString(R.string.kick_all), C.accent) { confirm(getString(R.string.kick_all_q, uname)) { act("api/user/kick", JSONObject().put("name", uname)) } },
             Act("↺", getString(R.string.reset_usage), C.accent) { confirm(getString(R.string.reset_q, uname)) { act("api/user/reset", JSONObject().put("name", uname)) } },
-            Act(if (st == "disabled") "▶" else "⏸", getString(if (st == "disabled") R.string.enable else R.string.disable), C.accent) { act("api/user/toggle", JSONObject().put("name", uname).put("reason", "")) },
+            Act(if (st == "disabled") "▶" else "⏸", getString(if (st == "disabled") R.string.enable else R.string.disable), C.accent) { act("api/user/toggle", JSONObject().put("name", uname).put("reason", "").put("en", st == "disabled")) },
             Act("🗑", getString(R.string.delete), C.red) { confirm(getString(R.string.del_user_q, uname)) { later(getString(R.string.done_del, uname)) { act("api/user/del", JSONObject().put("name", uname), true) } } },
         )
         var r: LinearLayout? = null

@@ -49,7 +49,7 @@ class ServerActivity : Base() {
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
     private var loaded = false
-    override fun onResume() { super.onResume(); Lock.check(this) { load(loaded) } }
+    override fun onResume() { super.onResume(); Store.get(this, s.id)?.let { s = it; title = it.name }; Lock.check(this) { load(loaded) } }   // the server may have been edited meanwhile
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
@@ -82,7 +82,7 @@ class ServerActivity : Base() {
     private fun restartSvc(unit: String, name: String) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
         pool.execute {
-            val err = try { Api.json(s, "api/svc", JSONObject().put("unit", unit)); null } catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
+            val err = try { Api.json(s, "api/svc", JSONObject().put("unit", unit)); null } catch (e: Throwable) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 Toast.makeText(this, err ?: getString(R.string.svc_restarted, name), Toast.LENGTH_LONG).show()
@@ -308,7 +308,7 @@ class ServerActivity : Base() {
             var last = 0L
             for (i in 0 until t.length()) {
                 val ts = t.optLong(i)
-                val k = ((ts - (now - 86400)) / 3600).toInt()
+                val k = Math.floorDiv(ts - (now - 86400), 3600L).toInt()
                 val gap = if (last > 0) (ts - last).coerceIn(1, 600) else 60
                 last = ts
                 if (k in 0..23) hours[k] += (rx.optDouble(i, 0.0) + tx.optDouble(i, 0.0)) * gap
@@ -483,7 +483,7 @@ class ServerActivity : Base() {
     private fun runRx(v: String) {
         val box = UpdBox(this, "⬆  ReXUI v$v")
         pool.execute {
-            var err: String? = try { Api.json(s, "api/rx-update", JSONObject()); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+            var err: String? = try { Api.json(s, "api/rx-update", JSONObject()); null } catch (e: Exception) { loadErr(e) }
             var ok = false
             if (err == null) {
                 box.phase(3f, 8f, getString(R.string.upd_running))
@@ -552,7 +552,7 @@ class ServerActivity : Base() {
         val box = UpdBox(this, "⬆  Xray v$v")
         box.phase(2f, 10f, getString(R.string.upd_running))
         pool.execute {
-            var msg: String? = try { Api.json(s, "api/xupdate", JSONObject()); null } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+            var msg: String? = try { Api.json(s, "api/xupdate", JSONObject()); null } catch (e: Exception) { loadErr(e) }
             var ok = false
             if (msg == null) {
                 box.phase(10f, 92f)

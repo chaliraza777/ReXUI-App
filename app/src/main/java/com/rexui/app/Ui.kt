@@ -344,7 +344,7 @@ fun android.app.Activity.buzz() {
 fun Context.leftText(ts: Long): String {
     val s = ts - System.currentTimeMillis() / 1000
     if (s <= 0) return getString(R.string.expired)
-    val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60
+    val d = s / 86400; val h = (s % 86400) / 3600; val m = maxOf(if (s < 60) 1L else 0L, (s % 3600) / 60)   // the last minute is "1m", not "0m"
     return getString(R.string.time_left, if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${m}m" else "${m}m")
 }
 

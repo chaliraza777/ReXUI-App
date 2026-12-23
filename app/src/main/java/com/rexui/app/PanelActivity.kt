@@ -1,10 +1,7 @@
 package com.rexui.app
 
 import android.annotation.SuppressLint
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ContentValues
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.http.SslCertificate
@@ -82,6 +79,8 @@ class PanelActivity : Base() {
 
         wv.webViewClient = object : WebViewClient() {
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                // only the panel itself may be trusted by hand: another site's bad certificate must not become the saved one
+                if (!same(Uri.parse(error.url ?: ""))) { handler.cancel(); return }
                 val fp = certFp(error.certificate)
                 if (fp != null && s.pin.isNotEmpty() && fp == s.pin) { handler.proceed(); return }
                 pend.add(handler)
@@ -172,7 +171,7 @@ class PanelActivity : Base() {
     /** Check the certificate and log in natively first, so the password is not given to the page.
      *  Only if that cannot log in (2FA/captcha) does the page get the old auto-fill. */
     private fun startPanel() {
-        failed = false
+        failed = false; allowInject = false   // decided again below: after a network break the password must not go to the page for no reason
         waiting()
         Thread {
             var changedPin: String? = null
@@ -185,8 +184,7 @@ class PanelActivity : Base() {
                 if (changedPin == null) {
                     val ck = try { CookieManager.getInstance().getCookie(s.url) } catch (e: Exception) { null }
                     if (ck.isNullOrEmpty() || !ck.contains("sid=")) {
-                        val sid = Net.login(s.url, s.pin, s.user, s.pass)
-                        if (sid.isNotEmpty()) Api.saveSid(s, sid) else allowInject = true
+                        Api.login(s, ck)
                     }
                 }
             } catch (e: Exception) { allowInject = true }
@@ -207,7 +205,8 @@ class PanelActivity : Base() {
 
     private fun same(u: Uri): Boolean {
         val b = Uri.parse(s.url)
-        return u.scheme == b.scheme && u.host == b.host && u.port == b.port
+        fun port(x: Uri) = if (x.port > 0) x.port else 443   // the page's address never shows ":443", a saved link may
+        return u.scheme == b.scheme && u.host.equals(b.host, true) && port(u) == port(b)
     }
 
     private fun certFp(c: SslCertificate?): String? {
@@ -306,7 +305,8 @@ class PanelActivity : Base() {
     private fun cleanName(n: String) = n.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "download" }
 
     private fun saveFile(name0: String, mime0: String, b64: String) {
-        if (b64.length > 48 * 1024 * 1024) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return }
+        // nothing came (no internet, session over): say so, do not save an empty file
+        if (b64.isEmpty() || b64.length > 48 * 1024 * 1024) { Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return }
         val name = cleanName(name0)
         val mime = mime0.ifEmpty { URLConnection.guessContentTypeFromName(name) ?: "application/octet-stream" }
         try {
@@ -355,8 +355,7 @@ class PanelActivity : Base() {
             loginRetry = true
             Thread {
                 try {
-                    val sid = Net.login(s.url, s.pin, s.user, s.pass)
-                    if (sid.isNotEmpty()) Api.saveSid(s, sid) else allowInject = true
+                    Api.login(s, try { CookieManager.getInstance().getCookie(s.url) } catch (e: Exception) { null })
                 } catch (e: Exception) { allowInject = true }
                 runOnUiThread { if (!isFinishing && !isDestroyed) wv.reload() }
             }.start()
@@ -387,9 +386,7 @@ class PanelActivity : Base() {
         fun copy(t: String) {
             runOnUiThread {
                 if (!ok()) return@runOnUiThread
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 copySecret(t)
-                if (Build.VERSION.SDK_INT < 33) Toast.makeText(this@PanelActivity, R.string.copied, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -420,7 +417,7 @@ if(window.__rx)return;window.__rx=1;
 var M={};var oc=URL.createObjectURL;
 URL.createObjectURL=function(b){var u=oc.call(URL,b);try{M[u]=b}catch(e){}return u};
 function save(b,n){var f=new FileReader();f.onload=function(){RxApp.save(n||'download',b.type||'',String(f.result).split(',')[1]||'')};f.readAsDataURL(b)}
-function get(h,n){if(M[h]){save(M[h],n);return}fetch(h,{credentials:'include'}).then(function(r){return r.blob()}).then(function(b){save(b,n)}).catch(function(){RxApp.save(n,'','')})}
+function get(h,n){if(M[h]){save(M[h],n);return}fetch(h,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){save(b,n)}).catch(function(){RxApp.save(n,'','')})}
 window.rxDl=get;
 function isDl(a){var h=a&&a.href||'';return a&&a.hasAttribute&&a.hasAttribute('download')&&(h.indexOf('blob:')==0||h.indexOf('data:')==0)}
 var ac=HTMLAnchorElement.prototype.click;

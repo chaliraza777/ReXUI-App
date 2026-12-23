@@ -17,7 +17,8 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 object Net {
-    class Msg(m: String) : Exception(m)
+    /** [code] = the HTTP answer it came with (0 = not from an answer). */
+    class Msg(m: String, val code: Int = 0) : Exception(m)
     class PinError(val seen: String = "") : Exception("certificate changed")
 
     class Res(val code: Int, val body: String, val ms: Long, val pin: String, val pinned: Boolean, val sid: String = "")
@@ -195,11 +196,12 @@ object Net {
         }
     }
 
-    /** Panel numbers with the panel's own session cookie; null when not logged in. */
+    /** Panel numbers with the panel's own session cookie; null when there are none, Msg(401) when the session is gone. */
     fun stats(url: String, pin: String, cookie: String?): Stats? {
         if (cookie.isNullOrEmpty()) return null
         val cached = userCache[url]
         val r = req(url + "api/state" + (if (cached != null) "?uh=" + cached.first else ""), pin, timeout = 12000, cookie = cookie)
+        if (r.code == 401) throw Msg("login", 401)
         if (r.code != 200) return null
         val j = JSONObject(r.body)
         val ua = j.optJSONArray("users")
@@ -229,13 +231,15 @@ object Net {
             if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP, flow, fd, fu)
     }
 
-    /** Log in like the panel's login page. Returns "sid=..." or "" (2FA on), throws Msg on a wrong password. */
+    /** Log in like the panel's login page. Returns "sid=..." or "" (2FA or the picture is needed), throws Msg on a wrong password. */
     fun login(url: String, pin: String, user: String, pass: String): String {
         val r = req(url + "api/login", pin, "POST", JSONObject().put("u", user).put("p", pass).toString(), 15000)
         if (r.code == 200) return r.sid
         val j = try { JSONObject(r.body) } catch (e: Exception) { JSONObject() }
         if (j.optInt("need2fa") == 1 && j.optInt("needcap") != 1) return ""
-        throw Msg(j.optString("e", "HTTP " + r.code))
+        // the panel wants the picture first (too many wrong logins from anywhere): the password was not looked at, only the panel page can go on
+        if (j.optInt("needcap") == 1 && j.optString("e").startsWith("Type the letters")) return ""
+        throw Msg(j.optString("e").ifEmpty { "HTTP " + r.code }, r.code)
     }
 
     /** Country code and "city · provider" of a host, from its IP. */

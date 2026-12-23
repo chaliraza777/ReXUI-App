@@ -91,7 +91,7 @@ class SpeedActivity : Base() {
     }
 
     /** Fastest first: by the last test's download, then by ping; offline at the end. */
-    private fun sorted() = rows.sortedWith(compareBy<Row> { it.off }.thenByDescending { it.down }.thenBy { it.ping ?: 99999 })
+    private fun sorted() = rows.sortedWith(compareBy<Row> { it.off }.thenByDescending { it.down }.thenBy { it.ping ?: 99999L })
 
     /** One result of the panel's Speedtest by Ookla (Mbps). */
     private fun take(r: Row, x: JSONObject?) {

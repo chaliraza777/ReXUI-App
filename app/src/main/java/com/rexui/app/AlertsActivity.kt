@@ -102,7 +102,7 @@ class AlertsActivity : Base() {
                     val d = u.days
                     when {
                         u.st == "expired" || (d != null && d < 0) -> got.add(A(s, now - 1, getString(R.string.user_expired, u.name), C.red, "expiring", u.name))
-                        d != null && d <= 3 -> got.add(A(s, now - 2, getString(R.string.user_expiring, u.name, d), C.amber, "expiring", u.name))
+                        d != null && d <= 3 -> got.add(A(s, now - 2, if (d == 0) u.name + ": " + getString(R.string.ends_today) else getString(R.string.user_expiring, u.name, d), C.amber, "expiring", u.name))
                         u.lowData -> got.add(A(s, now - 3, getString(R.string.user_low, u.name, (u.usedPart * 100).toInt()), C.amber, "expiring", u.name))
                     }
                 }
@@ -117,6 +117,8 @@ class AlertsActivity : Base() {
                 } catch (e: Exception) { }
             } catch (e: Api.TwoFa) {
                 got.add(A(s, now, getString(R.string.open_once), C.muted, "problem"))
+            } catch (e: Net.PinError) {
+                got.add(A(s, now, loadErr(e), C.amber, "problem"))
             } catch (e: Net.Msg) {
                 got.add(A(s, now, loadErr(e), C.amber, "problem"))
             } catch (e: Exception) {

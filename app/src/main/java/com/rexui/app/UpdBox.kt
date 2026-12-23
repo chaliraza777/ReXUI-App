@@ -56,7 +56,7 @@ class UpdBox(private val a: Activity, title: String) {
     }
 
     private fun tick() {
-        if (stopped) return
+        if (stopped || a.isDestroyed) return
         goal = minOf(ceil, goal + (ceil - goal) * 0.012f + 0.004f)
         shown += (goal - shown) * 0.18f
         pct.text = "${shown.toInt()}%"

@@ -31,6 +31,7 @@ class AddUserActivity : Base() {
     private lateinit var kindRow: FlowRow
     private lateinit var tplRow: FlowRow
     private lateinit var ibBox: LinearLayout
+    private lateinit var ibAll: android.widget.FrameLayout
     private lateinit var ibRow: FlowRow
     private lateinit var ibNote: TextView
     private lateinit var name: android.widget.EditText
@@ -68,6 +69,7 @@ class AddUserActivity : Base() {
         ibBox = LinearLayout(this)
         ibBox.orientation = LinearLayout.VERTICAL
         ibBox.addView(head(R.string.inbounds))
+        ibAll = android.widget.FrameLayout(this); ibBox.addView(ibAll)
         ibRow = FlowRow(this); ibBox.addView(ibRow)
         ibNote = label("", 12f, C.muted); ibBox.addView(ibNote)
         f.addView(ibBox)
@@ -163,7 +165,7 @@ class AddUserActivity : Base() {
         srvRow.removeAllViews()
         for (s in servers) {
             val c = chip(Net.flag(s.cc) + " " + s.name, s.id == srv?.id)
-            c.setOnClickListener { if (srv?.id != s.id) { srv = s; draw(); loadIbs() } }
+            c.setOnClickListener { if (srv?.id != s.id || ibError.isNotEmpty()) { srv = s; draw(); loadIbs() } }
             srvRow.addView(c)
         }
         kindRow.removeAllViews()
@@ -189,6 +191,8 @@ class AddUserActivity : Base() {
             lastKind = kind
         }
         slimWrap.visibility = if (slimKind(kind)) View.VISIBLE else View.GONE
+        ibAll.removeAllViews()
+        if (ibs.size > 1) ibAll.addView(pickAll(ibs.map { it.first }, picked) { draw() })
         ibRow.removeAllViews()
         for ((id, n) in ibs) {
             val c = chip((if (id in picked) "✓ " else "") + n, id in picked)
@@ -220,7 +224,9 @@ class AddUserActivity : Base() {
             } catch (e: Exception) { err = loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed || srv?.id != s.id) return@runOnUiThread
-                ibs = list; picked.clear(); picked.addAll(list.map { it.first }); ibLoading = false; ibError = err; draw()
+                ibs = list; picked.clear(); ibLoading = false
+                if (list.size == 1) picked.add(list[0].first)   // like the panel: nothing is picked, unless there is no choice
+                ibError = err; draw()
             }
         }
     }
@@ -233,6 +239,8 @@ class AddUserActivity : Base() {
         if (!Regex("[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}").matches(n) || n.all { it.isDigit() }) { msg.text = getString(R.string.err_name); return }
         val p = pw.text.toString()
         if (PUser.hasPw(kind) && p.isEmpty()) { msg.text = getString(R.string.err_user); return }
+        // without the list the panel would give him every inbound
+        if (PUser.hasX(kind) && (ibLoading || ibError.isNotEmpty())) { msg.text = if (ibLoading) getString(R.string.checking) else ibError; if (!ibLoading) loadIbs(); return }
         if (PUser.hasX(kind) && ibs.isNotEmpty() && picked.isEmpty()) { msg.text = getString(R.string.err_ibs); return }
         val d = intOf(days.text); val g = numOf(gbs.text); val dv = intOf(dev.text)
         val sl = if (slimKind(kind)) intOf(slim.text) else 0

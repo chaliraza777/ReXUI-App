@@ -118,7 +118,6 @@
     <string name="exp_title">%1$d 个用户将在 3 天内到期</string>
     <string name="exp_body">%1$d 个用户流量快用完了</string>
     <string name="trial">试用</string>
-    <string name="hours_left">剩余 %1$d 小时</string>
     <string name="usage_30">最近 30 天</string>
     <string name="devices">设备</string>
     <string name="connected">当前连接</string>
@@ -466,4 +465,6 @@
     <string name="test_upd_sub">抢先获取测试版本，可能存在问题。</string>
     <string name="test_ver">测试版</string>
     <string name="panel_again">手机内存不足，请重新打开面板。</string>
+    <string name="sel_all">全选</string>
+    <string name="clr_all">全部取消</string>
 </resources>

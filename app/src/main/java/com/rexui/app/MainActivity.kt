@@ -42,12 +42,13 @@ class MainActivity : Base() {
     private val spark = HashMap<String, ArrayList<Pair<Double, Double>>>()
     /** all servers together for the big card, one number per tick */
     private var total = listOf<Double>()
-    private val lastLogin = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val pool = newPool(12)
     private val turns = Turns()
     /** servers in a full check now, and when each was last checked */
     private val checking = HashSet<String>()
     private val checkedAt = HashMap<String, Long>()
+    /** the server data its last check was made with */
+    private val asked = HashMap<String, String>()
     private lateinit var lv: ListView
     private lateinit var empty: View
     private lateinit var swipe: SwipeRefreshLayout
@@ -56,7 +57,6 @@ class MainActivity : Base() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Crash.install(this)
         supportActionBar?.hide()
 
         val root = LinearLayout(this)
@@ -262,6 +262,7 @@ class MainActivity : Base() {
         val v = visit
         checking.add(s.id)
         checkedAt[s.id] = System.currentTimeMillis()
+        asked[s.id] = s.sig
         val old = st[s.id]
         if (old == null) {
             // last numbers from the previous visit at once (muted), fresh ones replace them in a moment
@@ -269,29 +270,29 @@ class MainActivity : Base() {
             st[s.id] = if (k != null) St(getString(R.string.checking), C.muted, k.first, ping = k.second) else St(getString(R.string.checking), C.muted)
         }
         val id = s.id; val url = s.url; val pin = s.pin; val user = s.user; val pass = s.pass
+        val had = st[s.id]?.stats
         val needGeo = first && s.cc.isEmpty()
         val cookie = try { CookieManager.getInstance().getCookie(url) } catch (e: Exception) { null }
-        val mayLogin = System.currentTimeMillis() - (lastLogin[id] ?: 0L) > 30 * 60_000L
+        val me = s.copy(); val sig = listOf(url, pin, user, pass)   // edited or deleted meanwhile = this check does not count
         pool.execute {
             var res = St(getString(R.string.offline), C.red)
-            var sid = ""
             try {
                 val t0 = System.currentTimeMillis()
                 // one request when the session is still good: the stats answer itself proves the panel is up
-                val now = try { Net.stats(url, pin, cookie) } catch (e: Net.PinError) { throw e } catch (e: Exception) { null }
+                var out = cookie.isNullOrEmpty()   // no session, or the panel forgot it (it does when it restarts)
+                val now = try { Net.stats(url, pin, cookie) } catch (e: Net.PinError) { throw e } catch (e: Net.Msg) { out = true; null } catch (e: Exception) { null }
                 if (now != null || Net.alive(url, pin, timeout = 7000)) {
-                    val png = Net.ping(url, pin) ?: (System.currentTimeMillis() - t0)
+                    val real = Net.ping(url, pin)
+                    val png = real ?: (System.currentTimeMillis() - t0)
                     res = St(getString(R.string.online), C.green, ping = png.toInt())
-                    Pings.record(this, s.id, png.toInt())
+                    if (real != null) Pings.record(this, id, real.toInt())
                     res.stats = now
-                    if (res.stats == null && mayLogin) {
-                        lastLogin[id] = System.currentTimeMillis()
+                    if (res.stats == null && !out) { res.stats = had; if (had == null) res.hint = getString(R.string.checking) }   // it is up but slow: the last numbers stay
+                    else if (res.stats == null) {
                         try {
-                            sid = Net.login(url, pin, user, pass)
-                            if (sid.isNotEmpty()) res.stats = try { Net.stats(url, pin, sid) } catch (e: Exception) { null }
-                        } catch (e: Net.Msg) {
-                            res.hint = getString(R.string.login_bad)
-                        } catch (e: Exception) { }
+                            val sid = Api.login(me, cookie)
+                            res.stats = try { Net.stats(url, pin, sid) } catch (e: Exception) { null }
+                        } catch (e: Net.Msg) { res.hint = loadErr(e) } catch (e: Exception) { }
                     }
                     if (res.stats == null && res.hint.isEmpty()) res.hint = getString(R.string.open_once)
                 }
@@ -301,19 +302,20 @@ class MainActivity : Base() {
             val g = if (needGeo) Net.geo(host(url)) else null
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (sid.isNotEmpty()) {
-                    val path = try { URL(url).path.ifEmpty { "/" } } catch (e: Exception) { "/" }
-                    CookieManager.getInstance().setCookie(url, "$sid; Path=$path; Secure; HttpOnly")
-                    CookieManager.getInstance().flush()
+                val cur = list.firstOrNull { it.id == id }
+                if (cur == null) { checking.remove(id); if (checking.isEmpty()) swipe.isRefreshing = false; return@runOnUiThread }
+                if (listOf(cur.url, cur.pin, cur.user, cur.pass) != sig) {   // new data: check that one, once
+                    if (asked[id] != cur.sig) status(cur, first)
+                    return@runOnUiThread
                 }
                 if (v != visit && res.color == C.red) {   // the phone cut it while the app was away: ask again
-                    list.firstOrNull { it.id == id }?.let { status(it, first) } ?: checking.remove(id)
+                    status(cur, first)
                     return@runOnUiThread
                 }
                 st[id] = res
                 if (res.color == C.green) Alerts.seenUp(this, id)
                 res.stats?.let { addSpark(id, it); saveCardCache(id, it, res.ping) }
-                if (g != null) list.firstOrNull { it.id == id }?.let { it.cc = g.first; it.loc = g.second; Store.save(this, list) }
+                if (g != null) { cur.cc = g.first; cur.loc = g.second; Store.get(this, id)?.let { it.cc = g.first; it.loc = g.second; Store.put(this, it) } }   // only this server: the list may have changed in Settings
                 checking.remove(id)
                 if (checking.isEmpty()) swipe.isRefreshing = false
                 draw()
@@ -468,7 +470,6 @@ class MainActivity : Base() {
                             val path = try { URL(u).path.ifEmpty { "/" } } catch (e: Exception) { "/" }
                             CookieManager.getInstance().setCookie(u, "$sid; Path=$path; Secure; HttpOnly")
                             CookieManager.getInstance().flush()
-                            lastLogin[s.id] = System.currentTimeMillis()
                         }
                         Store.put(this, s)
                         d.dismiss()

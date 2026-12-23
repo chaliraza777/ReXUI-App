@@ -7,9 +7,19 @@ import androidx.appcompat.app.AlertDialog
 fun Activity.restartXray(s: Server) {
     Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
     Thread {
-        val err = try { Api.json(s, "api/svc", org.json.JSONObject().put("unit", "xray")); null } catch (e: Net.Msg) { e.message } catch (e: Throwable) { getString(R.string.offline) }
+        val err = try { Api.json(s, "api/svc", org.json.JSONObject().put("unit", "xray")); null } catch (e: Throwable) { loadErr(e) }
         runOnUiThread { if (!isFinishing) Toast.makeText(this, err ?: getString(R.string.xray_restarted), Toast.LENGTH_LONG).show() }
     }.start()
+}
+
+/** "Select all" and "Clear all" above a list of inbounds, with how many are picked. */
+fun android.app.Activity.pickAll(ids: List<String>, picked: MutableSet<String>, redraw: () -> Unit): android.view.View {
+    val r = FlowRow(this)
+    r.setPadding(0, 0, 0, dp(6))
+    r.addView(chip(getString(R.string.sel_all), false).also { it.setOnClickListener { picked.addAll(ids); redraw() } })
+    r.addView(chip(getString(R.string.clr_all), false).also { it.setOnClickListener { picked.clear(); redraw() } })
+    r.addView(label(ids.count { it in picked }.toString() + " / " + ids.size, 13f, C.muted).also { it.setPadding(dp(6), dp(9), dp(6), dp(9)) })
+    return r
 }
 
 /** Some panel actions are logged only as "Inbound", with nothing else: not worth a line. */

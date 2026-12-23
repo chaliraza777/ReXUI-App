@@ -118,7 +118,6 @@
     <string name="exp_title">%1$d کاربر تا ۳ روز دیگر منقضی می‌شوند</string>
     <string name="exp_body">%1$d کاربر حجمشان رو به اتمام است</string>
     <string name="trial">آزمایشی</string>
-    <string name="hours_left">%1$d ساعت مانده</string>
     <string name="usage_30">۳۰ روز گذشته</string>
     <string name="devices">دستگاه‌ها</string>
     <string name="connected">متصل الان</string>
@@ -466,4 +465,6 @@
     <string name="test_upd_sub">نسخه‌های آزمایشی را زودتر بگیرید. ممکن است مشکل داشته باشند.</string>
     <string name="test_ver">نسخه آزمایشی</string>
     <string name="panel_again">حافظه گوشی کم شد. پنل را دوباره باز کنید.</string>
+    <string name="sel_all">انتخاب همه</string>
+    <string name="clr_all">لغو همه</string>
 </resources>

@@ -36,6 +36,7 @@ class EditUserActivity : Base() {
     private var slim0 = -1
     private lateinit var note: EditText
     private var ibRow: FlowRow? = null
+    private var ibAll: android.widget.FrameLayout? = null
     private lateinit var msg: TextView
     private lateinit var save: android.widget.Button
 
@@ -55,7 +56,7 @@ class EditUserActivity : Base() {
         sv.addView(pane)
         setContentView(sv)
         pool.execute {
-            var r: JSONObject? = null
+            var r: JSONObject? = null; var err = ""
             val l = mutableListOf<Pair<String, String>>()
             try {
                 r = detail()
@@ -67,10 +68,10 @@ class EditUserActivity : Base() {
                     // the speed limit is in the user list, not in the details
                     stt.optJSONArray("users")?.let { us -> for (i in 0 until us.length()) us.optJSONObject(i)?.let { if (it.optString("name") == uname) { slim0 = it.optInt("slim", -1); r.put("slim", maxOf(0, slim0)) } } }
                 }
-            } catch (e: Exception) { }
+            } catch (e: Exception) { err = loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (r == null) { pane.removeAllViews(); pane.addView(label(getString(R.string.offline), 14f, C.red)); return@runOnUiThread }
+                if (r == null) { pane.removeAllViews(); pane.addView(label(err, 14f, C.red)); return@runOnUiThread }
                 d = r; ibs = l
                 r.optJSONArray("ibs")?.let { a -> for (i in 0 until a.length()) picked.add(a.optString(i)) }
                 form(r)
@@ -136,6 +137,9 @@ class EditUserActivity : Base() {
 
         if (PUser.hasX(kind) && ibs.isNotEmpty()) {
             pane.addView(head(getString(R.string.inbounds)))
+            val al = android.widget.FrameLayout(this)
+            ibAll = al
+            pane.addView(al)
             val r = FlowRow(this)
             ibRow = r
             pane.addView(r)
@@ -180,6 +184,7 @@ class EditUserActivity : Base() {
 
     private fun drawIbs() {
         val r = ibRow ?: return
+        ibAll?.let { it.removeAllViews(); if (ibs.size > 1) it.addView(pickAll(ibs.map { x -> x.first }, picked) { drawIbs() }) }
         r.removeAllViews()
         for ((id, n) in ibs) {
             val c = chip((if (id in picked) "✓ " else "") + n, id in picked)
@@ -204,13 +209,14 @@ class EditUserActivity : Base() {
         val g = numOf(gbs.text); val dv = intOf(dev.text); val sl = slim?.let { intOf(it.text) } ?: if (slim == null) 0 else null
         if (dy == null || g == null || dv == null || sl == null) { msg.text = getString(R.string.err_num); return }
         if (mode == "set" && dy < 1) { msg.text = getString(R.string.days_from_today); return }
-        if (ibRow != null && picked.isEmpty()) { msg.text = getString(R.string.err_ibs); return }
+        val ids = ibs.map { it.first }.filter { it in picked }
+        if (ibRow != null && ids.isEmpty()) { msg.text = getString(R.string.err_ibs); return }
         val p = pw?.text?.toString() ?: ""
         val b = JSONObject().put("name", uname).put("pw", if (p == d.optString("pw")) "" else p)
             .put("expmode", mode).put("days", if (mode == "never") 0 else dy)
             .put("lim", g).put("dev", dv).put("rday", d.optInt("rday"))
             .put("sni", d.optString("sni")).put("host", d.optString("host")).put("note", note.text.toString())
-        if (ibRow != null) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
+        if (ibRow != null) b.put("ibs", JSONArray(ids))
         if (slim != null) b.put("slim", sl)
         save.isEnabled = false
         val same = gbs.text.toString() == limText(d.optDouble("lim", 0.0)); val sameDev = dev.text.toString() == limText(d.optInt("dev").toDouble())
@@ -219,7 +225,7 @@ class EditUserActivity : Base() {
                 // boxes that were not touched keep what the panel has now
                 if (same || sameDev) { val f = detail(); if (same) b.put("lim", f.optDouble("lim", 0.0)); if (sameDev) b.put("dev", f.optInt("dev")) }
                 Api.json(s, "api/user/edit", b); null
-            } catch (e: Net.Msg) { e.message } catch (e: Exception) { getString(R.string.offline) }
+            } catch (e: Exception) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) { Toast.makeText(applicationContext, err ?: getString(R.string.done_ok), Toast.LENGTH_SHORT).show(); return@runOnUiThread }
                 save.isEnabled = true

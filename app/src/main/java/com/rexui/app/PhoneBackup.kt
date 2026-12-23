@@ -60,7 +60,7 @@ object PhoneBackup {
         val tmp = File(d, "$pre$t.tmp")
         tmp.writeBytes(Store.encBytes(body))
         if (!tmp.renameTo(f)) { f.writeBytes(Store.encBytes(body)); tmp.delete() }
-        d.listFiles { x -> x.name.startsWith(pre) && x.name.endsWith(".enc") }?.sortedByDescending { it.name }?.drop(KEEP)?.forEach { it.delete() }
+        d.listFiles { x -> x.name.contains("_" + safe(s.id).take(6) + "_") && x.name.endsWith(".enc") }?.sortedByDescending { it.lastModified() }?.drop(KEEP)?.forEach { it.delete() }
         Store.setLong(c, "pb_last_" + s.id, System.currentTimeMillis())
         null
     } catch (e: Exception) { e.message ?: "error" }

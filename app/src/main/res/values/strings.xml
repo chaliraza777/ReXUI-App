@@ -121,7 +121,6 @@
     <string name="exp_title">Users expiring within 3 days: %1$d</string>
     <string name="exp_body">Almost out of data: %1$d</string>
     <string name="trial">Trial</string>
-    <string name="hours_left">%1$d hours left</string>
     <string name="usage_30">Last 30 days</string>
     <string name="devices">Devices</string>
     <string name="connected">Connected now</string>
@@ -467,4 +466,6 @@
     <string name="test_upd_sub">Get test versions before everyone. They can have bugs.</string>
     <string name="test_ver">test version</string>
     <string name="panel_again">The phone ran low on memory. Open the panel again.</string>
+    <string name="sel_all">Select all</string>
+    <string name="clr_all">Clear all</string>
 </resources>
