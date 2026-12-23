@@ -23,7 +23,6 @@ class UserActivity : Base() {
     private lateinit var uname: String
     private lateinit var pane: LinearLayout
     private var d: JSONObject? = null
-    private var liveTv: TextView? = null
     private var uh = ""
     @Volatile private var asking = false
     private var lastOn = -1
@@ -47,7 +46,7 @@ class UserActivity : Base() {
                         seen = u.seen
                         runOnUiThread {
                             if (isFinishing || isDestroyed) return@runOnUiThread
-                            liveTv?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
+                            hero?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
                             if (u.on != lastOn) { val first = lastOn < 0 && d != null; lastOn = u.on; if (!first) load() }
                         }
                     }
@@ -63,7 +62,7 @@ class UserActivity : Base() {
         if (sv0 == null) { finish(); return }
         s = sv0
         uname = intent.getStringExtra("name") ?: ""
-        title = uname
+        title = getString(R.string.user_one)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         pane = LinearLayout(this)
         pane.orientation = LinearLayout.VERTICAL
@@ -89,10 +88,112 @@ class UserActivity : Base() {
     private val geoTick = Runnable { if (!isFinishing && !isDestroyed) loadGeo() }
     override fun onPostResume() { super.onPostResume(); live.removeCallbacks(tick); live.postDelayed(tick, 800) }
 
-    private fun setLive(t: TextView, on: Int, down: Double, up: Double, today: Double, total: Double) {
-        t.text = (if (on > 0) "● " + getString(R.string.online) + "   ↓ " + speed(down) + "   ↑ " + speed(up) + "\n" else "○ " + getString(R.string.offline_user) + (if (seen > 0) "  ·  " + getString(R.string.seen_ago, ago(seen)) else "") + "\n") +
-            getString(R.string.today) + " " + size(today) + "   ·   " + getString(R.string.total) + " " + size(total)
-        t.setTextColor(if (on > 0) C.green else C.muted)
+    /** What changes on the big card while it is open. */
+    private class Hero(val state: TextView, val flow: TextView, val used: TextView, val dev: TextView, val today: TextView, val max: Int)
+    private var hero: Hero? = null
+
+    private fun setLive(h: Hero, on: Int, down: Double, up: Double, today: Double, total: Double) {
+        val stt = d?.optString("st") ?: ""
+        val (t, c) = when {
+            stt == "disabled" -> R.string.f_disabled to 0xFFFFD27A.toInt()
+            stt == "expired" -> R.string.expired to 0xFFFFB3BB.toInt()
+            stt == "limit" -> R.string.no_data_left to 0xFFFFB3BB.toInt()
+            on > 0 -> R.string.online to 0xFF5EF0B0.toInt()
+            else -> R.string.offline_user to 0xFFD5D2E4.toInt()
+        }
+        val s = android.text.SpannableString("●  " + getString(t))
+        s.setSpan(android.text.style.ForegroundColorSpan(c), 0, 1, 0)
+        h.state.text = s
+        val sum = gb(total) + " GB"; val dn = "↓ " + speed(down); val upl = "↑ " + speed(up)
+        // a big number or big text: the two speeds below each other, so nothing is cut off
+        val room = resources.displayMetrics.widthPixels - dp(80) - h.used.paint.measureText(sum)
+        h.flow.put(if (on > 0) dn + (if (h.flow.paint.measureText("$dn   $upl") < room) "   " else "\n") + upl else if (seen > 0) getString(R.string.seen_ago, ago(seen)) else " ")
+        h.used.put(sum)
+        h.dev.put("$on / " + (if (h.max > 0) h.max.toString() else "∞"))
+        h.today.put(size(today))
+    }
+
+    /** Usage, end, devices and state at a glance, in the colour of the user type. */
+    private fun heroCard(d: JSONObject, kind: String): Hero {
+        val white = android.graphics.Color.WHITE; val soft = 0xE0FFFFFF.toInt()
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT; val match = ViewGroup.LayoutParams.MATCH_PARENT
+        fun row(top: Int): LinearLayout { val r = LinearLayout(this); r.gravity = android.view.Gravity.CENTER_VERTICAL; r.setPadding(0, dp(top), 0, 0); return r }
+        fun one(t: TextView): TextView { t.maxLines = 1; t.ellipsize = android.text.TextUtils.TruncateAt.END; return t }
+        val lim = d.optDouble("lim", 0.0); val part = if (lim > 0) (d.optDouble("used", 0.0) / (lim * GIB)).coerceIn(0.0, 1.0).toFloat() else 0f
+        val (c1, c2) = Hue.hero(kind)
+        val c = LinearLayout(this)
+        c.orientation = LinearLayout.VERTICAL
+        c.background = grad(c1, c2, dp(24).toFloat())
+        c.setPadding(dp(16), dp(16), dp(16), dp(16))
+        val r1 = row(0)
+        val b = UserBadge(this, true)
+        b.set(uname.take(1).uppercase(), 0x33FFFFFF, part, white)
+        r1.addView(b, LinearLayout.LayoutParams(dp(56), dp(56)))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(13), 0, dp(8), 0)
+        col.addView(one(label(uname, 20f, white, true)))
+        col.addView(one(label(PUser.kindName(kind) + "  ·  " + Net.flag(s.cc) + " " + s.name, 13f, soft)))
+        r1.addView(col, LinearLayout.LayoutParams(0, wrap, 1f))
+        val end = LinearLayout(this)
+        end.orientation = LinearLayout.VERTICAL
+        end.gravity = android.view.Gravity.END
+        fun mark(t: String): TextView { val v = label(t, 12f, white, true); v.background = box(0x2BFFFFFF, dp(11).toFloat()); v.setPadding(dp(10), dp(4), dp(10), dp(4)); v.maxLines = 1; return v }
+        val state = mark("")
+        end.addView(state, LinearLayout.LayoutParams(wrap, wrap))
+        if (d.optBoolean("trial")) end.addView(mark(getString(R.string.trial)), LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(5) })
+        r1.addView(end)
+        c.addView(r1)
+        val r2 = row(14)
+        r2.gravity = android.view.Gravity.BOTTOM
+        val used = one(label("", 28f, white, true))
+        r2.addView(used, LinearLayout.LayoutParams(0, wrap, 1f))
+        val rc = LinearLayout(this)
+        rc.orientation = LinearLayout.VERTICAL
+        rc.gravity = android.view.Gravity.END
+        rc.setPadding(dp(8), 0, 0, dp(4))
+        val flow = one(label(" ", 13f, white, true)); flow.maxLines = 2; flow.gravity = android.view.Gravity.END
+        rc.addView(flow, LinearLayout.LayoutParams(wrap, wrap))
+        rc.addView(one(label(if (lim > 0) getString(R.string.of_gb, fmt(lim)) else getString(R.string.unlimited), 13f, soft)), LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(2) })
+        r2.addView(rc)
+        c.addView(r2)
+        if (lim > 0) {
+            val bar = LinearLayout(this)
+            bar.background = box(0x47FFFFFF, dp(4).toFloat())
+            val fill = View(this)
+            fill.background = box(if (part >= 0.9f) 0xFFFFB3BB.toInt() else white, dp(4).toFloat())
+            bar.addView(fill, LinearLayout.LayoutParams(0, dp(8), maxOf(part, 0.015f)))
+            bar.addView(View(this), LinearLayout.LayoutParams(0, dp(8), maxOf(1f - part, 0.001f)))
+            c.addView(bar, LinearLayout.LayoutParams(match, dp(8)).also { it.topMargin = dp(8) })
+        }
+        val r3 = row(13)
+        fun cell(k: Int, v: String): TextView {
+            val x = LinearLayout(this)
+            x.orientation = LinearLayout.VERTICAL
+            x.background = box(0x26FFFFFF, dp(14).toFloat())
+            x.setPadding(dp(11), dp(8), dp(8), dp(8))
+            x.addView(one(label(getString(k), 12f, soft)))
+            val t = label(v, 15f, white, true)
+            one(t); x.addView(t)
+            r3.addView(x, LinearLayout.LayoutParams(0, wrap, 1f).also { if (r3.childCount > 0) it.marginStart = dp(8) })
+            return t
+        }
+        cell(R.string.expires, endShort(d))
+        val dev = cell(R.string.devices, "")
+        val today = cell(R.string.today, "")
+        c.addView(r3)
+        pane.addView(c, LinearLayout.LayoutParams(match, wrap))
+        return Hero(state, flow, used, dev, today, d.optInt("dev"))
+    }
+
+    /** The end in few letters: "∞", "88 days", "5h 20m". */
+    private fun endShort(d: JSONObject): String {
+        val fd = d.optInt("fdays"); val e = d.optString("exp", "never"); val ts = d.optDouble("expts", 0.0)
+        if (fd > 0) return getString(R.string.n_days, fd)
+        if (e == "never" && ts <= 0) return "∞"
+        val end = if (ts > 0) ts.toLong() else try { java.time.LocalDate.parse(e).plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond() } catch (x: Exception) { return e }
+        val left = end - System.currentTimeMillis() / 1000
+        return if (left <= 0) getString(R.string.expired) else if (left >= 2 * 86400) getString(R.string.n_days, (left / 86400).toInt()) else uptime(left.toDouble())
     }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
@@ -151,52 +252,28 @@ class UserActivity : Base() {
     private fun show(d: JSONObject) {
         pane.removeAllViews()
         val kind = d.optString("kind", "both")
-        val trial = d.optBoolean("trial")
         val st = d.optString("st")
-        val head = LinearLayout(this)
-        head.orientation = LinearLayout.HORIZONTAL
-        head.addView(label(Net.flag(s.cc) + " " + s.name + "  ·  " + PUser.kindName(kind), 13f, C.muted), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (trial) head.addView(tag(getString(R.string.trial), C.amber))
-        if (st == "disabled") head.addView(tag(getString(R.string.f_disabled), C.muted))
-        pane.addView(head)
-
-        // usage
-        val c1 = card()
-        val lim = d.optDouble("lim", 0.0)
-        val used = d.optDouble("used", 0.0)
-        c1.addView(label(gb(used) + " GB" + (if (lim > 0) " / " + fmt(lim) + " GB" else "  ·  " + getString(R.string.unlimited)), 20f, C.text, true))
-        if (lim > 0) {
-            val part = (used / (lim * GIB)).coerceIn(0.0, 1.0).toFloat()
-            val bar = LinearLayout(this)
-            bar.background = box(C.card2, dp(4).toFloat())
-            val fill = View(this)
-            fill.background = box(barColor(part.toDouble()), dp(4).toFloat())
-            bar.addView(fill, LinearLayout.LayoutParams(0, dp(8), part))
-            bar.addView(View(this), LinearLayout.LayoutParams(0, dp(8), 1f - part))
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8))
-            lp.topMargin = dp(8)
-            c1.addView(bar, lp)
-        }
-        val lt = label("", 13f, C.muted)
-        lt.setPadding(0, dp(10), 0, 0)
-        c1.addView(lt)
-        liveTv = lt
-        val h0 = d.optJSONArray("hist")
-        val td0 = h0?.optJSONArray(h0.length() - 1)?.let { it.optDouble(1) + it.optDouble(2) } ?: 0.0
-        setLive(lt, (d.optJSONArray("ips")?.length() ?: 0) + (d.optJSONArray("sips")?.length() ?: 0) + d.optInt("ssh"), 0.0, 0.0, td0, used)
+        val h = heroCard(d, kind)
+        hero = h
         val hist = d.optJSONArray("hist") ?: JSONArray()
-        val vals = DoubleArray(hist.length()) { i -> hist.optJSONArray(i)?.let { it.optDouble(1) + it.optDouble(2) } ?: 0.0 }
+        val ups = DoubleArray(hist.length()) { i -> hist.optJSONArray(i)?.optDouble(1) ?: 0.0 }
+        val vals = DoubleArray(hist.length()) { i -> ups[i] + (hist.optJSONArray(i)?.optDouble(2) ?: 0.0) }
+        setLive(h, (d.optJSONArray("ips")?.length() ?: 0) + (d.optJSONArray("sips")?.length() ?: 0) + d.optInt("ssh"), 0.0, 0.0, vals.lastOrNull() ?: 0.0, d.optDouble("used", 0.0))
+        actions(st)
         if (vals.isNotEmpty()) {
-            val t = label(getString(R.string.usage_30) + "  ·  " + getString(R.string.today) + " " + gb(vals.last()) + " GB", 12f, C.muted)
-            t.setPadding(0, dp(12), 0, dp(6))
-            c1.addView(t)
+            val c1 = card()
+            val r = LinearLayout(this)
+            r.gravity = android.view.Gravity.CENTER_VERTICAL
+            r.addView(label(getString(R.string.usage_30), 13f, C.muted, true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            r.addView(label("↓ " + getString(R.string.download_s), 12f, C.down, true))
+            r.addView(label("↑ " + getString(R.string.upload_s), 12f, C.up, true).also { it.setPaddingRelative(dp(10), 0, 0, 0) })
+            c1.addView(r)
             val ch = Bars(this)
             ch.values = vals
+            ch.ups = ups
             ch.labels = Array(hist.length()) { i -> dayLabel(hist.optJSONArray(i)?.optString(0) ?: "") }
-            c1.addView(ch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)))
+            c1.addView(ch, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)).also { it.topMargin = dp(8) })
         }
-
-        actions(st)
         conns = card(pane, getString(R.string.connected))
         drawConns(d)
 
@@ -303,7 +380,7 @@ class UserActivity : Base() {
             val ipv = label(ip, 14f, C.text, true)
             ipv.setTextIsSelectable(true)
             top.addView(ipv)
-            val pl = pill(how, C.green)
+            val pl = tagChip(how, Hue.how(how))
             val pll = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             pll.marginStart = dp(6)
             top.addView(pl, pll)

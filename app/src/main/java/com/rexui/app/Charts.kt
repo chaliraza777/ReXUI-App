@@ -15,8 +15,8 @@ class Line(ctx: Context) : View(ctx) {
         set(v) { field = v; invalidate() }
     var second: DoubleArray? = null
         set(v) { field = v; invalidate() }
-    var color = C.accent
-    var color2 = C.purple
+    var color = C.downLine
+    var color2 = C.up
     var fill = true
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()

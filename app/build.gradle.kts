@@ -3,7 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val vc = (System.getenv("RX_VC") ?: "1").toInt()
+// The version is in the file VERSION: "1.1.48-beta1" (test version) or "1.1.48" (public). A beta uses no public number,
+// and its code is lower than the one of its public version: 1.1.48-beta1 -> 48001, 1.1.48 -> 48999.
+val rxVersion = rootProject.file("VERSION").readText().trim()
+val rxCode = Regex("1\\.1\\.(\\d+)(?:-beta(\\d+))?").matchEntire(rxVersion)?.let { m ->
+    val beta = m.groupValues[2]
+    m.groupValues[1].toInt() * 1000 + (if (beta.isEmpty()) 999 else beta.toInt().also { require(it in 1..998) })
+} ?: error("VERSION must look like 1.1.48 or 1.1.48-beta1")
 
 android {
     namespace = "com.rexui.app"
@@ -12,8 +18,8 @@ android {
         applicationId = "com.rexui.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = vc
-        versionName = "1.1.$vc"
+        versionCode = rxCode
+        versionName = rxVersion
     }
     signingConfigs {
         create("rx") {

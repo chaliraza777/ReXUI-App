@@ -51,6 +51,8 @@ class PUser(val s: Server, o: JSONObject) {
             "dns" -> "DNS + V2Ray"
             else -> k
         }
+        /** The short name on a small tag. */
+        fun kindTag(k: String) = when (k) { "hy2" -> "UDP"; "dns" -> "DNS"; else -> kindName(k) }
         fun hasX(k: String) = k == "both" || k == "v2ray"
         fun hasPw(k: String) = k == "both" || k == "ssh" || k == "ovpn" || k == "hy2"
     }

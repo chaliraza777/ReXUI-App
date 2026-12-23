@@ -209,8 +209,7 @@
     <string name="crash_title">أُغلق التطبيق في المرة السابقة</string>
     <string name="theme">المظهر</string>
     <string name="theme_dark">داكن</string>
-    <string name="theme_light">فاتح</string>
-    <string name="theme_purple">بنفسجي</string>
+    <string name="theme_light">أبيض</string>
     <string name="hide_screen">إخفاء الشاشة</string>
     <string name="hide_screen_sub">لا لقطات شاشة، فارغ في التطبيقات الأخيرة</string>
     <string name="kick_all">طرد الكل</string>
@@ -472,5 +471,18 @@
     <string name="ib_was_real_flow">كان هذا Reality ولذلك بقي له منفذه الخاص، ويعمل هكذا أيضًا. لاستخدام المنفذ 443 اجعل المنفذ 443 وFlow على None وALPN على http/1.1.</string>
     <string name="ib_was_real">كان هذا Reality ولذلك بقي له منفذه الخاص، ويعمل هكذا أيضًا. لاستخدام المنفذ 443 اجعل المنفذ 443 وALPN على http/1.1.</string>
     <string name="ib_443">ضبط للمنفذ 443</string>
-    <string name="ib_443_ok">تم الضبط للمنفذ 443. احفظ، ثم يحدّث المستخدمون اشتراكهم.</string>
+    <string name="ib_443_ok">تم ضبط المنفذ 443 وTLS 1.2 / 1.3 وALPN والشهادة المثبّتة. احفظ، ثم يحدّث المستخدمون اشتراكهم.</string>
+    <string name="user_one">المستخدم</string>
+    <string name="of_gb">من %1$s GB</string>
+    <string name="bat_title">تنبيهات في وقتها</string>
+    <string name="bat_sub">قد يوقف هاتفك التطبيق لتوفير البطارية، فتتأخر التنبيهات والتذكيرات والتقارير والنسخ. اسمح للتطبيق بالعمل في الخلفية، فهو يستهلك القليل جدًا.</string>
+    <string name="bat_allow">السماح</string>
+    <string name="bat_ok">✓ مسموح: لن يوقف أندرويد التطبيق</string>
+    <string name="bat_more">شاومي وأوبو وفيفو وريلمي وهواوي: فعّل التشغيل التلقائي أيضًا. اضغط لفتح صفحة التطبيق</string>
+    <string name="cpu_title">من يستهلك المعالج</string>
+    <string name="cpu_sub">مباشر، نسبة من الخادم كله</string>
+    <string name="cpu_none">لا يوجد مستخدم يستهلك قدرًا ملحوظًا الآن.</string>
+    <string name="cpu_note">مستخدمو SSH يُقاسون فعليًا. ≈ تعني تقريبًا: مستخدمو V2Ray وUDP وOpenVPN يشتركون في برنامج واحد، فيُقسَّم استهلاكه حسب السرعة الحالية.</string>
+    <string name="cpu_other">النظام وغيره</string>
+    <string name="cpu_need">حدّث اللوحة إلى ReXUI 2.1.21 لرؤية هذا</string>
 </resources>

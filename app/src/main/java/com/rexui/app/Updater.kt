@@ -44,13 +44,19 @@ object Updater {
     /** "Test updates" in Settings: also offer the test versions (GitHub pre-releases). */
     fun testOn(c: Context) = Store.flag(c, "test_upd")
 
-    private val TAG = Regex("v\\d+\\.\\d+\\.(\\d+)")
+    private val TAG = Regex("v\\d+\\.\\d+\\.(\\d+)(?:-beta(\\d+))?")
+    /** v1.1.48-beta2 -> 48002, v1.1.48 -> 48999 (the same rule as in app/build.gradle.kts), so a beta is older than its public version. */
+    fun codeOf(tag: String): Long? = TAG.matchEntire(tag)?.let { m ->
+        val n = m.groupValues[1].toLongOrNull() ?: return null
+        val b = m.groupValues[2]
+        if (b.isEmpty()) n * 1000 + 999 else b.toLongOrNull()?.takeIf { it in 1..998 }?.let { n * 1000 + it }
+    }
     private fun apkOf(tag: String) = DL + tag + "/ReXUI-App-" + tag.removePrefix("v") + ".apk"
 
     /** One release from GitHub's answer; null = not a version of this app, or its APK is not there yet. */
     private fun rel(j: JSONObject, needApk: Boolean): Rel? {
         val tag = j.optString("tag_name")
-        val n = TAG.matchEntire(tag)?.groupValues?.get(1)?.toLongOrNull() ?: return null
+        val n = codeOf(tag) ?: return null
         if (j.optBoolean("draft")) return null
         var url = ""
         val a = j.optJSONArray("assets")
@@ -82,9 +88,8 @@ object Updater {
         if (r.code != 200) null else pickFeed(r.body)
     } catch (e: Exception) { null }
 
-    fun pickFeed(xml: String): Rel? = Regex("/chaliraza777/ReXUI-App/releases/tag/(v\\d+\\.\\d+\\.\\d+)\"").findAll(xml).map { it.groupValues[1] }
-        .maxByOrNull { TAG.matchEntire(it)!!.groupValues[1].toLong() }
-        ?.let { Rel(TAG.matchEntire(it)!!.groupValues[1].toLong(), it.removePrefix("v"), apkOf(it)) }
+    fun pickFeed(xml: String): Rel? = Regex("/chaliraza777/ReXUI-App/releases/tag/(v\\d+\\.\\d+\\.\\d+(?:-beta\\d+)?)\"").findAll(xml).map { it.groupValues[1] }
+        .mapNotNull { x -> codeOf(x)?.let { Rel(it, x.removePrefix("v"), apkOf(x), pre = "-beta" in x) } }.maxByOrNull { it.code }
 
     private const val DL = "https://github.com/chaliraza777/ReXUI-App/releases/download/"
     /** GitHub's API allows few checks per IP: the releases page tells the latest tag too. */
@@ -93,8 +98,8 @@ object Updater {
         c.connectTimeout = 8000; c.readTimeout = 8000; c.instanceFollowRedirects = false; c.setRequestProperty("User-Agent", "ReXUI-App")
         val loc = try { c.responseCode; c.getHeaderField("Location") ?: "" } finally { c.disconnect() }
         val tag = loc.substringAfter("/releases/tag/", "").substringBefore('?')
-        val n = tag.substringAfterLast('.').toLongOrNull()
-        if (n == null || !tag.matches(Regex("v\\d+\\.\\d+\\.\\d+"))) null
+        val n = codeOf(tag)
+        if (n == null || "-beta" in tag) null
         else Rel(n, tag.removePrefix("v"), apkOf(tag))
     } catch (e: Exception) { null }
 

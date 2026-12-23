@@ -4,51 +4,41 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import java.util.Locale
 
-/** App colours; set by the theme (dark, light, purple). */
+/** App colours; set by the theme (dark, white). */
 object C {
     var bg = 0; var card = 0; var card2 = 0; var line = 0; var text = 0; var muted = 0
     var accent = 0; var purple = 0; var teal = 0; var pink = 0; var green = 0; var red = 0; var amber = 0
     var nav = 0; var navOn = 0; var ripple = 0; var track = 0; var snack = 0; var sel = 0
     /** fill of buttons and chosen chips (white text on it), and the two ends of the big coloured card */
     var fill = 0; var hero1 = 0; var hero2 = 0
+    /** download and upload have the same colour everywhere: as text, and as a line or bar */
+    var down = 0; var up = 0; var downLine = 0
     var light = false
-    /** the Purple theme (dark with a purple-blue tint) */
-    var tint = false
     init { set(0) }
 
+    /** 1 = white, everything else = dark. The values are the ones of the panel, tested for reading. */
     fun set(t: Int) {
-        light = t == 1; tint = t == 2
-        teal = 0xFF14B8A6.toInt(); pink = 0xFFEC4899.toInt()
-        when (t) {
-            1 -> { // white
-                bg = 0xFFF6F6F7.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFF0F0F2.toInt(); line = 0xFFE7E7EA.toInt()
-                text = 0xFF111114.toInt(); muted = 0xFF67676F.toInt(); accent = 0xFF6D3DF0.toInt(); purple = 0xFF45454F.toInt()
-                green = 0xFF0E9F6E.toInt(); red = 0xFFDC3F4D.toInt(); amber = 0xFFC77700.toInt()
-                fill = accent; hero1 = 0xFF3E1FA8.toInt(); hero2 = 0xFF7C52F7.toInt()
-                nav = 0xFFFFFFFF.toInt(); navOn = accent; ripple = 0x1F000000; track = 0x12000000
-                snack = 0xFF1C1C20.toInt(); sel = 0xFFEAE2FE.toInt()
-            }
-            2 -> { // purple tint
-                bg = 0xFF0C0E1A.toInt(); card = 0xFF161929.toInt(); card2 = 0xFF212538.toInt(); line = 0xFF202438.toInt()
-                text = 0xFFECEDF8.toInt(); muted = 0xFF9095B2.toInt(); accent = 0xFF8B85FF.toInt(); purple = 0xFFF08BC4.toInt()
-                green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
-                fill = 0xFF5F57EE.toInt(); hero1 = 0xFF332B9E.toInt(); hero2 = 0xFF5A4BD8.toInt()
-                nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x14FFFFFF
-                snack = 0xFF262B45.toInt(); sel = 0xFF292C52.toInt()
-            }
-            else -> { // black
-                bg = 0xFF000000.toInt(); card = 0xFF111113.toInt(); card2 = 0xFF1E1E21.toInt(); line = 0xFF232326.toInt()
-                text = 0xFFF5F5F7.toInt(); muted = 0xFF98989F.toInt(); accent = 0xFFA78BFF.toInt(); purple = 0xFFD6D6DC.toInt()
-                green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
-                fill = 0xFF6D3DF0.toInt(); hero1 = 0xFF321A86.toInt(); hero2 = 0xFF6A40E8.toInt()
-                nav = card; navOn = accent; ripple = 0x22FFFFFF; track = 0x18FFFFFF
-                snack = 0xFF2A2A2F.toInt(); sel = 0xFF2A2145.toInt()
-            }
+        light = t == 1
+        if (light) {
+            bg = 0xFFF6F6F7.toInt(); card = 0xFFFFFFFF.toInt(); card2 = 0xFFF0F0F2.toInt(); line = 0xFFE4E4E9.toInt()
+            text = 0xFF111114.toInt(); muted = 0xFF5C5C65.toInt(); accent = 0xFF6D3DF0.toInt()
+            green = 0xFF087A50.toInt(); red = 0xFFC9303F.toInt(); amber = 0xFF955600.toInt()
+            down = 0xFF0B7A70.toInt(); downLine = 0xFF0D9F91.toInt(); pink = 0xFFBE185D.toInt()
+            fill = accent; hero1 = 0xFF3E1FA8.toInt(); hero2 = 0xFF7C52F7.toInt()
+            nav = 0xFFFFFFFF.toInt(); ripple = 0x1F000000; track = 0x12000000
+            snack = 0xFF1C1C20.toInt(); sel = 0xFFEAE2FE.toInt()
+        } else {
+            bg = 0xFF000000.toInt(); card = 0xFF151518.toInt(); card2 = 0xFF232328.toInt(); line = 0xFF34343C.toInt()
+            text = 0xFFF5F5F7.toInt(); muted = 0xFFB9B9C3.toInt(); accent = 0xFFA78BFF.toInt()
+            green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
+            down = 0xFF2DD4BF.toInt(); downLine = down; pink = 0xFFF472B6.toInt()
+            fill = 0xFF6D3DF0.toInt(); hero1 = 0xFF3E1FA8.toInt(); hero2 = 0xFF7C52F7.toInt()
+            nav = card; ripple = 0x22FFFFFF; track = 0x18FFFFFF
+            snack = 0xFF2E2E35.toInt(); sel = 0xFF2A2145.toInt()
         }
-        teal = accent
-        // deep enough for a white letter in every theme
-        (if (t == 2) intArrayOf(0xFF6D5AE6.toInt(), 0xFF0E9F6E.toInt(), 0xFF2F7FC1.toInt(), 0xFFC77700.toInt(), 0xFFC2416F.toInt(), 0xFF0F8F8A.toInt())
-        else intArrayOf(0xFF6D3DF0.toInt(), 0xFF6E6E7A.toInt(), 0xFF9468F5.toInt(), 0xFF4A4A56.toInt(), 0xFF4F2BB8.toInt(), 0xFF8A84A3.toInt())).copyInto(PAL)
+        navOn = accent; up = accent; purple = accent; teal = down
+        // chart slices: far apart from each other
+        intArrayOf(0xFF7C52F7.toInt(), downLine, 0xFFF59E0B.toInt(), 0xFF3B82F6.toInt(), 0xFFEC4899.toInt(), 0xFF7C8AA0.toInt()).copyInto(PAL)
     }
 }
 
@@ -170,7 +160,7 @@ fun grad(a: Int, b: Int, radius: Float): GradientDrawable {
     return g
 }
 
-/** Colours for avatars / chart slices. */
+/** Colours for chart slices. */
 val PAL = IntArray(6)
 
 fun Context.avatar(name: String, color: Int, sizeDp: Int = 34): android.widget.TextView {
@@ -383,4 +373,28 @@ fun Context.withEye(e: android.widget.EditText): android.view.View {
     }
     f.addView(b, android.widget.FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END))
     return f
+}
+
+
+/** A small tag in a colour of [Hue]: deep letters on a light tint, or light letters on a dark one. */
+fun Context.tagChip(text: String, p: Pair<Int, Int>?): android.widget.TextView {
+    val t = label(text, 11f, C.muted, true)
+    t.setPadding(dp(8), dp(2), dp(8), dp(2))
+    t.maxLines = 1
+    t.dress(p)
+    return t
+}
+fun android.widget.TextView.dress(p: Pair<Int, Int>?) {
+    val c = if (p == null) C.muted else if (C.light) p.second else p.first
+    setTextColor(c)
+    background = box(if (p == null) C.card2 else mix(C.card, c, if (C.light) 0.13f else 0.18f), context.dp(8).toFloat())
+}
+
+/** "↓ 1.4 Mbps  ↑ 1.6 Mbps" with each part in its own colour. */
+fun flows(down: Double, up: Double, gap: String = "  ", tail: String = ""): CharSequence {
+    val a = "↓ " + speed(down); val b = "↑ " + speed(up)
+    val s = android.text.SpannableStringBuilder(a + gap + b + tail)
+    s.setSpan(android.text.style.ForegroundColorSpan(C.down), 0, a.length, 0)
+    s.setSpan(android.text.style.ForegroundColorSpan(C.up), a.length + gap.length, a.length + gap.length + b.length, 0)
+    return s
 }

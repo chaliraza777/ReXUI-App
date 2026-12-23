@@ -136,12 +136,12 @@ class InboundsActivity : Base() {
         card.setPadding(dp(12), dp(12), dp(12), dp(12))
         val r = LinearLayout(this)
         r.gravity = Gravity.CENTER_VERTICAL
-        val p = label(x.optInt("port").toString(), 14f, if (on) C.text else C.muted, true)
+        val p = label(x.optInt("port").toString(), 14f, if (on) Color.WHITE else C.muted, true)
         p.gravity = Gravity.CENTER
         p.maxLines = 1
         p.minWidth = dp(56)
         p.setPadding(dp(6), 0, dp(6), 0)
-        p.background = box(C.card2, dp(14).toFloat())
+        p.background = if (on) solid(Hue.proto(x.optString("proto")), 14) else box(C.card2, dp(14).toFloat())
         r.addView(p, LinearLayout.LayoutParams(wrap, dp(44)))
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
@@ -155,9 +155,9 @@ class InboundsActivity : Base() {
         col.addView(n)
         val tags = FlowRow(this)
         tags.setPadding(0, dp(5), 0, 0)
-        tags.addView(pill(Ib.kind(x), C.accent))
-        Ib.secName(x).takeIf { it.isNotEmpty() }?.let { tags.addView(pill(it, C.muted)) }
-        if (x.optString("proto") != "tunnel") tags.addView(pill(getString(R.string.ib_users, x.optInt("users")), C.muted))
+        tags.addView(tagChip(Ib.kind(x), if (on) Hue.proto(x.optString("proto")) else null))
+        Ib.secName(x).takeIf { it.isNotEmpty() }?.let { tags.addView(tagChip(it, if (on) Hue.sec(x.optString("sec")) else null)) }
+        if (x.optString("proto") != "tunnel") tags.addView(tagChip(getString(R.string.ib_users, x.optInt("users")), null))
         col.addView(tags, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, wrap))
         r.addView(col, LinearLayout.LayoutParams(0, wrap, 1f))
         val sw = toggleView(on)

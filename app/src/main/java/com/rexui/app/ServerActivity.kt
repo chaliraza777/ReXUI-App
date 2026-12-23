@@ -50,7 +50,7 @@ class ServerActivity : Base() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     private var loaded = false
     override fun onResume() { super.onResume(); Store.get(this, s.id)?.let { s = it; title = it.name }; Lock.check(this) { load(loaded) } }   // the server may have been edited meanwhile
-    override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
+    override fun onDestroy() { super.onDestroy(); pool.shutdownNow(); cpuPool.shutdownNow() }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
         return super.onOptionsItemSelected(item)
@@ -77,6 +77,87 @@ class ServerActivity : Base() {
                 else try { loaded = true; show(st, hist, logs, ping?.toInt() ?: -1) } catch (e: Exception) { pane.addView(msg(e.toString(), C.red)) }
             }
         }
+    }
+
+    private var cpuBox: LinearLayout? = null
+    private var cpu: JSONObject? = null
+    /** 0 not asked yet, 1 the panel answers, 2 the panel is too old for it */
+    private var cpuKnown = 0
+    @Volatile private var cpuAsking = false
+    private var open = false
+    private val beat = android.os.Handler(android.os.Looper.getMainLooper())
+    private val cpuPool = newPool(1)   // its own line: it must not wait for a long update or backup
+    private val cpuTick = object : Runnable {
+        override fun run() {
+            if (cpuKnown == 2 || cpuBox == null) return
+            if (!cpuAsking) {
+                cpuAsking = true
+                cpuPool.execute {
+                    var old = false
+                    val j = try { Api.json(s, "api/cpu", JSONObject()) } catch (e: Net.Msg) { old = e.message == "bad request" || e.message == "HTTP 404"; null } catch (e: Throwable) { null }
+                    runOnUiThread {
+                        cpuAsking = false
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (old) cpuKnown = 2 else if (j != null && j.has("svc")) { cpuKnown = 1; cpu = j }
+                        drawCpu()
+                    }
+                }
+            }
+            beat.postDelayed(this, 6000)
+        }
+    }
+    override fun onPostResume() { super.onPostResume(); open = true; beat.removeCallbacks(cpuTick); if (cpuBox != null) beat.post(cpuTick) }
+    override fun onPause() { super.onPause(); open = false; beat.removeCallbacks(cpuTick) }
+
+    private fun drawCpu() {
+        val c = cpuBox ?: return
+        c.removeAllViews()
+        val top = LinearLayout(this)
+        top.gravity = Gravity.CENTER_VERTICAL
+        top.addView(tile("🧠", 23, C.accent, 12), LinearLayout.LayoutParams(dp(38), dp(38)))
+        val tc = LinearLayout(this)
+        tc.orientation = LinearLayout.VERTICAL
+        tc.setPadding(dp(11), 0, dp(8), 0)
+        tc.addView(label(getString(R.string.cpu_title), 15f, C.text, true))
+        tc.addView(label(getString(R.string.cpu_sub), 12f, C.muted))
+        top.addView(tc, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        c.addView(top)
+        val j = cpu
+        fun note(t: Int) = c.addView(label(getString(t), 13f, C.muted).also { it.setPadding(0, dp(10), 0, 0) })
+        if (cpuKnown == 2) { note(R.string.cpu_need); return }
+        if (j == null) { note(R.string.checking); return }
+        fun head(t: Int) = c.addView(label(getString(t), 13f, C.muted, true).also { it.setPadding(0, dp(12), 0, dp(2)) })
+        fun rows(a: JSONArray?): List<JSONArray> = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONArray(it) }
+        val us = rows(j.optJSONArray("users")); val sv = rows(j.optJSONArray("svc"))
+        if (sv.isNotEmpty()) top.addView(label(String.format(Locale.US, "%.0f%%", sv.sumOf { it.optDouble(1, 0.0) }.coerceAtMost(100.0)), 19f, C.accent, true))
+        fun line(v: Double, max: Double, col: Pair<Int, Int>, name: String, tag: String, about: Boolean, big: Boolean, go: (() -> Unit)?) {
+            val r = LinearLayout(this)
+            r.gravity = Gravity.CENTER_VERTICAL
+            r.setPadding(0, dp(7), 0, dp(7))
+            if (big) r.addView(avatar(name, 0, 34).also { it.background = solid(col, 17) })
+            val m = LinearLayout(this)
+            m.orientation = LinearLayout.VERTICAL
+            m.setPadding(if (big) dp(11) else 0, 0, dp(10), 0)
+            val n = LinearLayout(this)
+            n.gravity = Gravity.CENTER_VERTICAL
+            n.addView(label(name, 14f, C.text, true).also { it.maxLines = 1; it.ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (tag.isNotEmpty()) n.addView(tagChip(tag, col), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.marginStart = dp(7) })
+            m.addView(n, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            m.addView(pbar(if (max > 0) v / max else 0.0, mix(col.first, col.second, 0.45f), 6), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).also { it.topMargin = dp(5) })
+            r.addView(m, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            r.addView(label((if (about) "≈ " else "") + String.format(Locale.US, "%.1f%%", v), 14f, C.text, true).also { it.gravity = Gravity.END; it.minWidth = dp(58) })
+            if (go != null) { r.background = press(C.card, dp(12).toFloat()); r.setOnClickListener { go() } }
+            c.addView(r)
+        }
+        head(R.string.users)
+        if (us.isEmpty()) c.addView(label(getString(R.string.cpu_none), 13f, C.muted).also { it.setPadding(0, dp(4), 0, 0) })
+        val mu = us.maxOfOrNull { it.optDouble(2, 0.0) } ?: 0.0
+        for (u in us) { val n = u.optString(0); val k = u.optString(1)
+            line(u.optDouble(2, 0.0), mu, Hue.how(k), n, if (k == "UDP Custom") "UDP" else k, u.optInt(3) == 1, true) { startActivity(Intent(this, UserActivity::class.java).putExtra("server", s.id).putExtra("name", n)) } }
+        head(R.string.services)
+        val ms = sv.maxOfOrNull { it.optDouble(1, 0.0) } ?: 0.0
+        for (x in sv) { val n = x.optString(0); line(x.optDouble(1, 0.0), ms, Hue.program(n), if (n == "System and other") getString(R.string.cpu_other) else n, "", false, false, null) }
+        c.addView(label(getString(R.string.cpu_note), 12f, C.muted).also { it.setPadding(0, dp(8), 0, 0) })
     }
 
     private fun restartSvc(unit: String, name: String) {
@@ -239,7 +320,7 @@ class ServerActivity : Base() {
             val ms = pl.map { it.second }
             cp.addView(label(getString(R.string.ping_sum, ms.average().toInt(), ms.minOrNull() ?: 0, ms.maxOrNull() ?: 0), 12f, C.muted))
             val ln = Line(this)
-            ln.color = C.teal
+            ln.color = C.accent
             ln.values = ms.map { it.toDouble() }.toDoubleArray()
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90))
             lp.topMargin = dp(8)
@@ -254,7 +335,7 @@ class ServerActivity : Base() {
 
         // ---- status ----
         val c1 = card(pane, getString(R.string.status))
-        val cpu = st.optDouble("cpu", 0.0)
+        val cpu = st.optDouble("cpu", 0.0)   // of the last 5 seconds
         val ram = st.optJSONArray("ram")
         val ru = ram?.optDouble(0) ?: 0.0; val rt = ram?.optDouble(1) ?: 0.0
         val disk = st.optJSONArray("disk")
@@ -264,14 +345,24 @@ class ServerActivity : Base() {
         stat(r1, getString(R.string.uptime), uptime(st.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0), "", C.text)
         val r2 = row(c1)
         stat(r2, getString(R.string.cpu), String.format(Locale.US, "%.0f%%", cpu), "", C.accent, cpu / 100)
-        stat(r2, getString(R.string.ram), if (rt > 0) String.format(Locale.US, "%.0f%%", ru * 100 / rt) else "–", size(ru) + " / " + size(rt), C.purple, if (rt > 0) ru / rt else 0.0)
+        stat(r2, getString(R.string.ram), if (rt > 0) String.format(Locale.US, "%.0f%%", ru * 100 / rt) else "–", size(ru) + " / " + size(rt), gaugeColors()[1], if (rt > 0) ru / rt else 0.0)
         val r3 = row(c1)
-        stat(r3, getString(R.string.disk), if (dt > 0) String.format(Locale.US, "%.0f%%", du * 100 / dt) else "–", size(du) + " / " + size(dt), C.teal, if (dt > 0) du / dt else 0.0)
+        stat(r3, getString(R.string.disk), if (dt > 0) String.format(Locale.US, "%.0f%%", du * 100 / dt) else "–", size(du) + " / " + size(dt), C.downLine, if (dt > 0) du / dt else 0.0)
         val ua = st.optJSONArray("users")
         stat(r3, getString(R.string.users), (st.optJSONArray("online")?.length() ?: 0).toString() + " / " + (ua?.length() ?: 0), getString(R.string.online), C.green)
         val r4 = row(c1)
-        stat(r4, "↓ " + getString(R.string.download_s), speed(st.optDouble("rx", 0.0)), "", C.accent)
-        stat(r4, "↑ " + getString(R.string.upload_s), speed(st.optDouble("tx", 0.0)), "", C.purple)
+        stat(r4, "↓ " + getString(R.string.download_s), speed(st.optDouble("rx", 0.0)), "", C.down)
+        stat(r4, "↑ " + getString(R.string.upload_s), speed(st.optDouble("tx", 0.0)), "", C.up)
+
+        // ---- who uses the CPU (panel 2.1.21 and newer), asked again every 6 seconds while the screen is open ----
+        cpuBox = null
+        if (cached == 0L) {
+            val c = card(pane)
+            cpuBox = c
+            drawCpu()
+            beat.removeCallbacks(cpuTick)
+            if (open) beat.post(cpuTick)
+        }
 
         // ---- today's traffic by hour ----
         val days = st.optJSONObject("stats")?.optJSONArray("days") ?: JSONArray()
@@ -295,6 +386,7 @@ class ServerActivity : Base() {
             val off = days.length() - n30
             val b30 = Bars(this)
             b30.values = DoubleArray(n30) { dayTotal(off + it) }
+            b30.ups = DoubleArray(n30) { days.optJSONArray(off + it)?.optDouble(2) ?: 0.0 }
             b30.labels = Array(n30) { dayLabel(days.optJSONArray(off + it)?.optString(0) ?: "") }
             c2.addView(label(getString(R.string.usage_30), 11f, C.muted).also { it.setPadding(0, dp(10), 0, 0) })
             c2.addView(b30, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(130)))
@@ -304,17 +396,17 @@ class ServerActivity : Base() {
             val rx = hist.optJSONArray("rx") ?: JSONArray()
             val tx = hist.optJSONArray("tx") ?: JSONArray()
             val now = System.currentTimeMillis() / 1000
-            val hours = DoubleArray(24)
+            val hours = DoubleArray(24); val hup = DoubleArray(24)
             var last = 0L
             for (i in 0 until t.length()) {
                 val ts = t.optLong(i)
                 val k = Math.floorDiv(ts - (now - 86400), 3600L).toInt()
                 val gap = if (last > 0) (ts - last).coerceIn(1, 600) else 60
                 last = ts
-                if (k in 0..23) hours[k] += (rx.optDouble(i, 0.0) + tx.optDouble(i, 0.0)) * gap
+                if (k in 0..23) { hours[k] += (rx.optDouble(i, 0.0) + tx.optDouble(i, 0.0)) * gap; hup[k] += tx.optDouble(i, 0.0) * gap }
             }
             val b = Bars(this)
-            b.values = hours
+            b.values = hours; b.ups = hup
             val hf = java.text.SimpleDateFormat("HH:00", Locale.US)
             b.labels = Array(24) { k -> hf.format(java.util.Date((now - 86400 + k * 3600L) * 1000)) }
             c2.addView(label(getString(R.string.last_24h), 11f, C.muted).also { it.setPadding(0, dp(10), 0, 0) })
@@ -334,8 +426,8 @@ class ServerActivity : Base() {
                 val c3 = card(pane, getString(R.string.speed_24h))
                 val lg = label("", 12f, C.muted)
                 lg.text = "● ↓ " + speed(dn.maxOrNull() ?: 0.0) + " max     "
-                lg.setTextColor(C.accent)
-                val lg2 = label("● ↑ " + speed(up.maxOrNull() ?: 0.0) + " max", 12f, C.purple)
+                lg.setTextColor(C.down)
+                val lg2 = label("● ↑ " + speed(up.maxOrNull() ?: 0.0) + " max", 12f, C.up)
                 val lr = LinearLayout(this)
                 lr.addView(lg); lr.addView(lg2)
                 c3.addView(lr)

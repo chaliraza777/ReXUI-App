@@ -209,8 +209,7 @@
     <string name="crash_title">برنامه دفعه قبل بسته شد</string>
     <string name="theme">پوسته</string>
     <string name="theme_dark">تیره</string>
-    <string name="theme_light">روشن</string>
-    <string name="theme_purple">بنفش</string>
+    <string name="theme_light">سفید</string>
     <string name="hide_screen">مخفی کردن صفحه</string>
     <string name="hide_screen_sub">بدون اسکرین‌شات، خالی در برنامه‌های اخیر</string>
     <string name="kick_all">قطع همه</string>
@@ -472,5 +471,18 @@
     <string name="ib_was_real_flow">این اینباند Reality بود و هنوز پورت خودش را دارد. همین‌طور هم کار می‌کند. برای پورت 443، پورت را 443، Flow را None و ALPN را http/1.1 بگذارید.</string>
     <string name="ib_was_real">این اینباند Reality بود و هنوز پورت خودش را دارد. همین‌طور هم کار می‌کند. برای پورت 443، پورت را 443 و ALPN را http/1.1 بگذارید.</string>
     <string name="ib_443">تنظیم برای پورت 443</string>
-    <string name="ib_443_ok">برای پورت 443 تنظیم شد. ذخیره کنید، سپس کاربران اشتراک خود را به‌روز کنند.</string>
+    <string name="ib_443_ok">پورت 443، TLS 1.2 / 1.3، ALPN و گواهی پین‌شده تنظیم شدند. ذخیره کنید، سپس کاربران اشتراک خود را به‌روز کنند.</string>
+    <string name="user_one">کاربر</string>
+    <string name="of_gb">از %1$s گیگ</string>
+    <string name="bat_title">هشدارها به‌موقع</string>
+    <string name="bat_sub">گوشی برای صرفه‌جویی در باتری ممکن است برنامه را بخواباند. آن‌وقت هشدارها، یادآوری‌ها، گزارش‌ها و پشتیبان‌ها دیر می‌رسند. اجازه دهید برنامه در پس‌زمینه کار کند؛ باتری خیلی کمی مصرف می‌کند.</string>
+    <string name="bat_allow">اجازه دادن</string>
+    <string name="bat_ok">✓ مجاز است: اندروید برنامه را نمی‌خواباند</string>
+    <string name="bat_more">شیائومی، اوپو، ویوو، ریلمی، هواوی: Autostart را هم روشن کنید. برای باز کردن صفحهٔ برنامه بزنید</string>
+    <string name="cpu_title">چه کسی از پردازنده استفاده می‌کند</string>
+    <string name="cpu_sub">زنده، درصد از کل سرور</string>
+    <string name="cpu_none">اکنون هیچ کاربری سهم محسوسی ندارد.</string>
+    <string name="cpu_note">کاربران SSH دقیق اندازه‌گیری می‌شوند. ≈ یعنی نزدیک، نه دقیق: کاربران V2Ray، UDP و OpenVPN یک برنامهٔ مشترک دارند و مصرف آن بر اساس سرعت لحظه‌ای تقسیم می‌شود.</string>
+    <string name="cpu_other">سیستم و سایر موارد</string>
+    <string name="cpu_need">برای دیدن این بخش پنل را به ReXUI 2.1.21 به‌روز کنید</string>
 </resources>

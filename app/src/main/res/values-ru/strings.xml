@@ -209,8 +209,7 @@
     <string name="crash_title">Приложение закрылось в прошлый раз</string>
     <string name="theme">Тема</string>
     <string name="theme_dark">Тёмная</string>
-    <string name="theme_light">Светлая</string>
-    <string name="theme_purple">Фиолетовая</string>
+    <string name="theme_light">Белая</string>
     <string name="hide_screen">Скрывать экран</string>
     <string name="hide_screen_sub">Без скриншотов, пусто в недавних</string>
     <string name="kick_all">Отключить всех</string>
@@ -472,5 +471,18 @@
     <string name="ib_was_real_flow">Это был инбаунд Reality, поэтому у него остался свой порт. Так он тоже работает. Для порта 443 поставьте порт 443, Flow None и ALPN http/1.1.</string>
     <string name="ib_was_real">Это был инбаунд Reality, поэтому у него остался свой порт. Так он тоже работает. Для порта 443 поставьте порт 443 и ALPN http/1.1.</string>
     <string name="ib_443">Настроить для порта 443</string>
-    <string name="ib_443_ok">Настроено для порта 443. Сохраните, затем пользователи обновят подписку.</string>
+    <string name="ib_443_ok">Порт 443, TLS 1.2 / 1.3, ALPN и закреплённый сертификат настроены. Сохраните, затем пользователи обновят подписку.</string>
+    <string name="user_one">Пользователь</string>
+    <string name="of_gb">из %1$s ГБ</string>
+    <string name="bat_title">Уведомления вовремя</string>
+    <string name="bat_sub">Чтобы беречь батарею, телефон может усыплять приложение. Тогда уведомления, напоминания, отчёты и копии приходят с опозданием. Разрешите работу в фоне: батарея почти не расходуется.</string>
+    <string name="bat_allow">Разрешить</string>
+    <string name="bat_ok">✓ Разрешено: Android не усыпляет приложение</string>
+    <string name="bat_more">Xiaomi, Oppo, Vivo, Realme, Huawei: включите ещё автозапуск. Нажмите, чтобы открыть страницу приложения</string>
+    <string name="cpu_title">Кто нагружает процессор</string>
+    <string name="cpu_sub">Сейчас, в процентах от всего сервера</string>
+    <string name="cpu_none">Сейчас ни один пользователь заметно не нагружает.</string>
+    <string name="cpu_note">Пользователи SSH измеряются точно. ≈ значит примерно: у V2Ray, UDP и OpenVPN одна общая программа, её нагрузка делится по текущей скорости.</string>
+    <string name="cpu_other">Система и прочее</string>
+    <string name="cpu_need">Обновите панель до ReXUI 2.1.21, чтобы видеть это</string>
 </resources>

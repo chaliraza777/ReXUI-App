@@ -225,8 +225,8 @@ class OnlineActivity : Base() {
         sum.orientation = LinearLayout.HORIZONTAL
         tile(sum, users.toString(), getString(R.string.users), C.green)
         tile(sum, devs.toString(), getString(R.string.devices), C.accent)
-        tile(sum, codes.toSet().size.toString(), getString(R.string.countries), C.purple)
-        tile(sum, now, getString(R.string.now_speed), C.teal)
+        tile(sum, codes.toSet().size.toString(), getString(R.string.countries), C.amber)
+        tile(sum, now, getString(R.string.now_speed), C.down)
         sumBox.addView(sum)
         if (codes.isNotEmpty()) {
             val fr = FlowRow(this)
@@ -249,8 +249,8 @@ class OnlineActivity : Base() {
         (c.parent as? ViewGroup)?.removeView(c)
         c.background = press(C.card, dp(20).toFloat(), if (u.km > 0) C.amber else C.line, 1)
         c.setOnClickListener { startActivity(Intent(this, UserActivity::class.java).putExtra("server", u.s.id).putExtra("name", u.name)) }
-        val down = label("↓ " + speed(u.down), 12f, C.green, true)
-        val up = label("↑ " + speed(u.up), 12f, C.accent, true)
+        val down = label("↓ " + speed(u.down), 12f, C.down, true)
+        val up = label("↑ " + speed(u.up), 12f, C.up, true)
         fillCard(c, u, down, up)
         cards[k] = Card(sig, c, down, up)
         return c
@@ -260,7 +260,7 @@ class OnlineActivity : Base() {
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
         top.gravity = Gravity.CENTER_VERTICAL
-        top.addView(avatar(u.name, PAL[Math.floorMod(u.name.hashCode(), PAL.size)], 38))
+        top.addView(avatar(u.name, 0, 38).also { it.background = solid(Hue.kind(u.kind), 19) })
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.setPadding(dp(10), 0, dp(6), 0)
@@ -291,7 +291,7 @@ class OnlineActivity : Base() {
             val l1 = LinearLayout(this)
             l1.gravity = Gravity.CENTER_VERTICAL
             l1.addView(label(x.ip.ifEmpty { "UDP" }, 13f, C.text, true))
-            val pl = pill(x.how, C.green)
+            val pl = tagChip(x.how, Hue.how(x.how))
             val pll = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             pll.marginStart = dp(6)
             l1.addView(pl, pll)

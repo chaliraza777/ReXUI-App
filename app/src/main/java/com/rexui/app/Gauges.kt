@@ -62,9 +62,12 @@ class Ring(c: Context) : View(c) {
     }
 }
 
+/** The colours of the three gauges. Amber and red stay free: they mean "high". */
+fun gaugeColors() = listOf(C.accent, 0xFF3B82F6.toInt(), C.downLine)
+
 /**
  * Live traffic: one line, or two (download and upload). It keeps flowing at the speed of time, a little behind the newest number,
- * so a late answer never makes it stop or jump. All servers share one scale (like the speedometer), so the higher line is the busier server.
+ * so a late answer never makes it stop or jump. With [scaled] a server has its own scale, written in the corner, so a quiet server is read as easily as a busy one.
  * [period] = seconds between two numbers, [seen] = how many of them fit in the width.
  */
 class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 13, private val alone: Boolean = false) : View(c) {
@@ -74,12 +77,15 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
     var fillAlpha = 0x38
     /** a dot at the newest number, and a thin line at zero */
     var dots = false
+    /** own scale of this line, with its top as text ("500 Mbps") */
+    var scaled = false
     private var who = ""
     private var v = listOf<Pair<Double, Double>>()
     private var two = false
     private var base = 0          // running number of v[0]
     private var head = 0f         // running number shown at the right edge now
     private var top = TOP
+    private var fresh = true
     private var at = 0L
     private val d = c.resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -92,7 +98,7 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         val now = one.mapIndexed { i, x -> x to (second?.getOrNull(i) ?: 0.0) }
         if (key == who && now == v) return
         val step = if (key != who || v.isEmpty()) -1 else (0 until v.size).firstOrNull { k -> now.size >= v.size - k && (0 until v.size - k).all { v[k + it] == now[it] } } ?: -1
-        if (step < 0) { base = 0; head = (now.size - 1).toFloat(); at = 0L }
+        if (step < 0) { base = 0; head = (now.size - 1).toFloat(); at = 0L; if (key != who) fresh = true }
         else base += step
         who = key; v = now
         val last = base + v.size - 1
@@ -101,7 +107,15 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         invalidate()
     }
 
-    private fun part(x: Double) = (Math.log(1 + maxOf(0.0, x) / LOW) / Math.log(1 + top / LOW)).coerceIn(0.0, 1.0).toFloat()
+    /** 0.2, 0.5, 1, 2, 5, 10 ... Mbps: the first round number above [bps] (bytes per second). */
+    private fun round(bps: Double): Double {
+        val m = maxOf(bps * 8 / 1e6 * 1.12, 0.15)
+        var k = Math.pow(10.0, Math.floor(Math.log10(m)))
+        for (f in doubleArrayOf(1.0, 2.0, 5.0, 10.0)) if (m <= k * f) { k *= f; break }
+        return k * 1e6 / 8
+    }
+
+    private fun part(x: Double) = if (scaled) (maxOf(0.0, x) / top).coerceIn(0.0, 1.0).toFloat() else (Math.log(1 + maxOf(0.0, x) / LOW) / Math.log(1 + top / LOW)).coerceIn(0.0, 1.0).toFloat()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -115,12 +129,17 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         val lag = last - head
         if (lag > 0f) head = minOf(last, head + dt / period * (1f + 0.8f * (lag - 1.2f)).coerceIn(0f, 2.5f))
         val mine = v.takeLast(seen + 3).maxOfOrNull { maxOf(it.first, it.second) } ?: 0.0
-        val want = maxOf(TOP, mine, if (alone) 0.0 else peaks.values.maxOrNull() ?: 0.0)
+        val want = if (scaled) round(mine) else maxOf(TOP, mine, if (alone) 0.0 else peaks.values.maxOrNull() ?: 0.0)
+        if (scaled && fresh) { top = want; fresh = false }   // a new server starts on its own scale
         top += (want - top) * minOf(1.0, dt * 2.0)
 
         if (dots) { p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = C.line; path.reset(); path.moveTo(0f, h - d); path.lineTo(w, h - d); canvas.drawPath(path, p) }
+        if (scaled) {   // half and top of the scale
+            for (q in floatArrayOf(0.5f, 1f)) { val y = (h - 3 * d) - q * (h - 7 * d); path.reset(); path.moveTo(0f, y); path.lineTo(w, y); canvas.drawPath(path, p) }
+        }
         if (two) line(canvas, w, h, color2) { it.second }
         line(canvas, w, h, color) { it.first }
+        if (scaled) { p.style = Paint.Style.FILL; p.color = C.muted; p.textSize = 9.5f * d; p.textAlign = Paint.Align.LEFT; p.isFakeBoldText = true; canvas.drawText(speed(want), 2 * d, 14 * d, p); p.isFakeBoldText = false }
         if (last - head > 0.005f || Math.abs(want - top) > want * 0.01) postInvalidateOnAnimation() else at = 0L
     }
 
@@ -178,7 +197,7 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
 }
 
 /** First letter of a user with his data use as a ring around it. */
-class UserBadge(c: Context) : View(c) {
+class UserBadge(c: Context, private val onColour: Boolean = false) : View(c) {
     private var letter = ""; private var color = 0; private var part = -1f; private var ring = 0
     private val d = c.resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -197,7 +216,7 @@ class UserBadge(c: Context) : View(c) {
         p.style = Paint.Style.STROKE
         p.strokeCap = Paint.Cap.ROUND
         p.strokeWidth = 3 * d
-        p.color = C.card2
+        p.color = if (onColour) 0x40FFFFFF else C.card2
         canvas.drawCircle(cx, cy, rad, p)
         if (part >= 0.005f) { p.color = ring; r.set(cx - rad, cy - rad, cx + rad, cy + rad); canvas.drawArc(r, -90f, 360f * part.coerceIn(0.02f, 1f), false, p) }
         p.style = Paint.Style.FILL
@@ -236,7 +255,7 @@ class Meter(c: Context, private val m: MeterAt, private val unit: String, privat
         p.strokeWidth = (if (small) 8 else 12) * d
         p.color = C.card2
         canvas.drawArc(r, FROM, SWEEP, false, p)
-        p.color = C.accent
+        p.color = if (unit.contains('↓')) C.downLine else C.accent   // the colours of download and upload
         val part = part(m.shown)
         if (part > 0.004f) canvas.drawArc(r, FROM, SWEEP * part, false, p)
         p.style = Paint.Style.FILL

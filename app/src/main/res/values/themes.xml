@@ -8,7 +8,7 @@
         <item name="colorPrimary">#000000</item>
         <item name="colorPrimaryDark">#000000</item>
         <item name="colorAccent">#A78BFF</item>
-        <item name="colorControlNormal">#6A6A72</item>
+        <item name="colorControlNormal">#9A9AA5</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">#000000</item>
         <item name="android:navigationBarColor">#000000</item>
@@ -20,10 +20,10 @@
     <style name="RX.Dialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:windowBackground">@drawable/dlg_dark</item>
         <item name="colorAccent">#A78BFF</item>
-        <item name="colorControlNormal">#6A6A72</item>
+        <item name="colorControlNormal">#9A9AA5</item>
         <item name="android:textColorPrimary">#F5F5F7</item>
-        <item name="android:textColorSecondary">#98989F</item>
-        <item name="android:textColorHint">#77777F</item>
+        <item name="android:textColorSecondary">#B9B9C3</item>
+        <item name="android:textColorHint">#9A9AA5</item>
         <item name="buttonBarPositiveButtonStyle">@style/RX.Btn</item>
         <item name="buttonBarNegativeButtonStyle">@style/RX.Btn.Neg</item>
         <item name="buttonBarNeutralButtonStyle">@style/RX.Btn.Neg</item>
@@ -37,22 +37,6 @@
     <style name="RX.Btn.Neg">
         <item name="android:textStyle">normal</item>
         <item name="android:textColor">?android:attr/textColorSecondary</item>
-    </style>
-
-    <!-- Purple -->
-    <style name="Theme.RX.Purple">
-        <item name="colorPrimary">#0C0E1A</item>
-        <item name="colorPrimaryDark">#0C0E1A</item>
-        <item name="colorAccent">#8B85FF</item>
-        <item name="android:windowBackground">@color/bg_purple</item>
-        <item name="android:statusBarColor">#0C0E1A</item>
-        <item name="android:navigationBarColor">#0C0E1A</item>
-        <item name="alertDialogTheme">@style/RX.Dialog.Purple</item>
-    </style>
-    <color name="bg_purple">#0C0E1A</color>
-    <style name="RX.Dialog.Purple">
-        <item name="android:windowBackground">@drawable/dlg_purple</item>
-        <item name="colorAccent">#8B85FF</item>
     </style>
 
     <!-- Light -->
@@ -72,7 +56,7 @@
         <item name="android:windowBackground">@drawable/dlg_light</item>
         <item name="colorAccent">#6D3DF0</item>
         <item name="android:textColorPrimary">#111114</item>
-        <item name="android:textColorSecondary">#67676F</item>
+        <item name="android:textColorSecondary">#5C5C65</item>
         <item name="buttonBarPositiveButtonStyle">@style/RX.Btn</item>
         <item name="buttonBarNegativeButtonStyle">@style/RX.Btn.Neg</item>
         <item name="buttonBarNeutralButtonStyle">@style/RX.Btn.Neg</item>

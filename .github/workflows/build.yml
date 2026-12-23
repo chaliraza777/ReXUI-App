@@ -12,10 +12,30 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Version
+        id: v
+        # from the file VERSION: 1.1.48-beta1 goes with [prerelease], 1.1.48 with [release]
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          V=$(tr -d ' \r\n' < VERSION)
+          [[ "$V" =~ ^1\.1\.[0-9]+(-beta[0-9]+)?$ ]] || { echo "::error::VERSION is not like 1.1.48 or 1.1.48-beta1"; exit 1; }
+          case "$MSG" in
+            *"[prerelease]"*) [[ "$V" == *-beta* ]] || { echo "::error::a test version needs a -beta number in VERSION"; exit 1; }; REL=1;;
+            *"[release]"*) [[ "$V" != *-beta* ]] || { echo "::error::a public version must not be a -beta"; exit 1; }; REL=1;;
+            *) REL=0;;
+          esac
+          if [ $REL = 1 ] && gh api "repos/$R/git/ref/tags/v$V" > /dev/null 2>&1; then echo "::error::v$V is already published: raise the number in VERSION"; exit 1; fi
+          echo "v=$V" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v6
         with:
@@ -30,7 +50,6 @@ jobs:
       - name: Build (signed)
         env:
           SK: ${{ secrets.SIGNING_KEY }}
-          RX_VC: ${{ github.run_number }}
         run: |
           # no key = no build: an APK is never signed with another key
           if [ -z "$SK" ]; then echo "::error::SIGNING_KEY secret is missing: build stopped"; exit 1; fi
@@ -44,11 +63,11 @@ jobs:
       - name: Rename
         run: |
           mkdir out
-          cp app/build/outputs/apk/release/*.apk "out/ReXUI-App-1.1.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/*.apk "out/ReXUI-App-${{ steps.v.outputs.v }}.apk"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ReXUI-App-1.1.${{ github.run_number }}
+          name: ReXUI-App-${{ steps.v.outputs.v }}
           path: out/*.apk
 
   release:
@@ -67,13 +86,13 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: ReXUI-App-1.1.${{ github.run_number }}
+          name: ReXUI-App-${{ needs.build.outputs.v }}
           path: out
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: ReXUI App 1.1.${{ github.run_number }}
+          tag_name: v${{ needs.build.outputs.v }}
+          name: ReXUI App ${{ needs.build.outputs.v }}
           files: out/*.apk
           body_path: WHATSNEW.md
           prerelease: ${{ contains(github.event.head_commit.message, '[prerelease]') }}

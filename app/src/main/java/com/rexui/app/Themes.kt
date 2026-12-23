@@ -5,9 +5,9 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 
-/** 0 dark, 1 light, 2 purple. One tap on the header button goes to the next one. */
+/** 0 dark, 1 white, 3 like the phone. One tap on the header button goes to the other one. (2 was Purple: it is Dark now.) */
 object Themes {
-    fun get(c: Context) = c.getSharedPreferences("rexui", Context.MODE_PRIVATE).getInt("theme", 3)   // new installs follow the phone (dark / light)
+    fun get(c: Context) = c.getSharedPreferences("rexui", Context.MODE_PRIVATE).getInt("theme", 3).let { if (it == 2) 0 else it }   // new installs follow the phone
     /** 4: theme 3 = follow the phone (dark or light). */
     fun effective(c: Context): Int {
         val t = get(c)
@@ -15,13 +15,13 @@ object Themes {
         val night = (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         return if (night) 0 else 1
     }
-    fun style(t: Int) = when (t) { 1 -> R.style.Theme_RX_Light; 2 -> R.style.Theme_RX_Purple; else -> R.style.Theme_RX }
+    fun style(t: Int) = if (t == 1) R.style.Theme_RX_Light else R.style.Theme_RX
     fun next(c: Context) {
-        val t = (minOf(get(c), 2) + 1) % 3
+        val t = if (effective(c) == 1) 0 else 1
         c.getSharedPreferences("rexui", Context.MODE_PRIVATE).edit().putInt("theme", t).apply()
         C.set(t)
     }
-    fun name(c: Context, t: Int) = c.getString(when (t) { 1 -> R.string.theme_light; 2 -> R.string.theme_purple; 3 -> R.string.theme_auto; else -> R.string.theme_dark })
+    fun name(c: Context, t: Int) = c.getString(when (t) { 1 -> R.string.theme_light; 3 -> R.string.theme_auto; else -> R.string.theme_dark })
 }
 
 /** Every screen: the chosen theme, and no screenshots / recent-apps preview when "Hide screen" is on. */

@@ -1,21 +1,14 @@
 **New**
-- Inbounds in the app: list with on / off, add, edit, clone, order and delete, with the same options as the panel (Basics, Stream, Security, Sniffing, Advanced). A free port is picked for you, and Reality targets can be checked and found. Open it from a server: Inbounds
-- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint. Solid 3D icons, each in its own colour, the same on every screen
-- Servers: a big card with today's traffic and live speed, and new server cards with round CPU, RAM and disk gauges and a live download and upload line
-- Trial: a V2Ray trial asks which inbounds to give, so it gets only the ones you tick. The time left is shown in hours and minutes
-- Add user: you pick the inbounds yourself, with "Select all" and "Clear all"
-- Edit inbound: going from Reality to TLS shows what to change for port 443, with a button that does it
-- Speed test: a speedometer in Mbps (up to 10G) that moves live, and a small one for each server when you test them all
-- Daily report on time by this phone's clock, from midnight to midnight
-- Test updates: a switch in Settings, About, for those who want new versions early
+- New colours in the whole app, the same as in the panel: download is green, upload is purple, and every user type and protocol has its own colour. Grey texts are easier to read
+- Two themes: White and Dark, or Auto to follow the phone
+- Users: all users of a server are in one card, with the type next to the name
+- User screen: a big card with the data used, state, live speed, end, devices and today. The 30-day chart shows download and upload
+- Who uses the CPU: open a server and see which users and which services use its CPU now. Tap a user to open him. Needs ReXUI panel 2.1.21 or newer
+- Keep alerts on time: a button in Settings takes away the battery limits of the phone, so alerts and reports are not late
 
-**Faster and steadier**
-- Servers, Users and Online load faster: each server shows as soon as it answers, and Users opens with the last list at once
-- "Offline" is said only after a second check, so a sleeping phone or a VPN that reconnects gives no false alert
-- After a panel restarts or updates, its numbers come back at once
-- The panel inside the app logs in again by itself, shows its progress and has "Try again"
-- Two quick taps on "+30 days" or "+10 GB" both count, and a change made just before leaving a screen is always sent
-- Ping is the real way to the server, also while a VPN is on
-- Speeds are shown in Kbps, Mbps and Gbps, and GB can have a decimal, like 1.5
-- The app asks before it accepts a new certificate, and shared backup files are cleared from its cache
-- More texts in all 5 languages, and many small fixes
+**Better**
+- The live graph of a server has its own scale, with the speed written on it, so slow and fast servers are both easy to read
+- Inbounds: coloured port, protocol and security, so TLS and Reality are seen at once
+- "Set for port 443" also sets TLS 1.2 to 1.3 and the pinned certificate
+- CPU, RAM and disk gauges each have their own colour
+- All new texts in 5 languages

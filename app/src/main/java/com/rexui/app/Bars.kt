@@ -14,6 +14,9 @@ import android.view.View
 class Bars(ctx: Context) : View(ctx) {
     var values = DoubleArray(0)
         set(v) { field = v; sel = v.size - 1; invalidate() }
+    /** how much of each bar is upload (shown on top of the download part); null = one colour */
+    var ups: DoubleArray? = null
+        set(v) { field = v; invalidate() }
     var labels: Array<String> = arrayOf()
         set(v) { field = v; invalidate() }
     var fmt: (Double) -> String = { size(it) }
@@ -55,9 +58,20 @@ class Bars(ctx: Context) : View(ctx) {
             canvas.drawRoundRect(r, rad, rad, p)
             if (v > 0) {
                 val bh = maxOf(3 * d, (v / max * ch).toFloat())
-                p.color = if (i == sel) C.green else C.accent
+                val u = ups?.getOrNull(i)?.let { (it / v).coerceIn(0.0, 1.0).toFloat() }
+                val soft = sel in 0 until n && i != sel
                 r.set(i * w + gap, top + ch - bh, (i + 1) * w - gap, top + ch)
+                p.color = if (u == null) C.accent else C.downLine
+                if (soft) p.alpha = 0xA6   // the picked bar is the strong one
                 canvas.drawRoundRect(r, rad, rad, p)
+                if (u != null && u > 0f) {
+                    val at = r.top + maxOf(1.5f * d, bh * u)
+                    canvas.save(); canvas.clipRect(r.left, r.top, r.right, at)
+                    p.color = C.card; canvas.drawRoundRect(r, rad, rad, p)
+                    p.color = C.up; if (soft) p.alpha = 0xA6
+                    canvas.drawRoundRect(r, rad, rad, p)
+                    canvas.restore()
+                }
             }
         }
         p.textSize = 11 * d

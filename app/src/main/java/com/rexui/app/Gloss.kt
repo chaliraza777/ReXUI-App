@@ -59,7 +59,7 @@ class Solid(private val hi: Int, private val low: Int, private val radius: Float
 /** The 3D tile in a colour of the theme (accent, amber, red, ...). */
 fun Context.solid(col: Int, radiusDp: Int): Drawable {
     val (hi, low) = when (col) {   // clear, full colours: mixing with white or grey made them look washed out
-        C.accent -> if (C.tint) 0xFF8D85FF.toInt() to 0xFF443BCF.toInt() else 0xFF9D6EFF.toInt() to 0xFF5423D2.toInt()
+        C.accent -> 0xFF9D6EFF.toInt() to 0xFF5423D2.toInt()
         C.red -> 0xFFFF6F7D.toInt() to 0xFFC81F3E.toInt()
         C.amber -> 0xFFF7A02E.toInt() to 0xFFBF6200.toInt()
         C.green -> 0xFF2CC58C.toInt() to 0xFF08784F.toInt()
@@ -70,6 +70,36 @@ fun Context.solid(col: Int, radiusDp: Int): Drawable {
 
 /** The 3D tile in the icon's own colour. */
 fun Context.solid(p: Pair<Int, Int>, radiusDp: Int): Drawable = Solid(p.first, p.second, dp(radiusDp).toFloat(), resources.displayMetrics.density)
+
+/** One row of a card that goes on over several rows: round corners only at its first and last row, a thin line between two rows. */
+class Slab(private val fill: Int, private val line: Int, private val radius: Float, private val first: Boolean, private val last: Boolean, private val inset: Float, private val d: Float) : Drawable() {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val r = RectF()
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        if (b.width() <= 0 || b.height() <= 0) return
+        canvas.save()
+        canvas.clipRect(b)
+        val k = d / 2
+        val over = radius * 2 + d   // what is beyond the row is cut off, so only the straight sides stay
+        r.set(b.left + k, b.top + (if (first) k else -over), b.right - k, b.bottom - (if (last) k else -over))
+        p.style = Paint.Style.FILL; p.color = fill
+        canvas.drawRoundRect(r, radius, radius, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = line
+        canvas.drawRoundRect(r, radius, radius, p)
+        if (!last) canvas.drawLine(b.left + inset, b.bottom - k, b.right - inset, b.bottom - k, p)
+        canvas.restore()
+    }
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(f: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+fun Context.slab(fill: Int, first: Boolean, last: Boolean): Drawable {
+    val d = resources.displayMetrics.density
+    fun s(c: Int) = Slab(c, C.line, dp(20).toFloat(), first, last, dp(14).toFloat(), d)
+    return android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(C.ripple), s(fill), s(-1))
+}
 
 /** Lift a tile a little, with a shadow in its own colour. */
 fun android.view.View.lift(col: Int, h: Int = 4) {

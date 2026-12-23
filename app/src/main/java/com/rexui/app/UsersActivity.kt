@@ -109,7 +109,7 @@ class UsersActivity : Base() {
         lv = ListView(this)
         lv.adapter = ad
         lv.divider = ColorDrawable(Color.TRANSPARENT)
-        lv.dividerHeight = dp(8)
+        lv.dividerHeight = 0
         lv.setPadding(0, dp(4), 0, dp(90))
         lv.clipToPadding = false
         lv.setSelector(android.R.color.transparent)
@@ -593,7 +593,7 @@ class UsersActivity : Base() {
         val view = LinearLayout(this@UsersActivity).also { h ->
             h.orientation = LinearLayout.HORIZONTAL
             h.gravity = Gravity.CENTER_VERTICAL
-            h.setPadding(dp(4), dp(8), dp(4), 0)
+            h.setPadding(dp(4), dp(14), dp(4), dp(8))
             h.addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             h.addView(count)
             h.addView(arrow)
@@ -619,15 +619,17 @@ class UsersActivity : Base() {
         private val cb = label("☐", 20f, C.muted)
         private val av = UserBadge(this@UsersActivity)
         private val n = label("", 15f, C.text, true)
+        private val kd = tagChip("", null)
         private val tr = pill(getString(R.string.trial), C.amber)
         private val st = label("", 12f, C.muted, true)
-        private val sk = label("", 12f, C.muted)
         private val dt = label("", 12f, C.muted)
-        private val pt = label("", 12f, C.text)
-        private val sp = label("", 11f, C.green)
+        private val pt = label("", 12f, C.muted)
+        private val sp = label("", 12f, C.muted, true)
         private val more = label("⋮", 20f, C.muted)
         private var u: PUser? = null
-        private var sel: Boolean? = null
+        private var look = -1
+        private var kind = ""
+        private var flow = ""
         private val card = LinearLayout(this@UsersActivity)
         val view: View get() = card
         val now: PUser? get() = u
@@ -645,7 +647,14 @@ class UsersActivity : Base() {
             val col = LinearLayout(c)
             col.orientation = LinearLayout.VERTICAL
             col.setPadding(dp(12), 0, dp(8), 0)
-            for (t in listOf(n, sk, pt, sp)) { one(t); col.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, wrap).also { if (t !== n) it.topMargin = dp(2) }) }
+            // the name gives way when there is no room, its tag stays whole
+            val nr = LinearLayout(c)
+            nr.gravity = Gravity.CENTER_VERTICAL
+            one(n)
+            nr.addView(n, LinearLayout.LayoutParams(wrap, wrap, 1f))
+            nr.addView(kd, LinearLayout.LayoutParams(wrap, wrap).also { it.marginStart = dp(7) })
+            col.addView(nr, LinearLayout.LayoutParams(wrap, wrap))
+            for (t in listOf(sp, pt)) { one(t); col.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, wrap).also { it.topMargin = dp(2) }) }
             card.addView(col, LinearLayout.LayoutParams(0, wrap, 1f))
             val end = LinearLayout(c)
             end.orientation = LinearLayout.VERTICAL
@@ -662,29 +671,34 @@ class UsersActivity : Base() {
 
         private fun show(v: View, on: Boolean) { val x = if (on) View.VISIBLE else View.GONE; if (v.visibility != x) v.visibility = x }
 
-        fun bind(u: PUser) {
+        /** [first], [last]: where this row is in the card of its server. */
+        fun bind(u: PUser, first: Boolean, last: Boolean) {
             this.u = u
             val s = bulk && key(u) in picked
-            if (sel != s) {
-                sel = s
-                card.background = press(if (s) C.sel else C.card, dp(20).toFloat(), if (s) C.accent else C.line, 1)
+            val k = (if (s) 1 else 0) + (if (first) 2 else 0) + (if (last) 4 else 0)
+            if (look != k) {
+                look = k
+                card.background = slab(if (s) C.sel else C.card, first, last)
                 cb.put(if (s) "☑" else "☐"); cb.setTextColor(if (s) C.accent else C.muted)
             }
-            card.setPadding(dp(12), dp(11), dp(if (bulk) 14 else 2), dp(11))
-            show(cb, bulk); show(more, !bulk); show(tr, u.trial); show(sp, u.on > 0)
+            card.setPadding(dp(12), dp(10), dp(if (bulk) 14 else 2), dp(10))
+            show(cb, bulk); show(more, !bulk); show(tr, u.trial)
+            val kc = if (u.disabled) null else Hue.kind(u.kind)
+            val kk = u.kind + u.disabled
+            if (kind != kk) { kind = kk; kd.text = PUser.kindTag(u.kind); kd.dress(kc) }
             val p = (if (u.lim > 0) u.usedPart else 0.0).coerceIn(0.0, 1.0).toFloat()
-            av.set(u.name.take(1).uppercase(), if (u.disabled) C.muted else PAL[Math.floorMod(u.name.hashCode(), PAL.size)], p, barColor(p.toDouble()))
+            av.set(u.name.take(1).uppercase(), if (kc == null) 0xFF6E6E7A.toInt() else mix(kc.first, kc.second, 0.62f), p, barColor(p.toDouble(), kc?.first ?: C.muted))
             n.put(u.name); n.setTextColor(if (u.disabled) C.muted else C.text)
             val (stt, sc) = status(u)
             st.put("● $stt")
             st.setTextColor(sc)
-            val seen = if (u.on == 0 && u.seen > 0) "  ·  " + getString(R.string.seen_ago, ago(u.seen)) else ""
-            sk.put((if (srv == null) "" else u.s.name + "  ·  ") + PUser.kindName(u.kind) + seen)
             val (t, dc) = daysText(u)
             dt.put(t); dt.setTextColor(dc)
             dt.setTypeface(null, if (dc != C.muted) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            pt.put(gb(u.used) + (if (u.lim > 0) " / " + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " GB · ∞"))
-            if (u.on > 0) sp.put("↓ " + speed(u.down) + "  ↑ " + speed(u.up) + "  ·  " + size(u.today))
+            pt.put(gb(u.used) + (if (u.lim > 0) " / " + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " GB · ∞") + (if (u.today > 0) "  ·  " + getString(R.string.today) + " " + size(u.today) else ""))
+            val f = if (u.on > 0) speed(u.down) + "/" + speed(u.up) else if (u.seen > 0) getString(R.string.seen_ago, ago(u.seen)) else ""
+            show(sp, f.isNotEmpty())
+            if (f != flow) { flow = f; sp.text = if (u.on > 0) flows(u.down, u.up) else f }
         }
     }
 
@@ -703,7 +717,7 @@ class UsersActivity : Base() {
                 return h.view
             }
             val r = convertView?.tag as? UserRow ?: UserRow()
-            r.bind(u)
+            r.bind(u, position == 0 || rows[position - 1].u == null, position == rows.size - 1 || rows[position + 1].u == null)
             return r.view
         }
     }

@@ -28,12 +28,12 @@ jobs:
           KEEP: ${{ inputs.keep_new }}
         run: |
           if [ "$CONFIRM" != "DELETE" ]; then echo "::error::DELETE was not typed: nothing was deleted"; exit 1; fi
-          num() { echo "${1##*.}"; }
+          num() { local n="${1##*.}"; echo "${n%%-*}"; }
           pub=$(num "$(gh api "repos/$R/releases/latest" --jq .tag_name)")
           gh api --paginate "repos/$R/releases?per_page=100" --jq '.[] | select(.prerelease and (.draft | not)) | "\(.id) \(.tag_name)"' > list.txt
           bad=0; n=0
           while read -r id tag; do
-            [[ "$tag" =~ ^v1\.1\.[0-9]+$ ]] || { echo "$tag: other name, kept"; continue; }
+            [[ "$tag" =~ ^v1\.1\.[0-9]+(-beta[0-9]+)?$ ]] || { echo "$tag: other name, kept"; continue; }
             if [ "$KEEP" = "true" ] && [ "$(num "$tag")" -gt "$pub" ]; then echo "$tag: newer than the public version, kept"; continue; fi
             if gh api -X DELETE "repos/$R/releases/$id" < /dev/null; then
               n=$((n+1)); echo "$tag: release deleted"

@@ -103,6 +103,7 @@ class SettingsActivity : Base() {
                 Report.setTime(this, m); Report.schedule(this, true); draw()
             } })
         }
+        battery()
         val c2 = card(pane, getString(R.string.security))
         item(c2, "🔒", getString(R.string.app_lock), getString(R.string.lock_sub), Store.lockOn(this)) {
             val on = !Store.lockOn(this)
@@ -119,19 +120,28 @@ class SettingsActivity : Base() {
         val t = Themes.get(this)
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        for ((i, sw) in listOf(3 to intArrayOf(0xFF5B5B63.toInt(), 0xFFA78BFF.toInt()), 0 to intArrayOf(0xFF000000.toInt(), 0xFFA78BFF.toInt()), 1 to intArrayOf(0xFFF6F6F7.toInt(), 0xFF6D3DF0.toInt()), 2 to intArrayOf(0xFF161929.toInt(), 0xFF8B85FF.toInt()))) {
+        for (i in listOf(3, 1, 0)) {
             val b = LinearLayout(this)
             b.orientation = LinearLayout.VERTICAL
-            b.gravity = Gravity.CENTER
-            b.background = press(sw[0], dp(14).toFloat(), if (i == t) C.accent else C.line, if (i == t) dp(2) else 1)
-            b.setPadding(dp(4), dp(14), dp(4), dp(12))
-            val dot = TextView(this)
-            dot.background = box(sw[1], dp(12).toFloat())
-            b.addView(dot, LinearLayout.LayoutParams(dp(24), dp(24)))
-            val n = label(Themes.name(this, i), 12f, if (i == 1) 0xFF0F172A.toInt() else 0xFFE5E9F0.toInt(), i == t)
+            b.gravity = Gravity.CENTER_HORIZONTAL
+            val v = object : android.view.View(this) {
+                val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                override fun onDraw(cv: android.graphics.Canvas) {
+                    val w = width.toFloat(); val h = height.toFloat(); val rad = dp(15).toFloat(); val k = dp(1).toFloat()
+                    val round = android.graphics.Path().also { it.addRoundRect(android.graphics.RectF(k, k, w - k, h - k), rad, rad, android.graphics.Path.Direction.CW) }
+                    cv.save(); cv.clipPath(round)
+                    cv.drawColor(if (i == 0) android.graphics.Color.BLACK else 0xFFF6F6F7.toInt())
+                    if (i == 3) { val half = android.graphics.Path(); half.moveTo(w * 0.58f, 0f); half.lineTo(w, 0f); half.lineTo(w, h); half.lineTo(w * 0.42f, h); half.close(); pt.style = android.graphics.Paint.Style.FILL; pt.color = android.graphics.Color.BLACK; cv.drawPath(half, pt) }
+                    cv.restore()
+                    pt.style = android.graphics.Paint.Style.FILL; pt.color = 0xFF7C52F7.toInt(); cv.drawCircle(w / 2, h / 2, dp(10).toFloat(), pt)
+                    pt.style = android.graphics.Paint.Style.STROKE; pt.strokeWidth = (if (i == t) dp(2) else dp(1)).toFloat(); pt.color = if (i == t) C.accent else C.line; cv.drawPath(round, pt)
+                }
+            }
+            b.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)))
+            val n = label(Themes.name(this, i), 13f, if (i == t) C.accent else C.muted, true)
             n.maxLines = 1
             n.gravity = Gravity.CENTER
-            n.setPadding(0, dp(8), 0, 0)
+            n.setPadding(0, dp(6), 0, 0)
             b.addView(n)
             b.setOnClickListener {
                 if (i != Themes.get(this)) {
@@ -188,6 +198,35 @@ class SettingsActivity : Base() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
         }
     }
+
+    private fun awake() = getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) != false
+
+    /** The phone may put the app to sleep: alerts and reports come late then. One tap asks Android to let it work. */
+    private fun battery() {
+        val c = card(pane, "")
+        if (awake()) {
+            item(c, "🔋", getString(R.string.bat_title), getString(R.string.bat_ok) + "\n" + getString(R.string.bat_more), null) { appPage() }
+            return
+        }
+        c.background = box(C.card, dp(20).toFloat(), C.accent, maxOf(2, dp(1)))
+        val r = LinearLayout(this)
+        r.addView(tile("🔋", 23, C.accent, 12), LinearLayout.LayoutParams(dp(38), dp(38)))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(12), 0, 0, 0)
+        col.addView(label(getString(R.string.bat_title), 15f, C.text, true))
+        col.addView(label(getString(R.string.bat_sub), 13f, C.muted).also { it.setPadding(0, dp(3), 0, 0) })
+        r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        c.addView(r)
+        val b = button(getString(R.string.bat_allow), true)
+        b.setOnClickListener {
+            try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+            catch (e: Exception) { try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (x: Exception) { appPage() } }
+        }
+        c.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).also { it.topMargin = dp(12) })
+    }
+
+    private fun appPage() { try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (e: Exception) { } }
 
     /** The newest backup of one server (asks which one when there are more). */
     private fun shareBackup() {

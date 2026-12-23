@@ -235,7 +235,7 @@ class SpeedActivity : Base() {
                     w.addView(label(" $unit", 11f, C.muted))
                     col.addView(w, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { if (col.childCount > 0) it.topMargin = dp(4) })
                 }
-                line("↓ " + getString(R.string.download_s), dl, "Mbps", C.green)
+                line("↓ " + getString(R.string.download_s), dl, "Mbps", C.down)
                 line("↑ " + getString(R.string.upload_s), ul, "Mbps", C.accent)
                 line(getString(R.string.ping), pn, "ms", C.muted)
                 big.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.marginStart = dp(12) })

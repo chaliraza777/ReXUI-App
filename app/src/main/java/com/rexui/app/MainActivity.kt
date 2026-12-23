@@ -225,15 +225,17 @@ class MainActivity : Base() {
         top.addView(right)
         sum.addView(top, LinearLayout.LayoutParams(match, wrap))
         val low = row()
-        low.setPadding(dp(20), dp(12), dp(20), dp(2))
+        low.setPadding(dp(16), dp(13), dp(16), dp(4))
         for (k in listOf(R.string.tab_servers, R.string.online, R.string.ping)) {
             val b = LinearLayout(this)
             b.orientation = LinearLayout.VERTICAL
-            b.addView(text(16f))
+            b.background = box(0x24FFFFFF, dp(14).toFloat())
+            b.setPadding(dp(11), dp(8), dp(8), dp(8))
             val kk = label(getString(k), 12f, soft)
             kk.maxLines = 1
             b.addView(kk)
-            low.addView(b, LinearLayout.LayoutParams(0, wrap, 1f))
+            b.addView(text(16f))
+            low.addView(b, LinearLayout.LayoutParams(0, wrap, 1f).also { if (low.childCount > 0) it.marginStart = dp(8) })
         }
         sum.addView(low, LinearLayout.LayoutParams(match, wrap))
         val w = Wave(this, 3f, 20, true)
@@ -511,7 +513,7 @@ class MainActivity : Base() {
         private val state = label("", 12f, C.muted, true)
         private val upd = pill("", C.amber)
         private val body = LinearLayout(c)
-        private val rings = List(3) { Ring(c) }
+        private val rings = gaugeColors().map { x -> Ring(c).also { it.color = x } }
         private val now = label("", 13f, C.text, true)
         /** narrow phone or big text: the two speeds below each other, so the server name keeps its place */
         private val narrow = resources.displayMetrics.widthPixels < dp(430) * Fonts.scale
@@ -578,7 +580,7 @@ class MainActivity : Base() {
             left.addView(month, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(12) })
             left.addView(today, LinearLayout.LayoutParams(wrap, wrap).also { it.topMargin = dp(5) })
             mid.addView(left, LinearLayout.LayoutParams(wrap, wrap))
-            wave.color = C.green; wave.color2 = C.accent; wave.fillAlpha = 0x24; wave.dots = true
+            wave.color = C.downLine; wave.color2 = C.up; wave.fillAlpha = 0x30; wave.dots = true; wave.scaled = true
             wave.minimumHeight = dp(50)
             mid.addView(wave, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).also { it.marginStart = dp(6); it.topMargin = dp(6) })
             body.addView(mid)
@@ -593,17 +595,13 @@ class MainActivity : Base() {
 
         private fun show(v: View, on: Boolean) { val x = if (on) View.VISIBLE else View.GONE; if (v.visibility != x) v.visibility = x }
 
-        /** "↓ 1.4 Mbps  ↑ 1.6 Mbps" below Online, the arrows in the colours of the two lines. */
-        private fun arrows(d: String, u: String) {
-            val gap = if (narrow) "\n" else "   "
-            val s = "↓ $d$gap↑ $u"
-            if (now.text.toString() == s) return
-            val sp = android.text.SpannableStringBuilder()
-            sp.append(s)
-            sp.setSpan(android.text.style.ForegroundColorSpan(C.green), 0, 1, 0)
-            val k = 2 + d.length + gap.length
-            sp.setSpan(android.text.style.ForegroundColorSpan(C.accent), k, k + 1, 0)
-            now.text = sp
+        private var last = ""
+        /** "↓ 1.4 Mbps  ↑ 1.6 Mbps" below Online. */
+        private fun arrows(d: Double, u: Double) {
+            val k = speed(d) + "/" + speed(u)
+            if (k == last) return
+            last = k
+            now.text = flows(d, u, if (narrow) "\n" else "   ")
         }
 
         /** "Today  27.3 GB": the name quiet, the number strong. */
@@ -635,14 +633,14 @@ class MainActivity : Base() {
                 return
             }
             rings[0].set(s.id, stt.cpu); rings[1].set(s.id, stt.ram); rings[2].set(s.id, stt.disk)
-            arrows(speed(stt.rx), speed(stt.tx))
+            arrows(stt.rx, stt.tx)
             // the panel's own history; a very old panel has none: then what was seen since the app is open
             val old = if (stt.flow.isEmpty()) spark[s.id]?.toList() ?: listOf() else listOf()
             wave.show(s.id, stt.flowDown.ifEmpty { old.map { it.first } }, stt.flowUp.ifEmpty { old.map { it.second } })
             data(today, R.string.today, stt.today); data(month, R.string.month, stt.month)
             ping.put(if (x.ping >= 0) getString(R.string.ms, x.ping) else "–")
             ping.setTextColor(if (x.ping < 0) C.muted else if (x.ping < 150) C.green else if (x.ping < 300) C.amber else C.red)
-            us.put("${stt.online}/${stt.users} " + getString(R.string.online).lowercase())
+            us.put("● ${stt.online}/${stt.users} " + getString(R.string.online).lowercase()); us.setTextColor(if (stt.online > 0) C.green else C.muted)
             upt.put(if (stt.uptime > 0) getString(R.string.up_for, uptime(stt.uptime)) else "")
         }
     }
