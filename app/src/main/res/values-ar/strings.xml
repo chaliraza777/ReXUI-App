@@ -467,4 +467,10 @@
     <string name="panel_again">امتلأت ذاكرة الهاتف. افتح اللوحة مرة أخرى.</string>
     <string name="sel_all">تحديد الكل</string>
     <string name="clr_all">إلغاء الكل</string>
+    <string name="trial_ibs">أي واردات تريد منحها لهذا الحساب التجريبي؟</string>
+    <string name="trial_make">إنشاء حساب تجريبي</string>
+    <string name="ib_was_real_flow">كان هذا Reality ولذلك بقي له منفذه الخاص، ويعمل هكذا أيضًا. لاستخدام المنفذ 443 اجعل المنفذ 443 وFlow على None وALPN على http/1.1.</string>
+    <string name="ib_was_real">كان هذا Reality ولذلك بقي له منفذه الخاص، ويعمل هكذا أيضًا. لاستخدام المنفذ 443 اجعل المنفذ 443 وALPN على http/1.1.</string>
+    <string name="ib_443">ضبط للمنفذ 443</string>
+    <string name="ib_443_ok">تم الضبط للمنفذ 443. احفظ، ثم يحدّث المستخدمون اشتراكهم.</string>
 </resources>

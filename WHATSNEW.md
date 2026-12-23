@@ -1,46 +1,21 @@
+**New**
 - Inbounds in the app: list with on / off, add, edit, clone, order and delete, with the same options as the panel (Basics, Stream, Security, Sniffing, Advanced). A free port is picked for you, and Reality targets can be checked and found. Open it from a server: Inbounds
-- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint; solid 3D purple icons everywhere
-- A big card on top with today's traffic and live speed, and new tabs
-- Servers: new card. Round CPU, RAM and disk gauges and the data on the left, live speed below "Online", and on the right a download and an upload line of the last minute; all servers share one scale, so the higher line is the busier server
-- Users: data use is a ring around the first letter, with cleaner rows
-- Servers, Users and Online load faster: each server shows as soon as it answers, and one offline server no longer holds up the others
-- Smoother lists and less data: the user list is downloaded again only when something changed
-- A change made just before leaving a screen (delete, +30 days, disable) is now always sent
-- Fixed: the app could close when you left a user's page too fast
-- An offline server is marked offline by itself, and comes back by itself
-- The panel inside the app logs in again by itself when the session has ended
-- Add and edit user: an empty box means unlimited (days, GB, devices, speed). GB can have a decimal, like 1.5
-- "+10 GB" no longer changes an unlimited user
-- Panel backups: pick which server's backup to share. Shared files are cleared from the app's cache
-- The app asks before it accepts a new certificate in "Edit server"
-- Daily report: made on time by this phone's clock and time zone, also while the phone sleeps, and it counts this phone's day (midnight to midnight). A server that does not answer is tried again
-- "Server is offline" is said only after a second check some minutes later, so a sleeping phone or a VPN that reconnects gives no false alert. "Back online" comes within minutes, and an old offline message goes away when you open the app
-- A speed test starts only when you press the button
-- Panel inside the app: no more zoom jump while typing, a loading screen, a progress line and "Try again" when it can not open
+- New look and new logo: Dark is real black, Light is clean white, Purple has a soft purple tint. Solid 3D icons, each in its own colour, the same on every screen
+- Servers: a big card with today's traffic and live speed, and new server cards with round CPU, RAM and disk gauges and a live download and upload line
+- Trial: a V2Ray trial asks which inbounds to give, so it gets only the ones you tick. The time left is shown in hours and minutes
+- Add user: you pick the inbounds yourself, with "Select all" and "Clear all"
+- Edit inbound: going from Reality to TLS shows what to change for port 443, with a button that does it
+- Speed test: a speedometer in Mbps (up to 10G) that moves live, and a small one for each server when you test them all
+- Daily report on time by this phone's clock, from midnight to midnight
+- Test updates: a switch in Settings, About, for those who want new versions early
+
+**Faster and steadier**
+- Servers, Users and Online load faster: each server shows as soon as it answers, and Users opens with the last list at once
+- "Offline" is said only after a second check, so a sleeping phone or a VPN that reconnects gives no false alert
+- After a panel restarts or updates, its numbers come back at once
+- The panel inside the app logs in again by itself, shows its progress and has "Try again"
+- Two quick taps on "+30 days" or "+10 GB" both count, and a change made just before leaving a screen is always sent
 - Ping is the real way to the server, also while a VPN is on
-- New icons in one style, new "Add server" window with a button to show the password, tidier Settings and Servers
-- Share screen: the button is now called "Copy user link"
-- More texts translated in all 5 languages
-- Coming back to the app, or a VPN going on or off, no longer shows "offline": it is said only after 12 seconds without any answer, with a short reason. When no server answers, the app tells you to check the phone's internet or VPN
-- Users opens with the list of the last visit at once, fresh numbers follow
-- Trial: an icon for every type, and a short network break no longer stops it or makes it twice
-- Edit user: name, GB, devices and expiry are shown on top, and boxes you did not touch keep the panel's value
-- The users list does not move while your finger is on it
-- Clearer, bigger icons, without the cut shadow at the corners
-- Speeds are shown in Kbps, Mbps and Gbps, like a speed test
-- Speed test: a speedometer in Mbps (up to 10G) that moves live during the test, a small one for each server when you test them all
-- Test updates: a new switch in Settings, About. On: the app also offers test versions and installs them inside the app. Off: public versions only. An older version is never offered
-- Two quick taps on "+30 days" or "+10 GB" both count
-- Panel inside the app: when the phone runs low on memory only the panel closes, not the whole app
-- Clearer reasons when something can not be loaded, and a short network break is tried again on more screens
-- Expiry reminder: names each user with the days left, and leaves out trials
-- Inbounds, Reality: an SNI name removed with ✕ stays removed
-- Add user: no inbound is ticked at the start, you pick the ones you want. "Select all" and "Clear all" in Add and Edit user
-- Users: a trial shows hours and minutes left, like "2h 15m left", and "Expired" as soon as it ends
-- Servers: after a panel restarts or updates, its numbers come back at once (they could stay on "Open the panel once" for up to 30 minutes)
-- Only one login per server when a session ends, and corrected login data works right away
-- Add user waits until the inbounds are loaded, so a user never gets all of them by accident
-- Enable and Disable do what the button says, also when it is tapped twice
-- Panel inside the app: a download that failed is no longer saved as an empty file
-- App lock: turning the phone while it asks no longer leaves an empty screen
-- Fixed: the app could close when you left Alerts while a report was being made
+- Speeds are shown in Kbps, Mbps and Gbps, and GB can have a decimal, like 1.5
+- The app asks before it accepts a new certificate, and shared backup files are cleared from its cache
+- More texts in all 5 languages, and many small fixes

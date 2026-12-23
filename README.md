@@ -1,10 +1,10 @@
 <p align="center"><img src="assets/banner.png" alt="ReXUI App" width="100%"></p>
 
 <p align="center"><b>All your <a href="https://github.com/chaliraza777/ReXUI">ReXUI</a> panels in one Android app.</b><br>
-Servers, users, online devices and alerts — one tap away.</p>
+Servers, users, inbounds, online devices and alerts, one tap away.</p>
 
 <p align="center">
-<a href="https://github.com/chaliraza777/ReXUI-App/releases/latest"><img src="https://img.shields.io/github/v/release/chaliraza777/ReXUI-App?style=for-the-badge&label=version&color=1677ff" alt="Latest version"></a>
+<a href="https://github.com/chaliraza777/ReXUI-App/releases/latest"><img src="https://img.shields.io/github/v/release/chaliraza777/ReXUI-App?style=for-the-badge&label=version&color=6d3df0" alt="Latest version"></a>
 <a href="https://github.com/chaliraza777/ReXUI-App/releases"><img src="https://img.shields.io/github/downloads/chaliraza777/ReXUI-App/total?style=for-the-badge&color=16a34a&label=downloads" alt="Downloads"></a>
 <a href="#-license"><img src="https://img.shields.io/badge/license-GPL--3.0-7c3aed?style=for-the-badge" alt="License GPL-3.0"></a>
 <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 8+">
@@ -16,10 +16,14 @@ Servers, users, online devices and alerts — one tap away.</p>
 
 <p align="center"><b>🌐 English · فارسی · Русский · 中文 · العربية</b></p>
 
+<p align="center">
+<img src="assets/servers.png" alt="Servers with CPU, RAM, disk and live speed" width="19%"> <img src="assets/users.png" alt="Users of all servers" width="19%"> <img src="assets/user.png" alt="One user: usage, actions, connected devices" width="19%"> <img src="assets/inbounds.png" alt="Inbounds of a server" width="19%"> <img src="assets/settings.png" alt="Settings" width="19%">
+</p>
+<p align="center"><sub>Sample data</sub></p>
 
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
-<a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-1677ff?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
+<a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-6d3df0?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
 </p>
 
 ---
@@ -35,28 +39,34 @@ Needs **Android 8 or newer**. Works with every ReXUI version, no change on the s
 ## ✨ Features
 
 ### 🖥️ Servers
-- Summary on top: servers online, users online, today's traffic, average ping
-- Cards with flag, city, provider, ping, **CPU / RAM bars**, live speed, users online, today / month traffic
-- Server screen: uptime, disk, traffic by hour (vs yesterday), 24 h speed chart, protocols of the last 30 days
-- Quick actions: open panel, speed test, restart services, **backup download**
+- One card on top for everything: today's traffic, live speed, servers and users online, ping
+- Each server: flag, provider, **CPU, RAM and disk gauges**, live download and upload lines, data today and this month
+- Server screen: updates, uptime of the last 7 days, services, 24 h speed, traffic by hour, protocols of the last 30 days
+- Quick actions: open panel, **speed test with a live speedometer**, inbounds, restart Xray, **backup download**, copy the user list
 - The panel opens inside the app and logs in by itself (2FA and captcha still work)
 
+### 🔗 Inbounds
+- List with on / off, add, edit, clone, order and delete, with the **same options as the panel** (Basics, Stream, Security, Sniffing, Advanced)
+- A free port is picked for you, and Reality targets can be checked and found
+- From Reality to TLS: the app shows what to change for port 443, one button does it
+
 ### 👥 Users
-- **Users of all servers in one place**: search, filters (expiring, low data, online, disabled), grouped by server
-- **+30 days, +10 GB**, enable / disable, delete — also for many users at once, with **UNDO**
+- **Users of all servers in one place**: search, filters (expiring, low data, online, fastest now), grouped by server
+- **+30 days, +10 GB**, enable / disable, delete, also for many users at once, with **UNDO**
 - User screen: 30-day usage chart, connected devices (country, city, provider), **kick one device**, **ban an IP**
-- **Config & QR** for every link of the user, and **share** in one tap (page link, QR, login, files) straight to WhatsApp
-- **Trial** in one tap (the panel's own trial: 24 h, 2 GB, deletes itself)
+- **Config & QR** for every link of the user, and **share** in one tap (page link, QR, login, files)
+- **Trial** in a few taps (24 h, 2 GB, deletes itself): pick the type and the inbounds it gets
 
 ### 🟢 Online & alerts
 - Everyone connected on all servers: where from, protocol, live speed, sharing warning
-- Alerts tab: offline servers, stopped services, high CPU / RAM / disk, users expiring or almost out of data
-- **Offline notification** when a server stops answering, and again when it is back
-- **Daily expiry reminder** at 9:00
+- **Offline notification** when a server stops answering, checked twice before it is said, and again when it is back
+- Stopped services, high CPU / RAM / disk, users expiring or almost out of data
+- **Daily expiry reminder** and a **daily report** with data, new users and the busiest users
 
 ### 🎨 App
-- Themes: **Dark · Light · Purple**, bottom tabs **Servers · Users · Alerts · Settings**
-- **Update dot** when a new version is out
+- Themes: **Auto · Dark · Light · Purple**, and every icon in its own colour
+- Bottom tabs **Servers · Users · Online · Alerts · Settings**
+- Updates inside the app, and **Test updates** for those who want new versions early
 - **Export / import** the server list in a password-protected file, to move to a new phone
 
 ## 👤 User types
@@ -77,23 +87,20 @@ Pick the server, the inbounds and a template (30 days · 50 GB …). Device limi
 
 ## 🆕 What's new
 
-See **[WHATSNEW.md](WHATSNEW.md)** and the [Releases](https://github.com/chaliraza777/ReXUI-App/releases) page.
+- **Inbounds in the app**, with the same options as the panel
+- **New look and new logo**: Dark is real black, Light is clean white, and every icon has its own colour
+- **New server cards** with round gauges and live download / upload lines
+- **Trial asks which inbounds to give**
+- **Speedometer** in the speed test, for one server or all of them
+- **Daily report** and steadier offline alerts
 
-<details>
-<summary><b>Version 1.1 highlights</b></summary>
-
-- New purple ReXUI logo and new look with bottom tabs and a round **+** button
-- Add / edit user: device limit, **speed limit**, How to connect for every type
-- Ban an IP from one user (1 h, 24 h, 7 days or always), with Unban (needs panel 2.1.7)
-- Online tab with kick one device (needs panel 2.1.6)
-- New UUID and New subscription link buttons
-</details>
+All details: **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**
 
 ## 🧩 ReX family
 
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
-<a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-1677ff?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
+<a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-6d3df0?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
 </p>
 
 <p align="center"><b>ReXUI Panel</b>: one-file VPS panel for SSH, V2Ray, OpenVPN, UDP, WireGuard and DNS tunnels.<br><b>ReXUI App</b>: all your ReXUI servers in one Android app (users, online, alerts, backups).</p>

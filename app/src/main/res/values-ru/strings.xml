@@ -467,4 +467,10 @@
     <string name="panel_again">На телефоне не хватило памяти. Откройте панель ещё раз.</string>
     <string name="sel_all">Выбрать все</string>
     <string name="clr_all">Снять все</string>
+    <string name="trial_ibs">Какие входы дать этому пробному пользователю?</string>
+    <string name="trial_make">Создать пробный</string>
+    <string name="ib_was_real_flow">Это был инбаунд Reality, поэтому у него остался свой порт. Так он тоже работает. Для порта 443 поставьте порт 443, Flow None и ALPN http/1.1.</string>
+    <string name="ib_was_real">Это был инбаунд Reality, поэтому у него остался свой порт. Так он тоже работает. Для порта 443 поставьте порт 443 и ALPN http/1.1.</string>
+    <string name="ib_443">Настроить для порта 443</string>
+    <string name="ib_443_ok">Настроено для порта 443. Сохраните, затем пользователи обновят подписку.</string>
 </resources>

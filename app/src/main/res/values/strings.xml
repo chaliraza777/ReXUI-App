@@ -468,4 +468,10 @@
     <string name="panel_again">The phone ran low on memory. Open the panel again.</string>
     <string name="sel_all">Select all</string>
     <string name="clr_all">Clear all</string>
+    <string name="trial_ibs">Which inbounds should this trial get?</string>
+    <string name="trial_make">Make trial</string>
+    <string name="ib_was_real_flow">This was a Reality inbound, so it still has its own port. It works like this too. To use port 443, set the port to 443, Flow to None and ALPN to http/1.1.</string>
+    <string name="ib_was_real">This was a Reality inbound, so it still has its own port. It works like this too. To use port 443, set the port to 443 and ALPN to http/1.1.</string>
+    <string name="ib_443">Set for port 443</string>
+    <string name="ib_443_ok">Set for port 443. Save it, then your users update their subscription.</string>
 </resources>

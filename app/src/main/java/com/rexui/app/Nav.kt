@@ -47,7 +47,7 @@ object Nav {
             val pillw = FrameLayout(a)
             if (on) { pillw.background = a.solid(C.accent, 15); pillw.lift(C.fill, 3) }
             val ic = Icon(a, intArrayOf(0, 1, 4, 2, 3)[i])
-            ic.color = if (on) android.graphics.Color.WHITE else tint
+            ic.color = if (on) android.graphics.Color.WHITE else Hue.tab(i)
             pillw.addView(ic, FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
             if (cls == SettingsActivity::class.java && Updater.pending(a) != null) {
                 val dot = View(a)
@@ -185,8 +185,8 @@ fun Activity.header(title: String, logo: Boolean, vararg acts: Pair<String, () -
     for ((ic, go) in acts) {
         val wide = ic.length > 2
         val b: View = if (wide) wideBtn(ic) else sym(ic, 23, android.graphics.Color.WHITE)
-        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), solid(if (wide) C.amber else C.accent, 14), box(-1, dp(14).toFloat()))
-        b.lift(if (wide) C.amber else C.fill)
+        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), (if (wide) null else Hue.of(ic))?.let { solid(it, 14) } ?: solid(if (wide) C.amber else C.accent, 14), box(-1, dp(14).toFloat()))
+        b.lift(if (wide) C.amber else Hue.of(ic)?.second ?: C.fill)
         if (wide) b.setPadding(dp(12), 0, dp(14), 0)
         b.setOnClickListener { go() }
         val lp = LinearLayout.LayoutParams(if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else dp(40), dp(40))

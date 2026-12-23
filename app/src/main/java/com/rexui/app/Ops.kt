@@ -22,6 +22,23 @@ fun android.app.Activity.pickAll(ids: List<String>, picked: MutableSet<String>, 
     return r
 }
 
+/** The inbounds of a panel that are switched on: id and name. */
+fun onInbounds(st: org.json.JSONObject): List<Pair<String, String>> {
+    val a = st.optJSONArray("ibs") ?: return listOf()
+    return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optBoolean("on", true) }.map { it.optString("id") to it.optString("name") }
+}
+
+/** Give a user exactly these inbounds, everything else stays. Panels before 2.1.21 make a trial with all of them. */
+fun setInbounds(s: Server, name: String, ids: List<String>) {
+    val d = steady { Api.json(s, "api/user/detail", org.json.JSONObject().put("name", name)) }
+    if (d.optString("name") != name || !d.has("lim") || !d.has("dev")) throw java.io.IOException("answer")
+    val now = d.optJSONArray("ibs")?.let { a -> (0 until a.length()).map { a.optString(it) }.toSet() }
+    if (now == ids.toSet()) return
+    Api.json(s, "api/user/edit", org.json.JSONObject().put("name", name).put("pw", "").put("expmode", "add").put("days", 0)
+        .put("lim", d.optDouble("lim", 0.0)).put("dev", d.optInt("dev")).put("rday", d.optInt("rday"))
+        .put("sni", d.optString("sni")).put("host", d.optString("host")).put("ibs", org.json.JSONArray(ids)))
+}
+
 /** Some panel actions are logged only as "Inbound", with nothing else: not worth a line. */
 fun blankLog(t: String) = t.trim().ifEmpty { "Inbound" } == "Inbound"
 

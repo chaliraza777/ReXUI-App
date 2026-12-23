@@ -68,6 +68,9 @@ fun Context.solid(col: Int, radiusDp: Int): Drawable {
     return Solid(hi, low, dp(radiusDp).toFloat(), resources.displayMetrics.density)
 }
 
+/** The 3D tile in the icon's own colour. */
+fun Context.solid(p: Pair<Int, Int>, radiusDp: Int): Drawable = Solid(p.first, p.second, dp(radiusDp).toFloat(), resources.displayMetrics.density)
+
 /** Lift a tile a little, with a shadow in its own colour. */
 fun android.view.View.lift(col: Int, h: Int = 4) {
     elevation = context.dp(h).toFloat()
@@ -90,6 +93,8 @@ fun android.view.View.lift(col: Int, h: Int = 4) {
 /** An icon on its tile. Flags and text signs, which are not our line icons, stay on a quiet box. */
 fun Context.tile(ic: String, sizeDp: Int, col: Int, radiusDp: Int): android.view.View {
     if (!hasSym(ic) && ic != "Aa") return sym(ic, sizeDp, col).also { it.background = box(C.card2, dp(radiusDp).toFloat()) }
+    val own = if (col == C.accent) Hue.of(ic) else null   // accent = no meaning of its own here
+    if (own != null) return sym(ic, sizeDp, android.graphics.Color.WHITE).also { it.background = solid(own, radiusDp); it.lift(own.second) }
     return sym(ic, sizeDp, android.graphics.Color.WHITE).also { it.background = solid(col, radiusDp); it.lift(if (col == C.accent) C.fill else col) }
 }
 

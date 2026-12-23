@@ -331,15 +331,35 @@ class UsersActivity : Base() {
     private fun trialType(s: Server) {
         val ks = PUser.KINDS
         val icons = mapOf("v2ray" to "◈", "ssh" to "⌁", "ovpn" to "◎", "hy2" to "⚡", "wg" to "◆", "dns" to "◉")   // drawn in Sym.kt
-        sheet("⏱ " + getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name, "24 h · 2 GB", ks.map { k -> SheetItem(icons[k] ?: "•", PUser.kindName(k), C.amber) { trialMake(s, k) } })
+        sheet("⏱ " + getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name, "24 h · 2 GB", ks.map { k -> SheetItem(icons[k] ?: "•", PUser.kindName(k)) { if (PUser.hasX(k) && k != "dns") trialIbs(s, k) else trialMake(s, k, null) } })
     }
 
-    private fun trialMake(s: Server, kind: String) {
+    /** A V2Ray trial: ask which inbounds it gets. With one inbound (or none) there is nothing to ask. */
+    private fun trialIbs(s: Server, kind: String) {
+        Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show()
+        pool.execute {
+            var list = listOf<Pair<String, String>>()
+            val err = try { list = onInbounds(steady { Api.json(s, "api/state") }); null } catch (e: Throwable) { loadErr(e) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                else if (list.size < 2) trialMake(s, kind, list.map { it.first }.ifEmpty { null })
+                else pickSheet("⏱ " + getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name, getString(R.string.trial_ibs), list, getString(R.string.trial_make)) { trialMake(s, kind, it) }
+            }
+        }
+    }
+
+    private fun trialMake(s: Server, kind: String, ids: List<String>?) {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
         pool.execute {
             var name = ""
-            val err = try { name = trialAsk(s, kind); null }
+            var err = try { name = trialAsk(s, kind, ids); null }
                 catch (e: Throwable) { loadErr(e) }
+            // the trial is there, but it may still have inbounds that were not picked: better none than the wrong one
+            if (name.isNotEmpty() && ids != null) try { steady { setInbounds(s, name, ids) } } catch (e: Throwable) {
+                err = loadErr(e)
+                try { steady { Api.json(s, "api/user/del", JSONObject().put("name", name)) } } catch (x: Throwable) { }
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
@@ -349,9 +369,9 @@ class UsersActivity : Base() {
     }
 
     /** Ask for a trial. When the connection broke, look first if the panel made it already, so there are never two. */
-    private fun trialAsk(s: Server, kind: String): String {
+    private fun trialAsk(s: Server, kind: String, ids: List<String>?): String {
         fun trials() = States.get(s).optJSONArray("users").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.filter { it.optBoolean("trial") && it.optString("kind") == kind }.map { it.optString("name") } }
-        fun ask() = Api.json(s, "api/trial", JSONObject().put("kind", kind)).optString("name")
+        fun ask() = Api.json(s, "api/trial", JSONObject().put("kind", kind).also { if (ids != null) it.put("ibs", org.json.JSONArray(ids)) }).optString("name")
         val had = steady { trials() }.toSet()
         return try { ask() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
             Thread.sleep(1500)
@@ -409,7 +429,7 @@ class UsersActivity : Base() {
             r.orientation = LinearLayout.HORIZONTAL
             r.gravity = Gravity.CENTER_VERTICAL
             r.setPadding(dp(10), dp(10), dp(10), dp(10))
-            r.addView(sym(ic, 17, col), LinearLayout.LayoutParams(dp(24), dp(22)).also { it.marginEnd = dp(8) })
+            r.addView(sym(ic, 17, if (col == C.text) Hue.line(ic, col) else col), LinearLayout.LayoutParams(dp(24), dp(22)).also { it.marginEnd = dp(8) })
             r.addView(label(t, 14f, col))
             r.setOnClickListener { pw.dismiss(); go() }
             pb.addView(r)

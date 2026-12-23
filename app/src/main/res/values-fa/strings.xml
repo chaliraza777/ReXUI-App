@@ -467,4 +467,10 @@
     <string name="panel_again">حافظه گوشی کم شد. پنل را دوباره باز کنید.</string>
     <string name="sel_all">انتخاب همه</string>
     <string name="clr_all">لغو همه</string>
+    <string name="trial_ibs">این حساب آزمایشی کدام اینباندها را بگیرد؟</string>
+    <string name="trial_make">ساخت آزمایشی</string>
+    <string name="ib_was_real_flow">این اینباند Reality بود و هنوز پورت خودش را دارد. همین‌طور هم کار می‌کند. برای پورت 443، پورت را 443، Flow را None و ALPN را http/1.1 بگذارید.</string>
+    <string name="ib_was_real">این اینباند Reality بود و هنوز پورت خودش را دارد. همین‌طور هم کار می‌کند. برای پورت 443، پورت را 443 و ALPN را http/1.1 بگذارید.</string>
+    <string name="ib_443">تنظیم برای پورت 443</string>
+    <string name="ib_443_ok">برای پورت 443 تنظیم شد. ذخیره کنید، سپس کاربران اشتراک خود را به‌روز کنند.</string>
 </resources>

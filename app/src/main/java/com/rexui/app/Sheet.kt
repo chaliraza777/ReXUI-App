@@ -65,3 +65,54 @@ fun Activity.sheet(title: String, sub: String, items: List<SheetItem>) {
     }
     d.show()
 }
+
+/** A sheet with a list to tick (nothing is ticked at the start) and one button. */
+fun Activity.pickSheet(title: String, sub: String, items: List<Pair<String, String>>, ok: String, go: (List<String>) -> Unit) {
+    val d = Dialog(this)
+    d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    val root = LinearLayout(this)
+    root.orientation = LinearLayout.VERTICAL
+    val bg = GradientDrawable()
+    bg.setColor(C.card)
+    val r = dp(22).toFloat()
+    bg.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+    root.background = bg
+    root.setPadding(dp(16), dp(16), dp(16), dp(18))
+    root.addView(label(title, 17f, C.text, true))
+    root.addView(label(sub, 13f, C.muted).also { it.setPadding(0, dp(2), 0, dp(10)) })
+    val picked = linkedSetOf<String>()
+    val top = LinearLayout(this)
+    val row = FlowRow(this)
+    val msg = label("", 13f, C.red)
+    msg.visibility = android.view.View.GONE
+    fun draw() {
+        top.removeAllViews(); row.removeAllViews()
+        top.addView(pickAll(items.map { it.first }, picked) { draw() })
+        for ((id, n) in items) row.addView(chip((if (id in picked) "✓ " else "") + n, id in picked).also { c -> c.setOnClickListener { if (!picked.remove(id)) picked.add(id); draw() } })
+        if (picked.isNotEmpty()) msg.visibility = android.view.View.GONE
+    }
+    draw()
+    val match = ViewGroup.LayoutParams.MATCH_PARENT
+    val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+    root.addView(top, LinearLayout.LayoutParams(match, wrap))
+    // a long list scrolls, the button stays in view
+    val sv = object : ScrollView(this) {
+        override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, android.view.View.MeasureSpec.makeMeasureSpec((resources.displayMetrics.heightPixels * 0.45f).toInt(), android.view.View.MeasureSpec.AT_MOST))
+    }
+    sv.addView(row)
+    root.addView(sv, LinearLayout.LayoutParams(match, wrap))
+    root.addView(msg, LinearLayout.LayoutParams(match, wrap).also { it.topMargin = dp(8) })
+    val b = button(ok, true)
+    b.setOnClickListener {
+        if (picked.isEmpty()) { msg.text = getString(R.string.err_ibs); msg.visibility = android.view.View.VISIBLE }
+        else { d.dismiss(); go(items.map { it.first }.filter { it in picked }) }
+    }
+    root.addView(b, LinearLayout.LayoutParams(match, dp(50)).also { it.topMargin = dp(12) })
+    d.setContentView(root)
+    d.window?.let { w ->
+        w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        w.setGravity(Gravity.BOTTOM)
+        w.setLayout(match, wrap)
+    }
+    d.show()
+}

@@ -467,4 +467,10 @@
     <string name="panel_again">手机内存不足，请重新打开面板。</string>
     <string name="sel_all">全选</string>
     <string name="clr_all">全部取消</string>
+    <string name="trial_ibs">给这个试用用户哪些入站？</string>
+    <string name="trial_make">创建试用</string>
+    <string name="ib_was_real_flow">这原来是 Reality 入站，所以仍使用自己的端口，这样也能用。要使用端口 443，请将端口设为 443，Flow 设为 None，ALPN 设为 http/1.1。</string>
+    <string name="ib_was_real">这原来是 Reality 入站，所以仍使用自己的端口，这样也能用。要使用端口 443，请将端口设为 443，ALPN 设为 http/1.1。</string>
+    <string name="ib_443">设置为端口 443</string>
+    <string name="ib_443_ok">已设置为端口 443。请保存，然后让用户更新订阅。</string>
 </resources>

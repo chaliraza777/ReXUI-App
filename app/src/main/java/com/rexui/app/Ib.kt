@@ -71,6 +71,10 @@ class Ib(private val st: JSONObject, val x: JSONObject?, val clone: Boolean = fa
     val plain get() = proto in listOf("shadowsocks", "mixed", "tunnel", "wireguard")
     val p443 get() = port == "80" || port == "443"
     val canReality get() = !cdn && net !in listOf("ws", "httpupgrade", "kcp") && (proto == "vless" || proto == "trojan")
+    /** it was a Reality inbound and is TLS now: it works, but still on its own port and not on 443 */
+    val wasReality get() = ed && s("sec") == "reality" && sec == "tls" && h443 && !cdn && !p443 && (proto == "vless" || proto == "trojan")
+    val hasFlow get() = flow.isNotEmpty()
+    fun to443() { port = "443"; auto = false; vision = false; alpn = "http/1.1" }
     val canFlow get() = proto == "vless" && net == "tcp" && !obfs && sec != "none" && !cdn
     val canFallback get() = (proto == "vless" || proto == "trojan") && net == "tcp" && sec != "reality" && venc.isEmpty()
     val canEnc get() = proto == "vless" && !(ed && s("b").isNotEmpty())

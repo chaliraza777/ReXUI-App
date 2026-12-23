@@ -354,6 +354,16 @@ class InboundEditActivity : Base() {
     }
 
     private fun tls(f: Ib) {
+        if (f.wasReality) {
+            val b = label(g(if (f.hasFlow) R.string.ib_was_real_flow else R.string.ib_was_real), 13f, C.text)
+            b.background = box((C.accent and 0x00FFFFFF) or 0x1E000000, dp(12).toFloat())
+            b.setPadding(dp(12), dp(10), dp(12), dp(10))
+            pane.addView(b, LinearLayout.LayoutParams(match, wrap).also { it.topMargin = dp(12) })
+            val r = FlowRow(this)
+            r.setPadding(0, dp(8), 0, 0)
+            r.addView(chip(g(R.string.ib_443), true).also { it.setOnClickListener { hideKeys(); f.to443(); redraw(); android.widget.Toast.makeText(this, R.string.ib_443_ok, android.widget.Toast.LENGTH_LONG).show() } })
+            pane.addView(r, LinearLayout.LayoutParams(match, wrap))
+        }
         head("SNI"); edit(f.sni, empty(f.sniHint())) { f.sni = it }
         val vs = listOf("" to g(R.string.ib_auto), "1.0" to "1.0", "1.1" to "1.1", "1.2" to "1.2", "1.3" to "1.3")
         head(g(R.string.ib_minv)); one(vs, f.minv) { f.minv = it }
