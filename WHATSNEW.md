@@ -9,6 +9,10 @@
 **Better**
 - The live graph of a server has its own scale, with the speed written on it, so slow and fast servers are both easy to read
 - Inbounds: coloured port, protocol and security, so TLS and Reality are seen at once
+- The big card on Servers has a clear traffic line, also at low speed
+- Used data below 1 GB is shown in MB or KB
+- Speed test: a place (#1, #2 ...) only when several servers are tested
+- Switches that are off are easier to see
 - "Set for port 443" also sets TLS 1.2 to 1.3 and the pinned certificate
 - CPU, RAM and disk gauges each have their own colour
 - All new texts in 5 languages

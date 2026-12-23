@@ -695,10 +695,10 @@ class UsersActivity : Base() {
             val (t, dc) = daysText(u)
             dt.put(t); dt.setTextColor(dc)
             dt.setTypeface(null, if (dc != C.muted) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            pt.put(gb(u.used) + (if (u.lim > 0) " / " + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " GB · ∞") + (if (u.today > 0) "  ·  " + getString(R.string.today) + " " + size(u.today) else ""))
+            pt.put((if (u.lim > 0 && u.used >= GIB) gb(u.used) else data(u.used)) + (if (u.lim > 0) " / " + fmtLim(u.lim) + " GB · " + (u.usedPart * 100).toInt() + "%" else " · ∞") + (if (u.today > 0) "  ·  " + getString(R.string.today) + " " + size(u.today) else ""))
             val f = if (u.on > 0) speed(u.down) + "/" + speed(u.up) else if (u.seen > 0) getString(R.string.seen_ago, ago(u.seen)) else ""
             show(sp, f.isNotEmpty())
-            if (f != flow) { flow = f; sp.text = if (u.on > 0) flows(u.down, u.up) else f }
+            if (f != flow) { flow = f; sp.text = if (u.on > 0) flows(u.down, u.up) else f; sp.setTypeface(null, if (u.on > 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL) }
         }
     }
 

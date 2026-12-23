@@ -73,7 +73,7 @@ fun Activity.panelErr(e: Throwable, need: Int): String = when {
 /** Ban one IP from one user's account: 1 h, 24 h, 7 days or always. Other users on that IP are not touched. */
 fun Activity.banSheet(s: Server, user: String, ip: String, done: () -> Unit) {
     val opts = listOf(1 to R.string.ban_1h, 24 to R.string.ban_24h, 168 to R.string.ban_7d, 0 to R.string.ban_always)
-    sheet("⛔  " + getString(R.string.ban_ip) + " · " + ip, getString(R.string.ban_note, user), opts.map { (h, t) ->
+    sheet(getString(R.string.ban_ip) + " · " + ip, getString(R.string.ban_note, user), opts.map { (h, t) ->
         SheetItem(if (h == 0) "∞" else "⏱", getString(t), if (h == 0) C.red else C.amber) {
             Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
             Thread {
@@ -89,9 +89,10 @@ fun Activity.banSheet(s: Server, user: String, ip: String, done: () -> Unit) {
 }
 
 /** Small round icon button (✕ kick, ⛔ ban, ...). */
-fun android.content.Context.roundBtn(ic: String, col: Int, go: () -> Unit): android.widget.TextView {
-    val k = label(ic, 14f, col, true)
-    k.gravity = android.view.Gravity.CENTER
+fun android.content.Context.roundBtn(ic: String, col: Int, go: () -> Unit): android.view.View {
+    val k = android.widget.FrameLayout(this)
+    k.addView(sym(ic, 17, col), android.widget.FrameLayout.LayoutParams(-1, -1))
+    k.contentDescription = ic
     k.background = press((col and 0x00FFFFFF) or 0x1F000000, dp(17).toFloat())
     k.setOnClickListener { go() }
     k.layoutParams = android.widget.LinearLayout.LayoutParams(dp(34), dp(34)).also { it.marginStart = dp(6) }

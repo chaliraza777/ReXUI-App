@@ -77,7 +77,7 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
     var fillAlpha = 0x38
     /** a dot at the newest number, and a thin line at zero */
     var dots = false
-    /** own scale of this line, with its top as text ("500 Mbps") */
+    /** own scale of this line; with [dots] also its top as text ("500 Mbps") and two thin lines */
     var scaled = false
     private var who = ""
     private var v = listOf<Pair<Double, Double>>()
@@ -107,11 +107,11 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         invalidate()
     }
 
-    /** 0.2, 0.5, 1, 2, 5, 10 ... Mbps: the first round number above [bps] (bytes per second). */
+    /** 0.05 ... 1, 1.5, 2, 3, 5, 7.5, 10 ... Mbps: the first round number above [bps] (bytes per second). */
     private fun round(bps: Double): Double {
-        val m = maxOf(bps * 8 / 1e6 * 1.12, 0.15)
+        val m = maxOf(bps * 8 / 1e6 * 1.12, 0.05)
         var k = Math.pow(10.0, Math.floor(Math.log10(m)))
-        for (f in doubleArrayOf(1.0, 2.0, 5.0, 10.0)) if (m <= k * f) { k *= f; break }
+        for (f in doubleArrayOf(1.0, 1.5, 2.0, 3.0, 5.0, 7.5, 10.0)) if (m <= k * f) { k *= f; break }
         return k * 1e6 / 8
     }
 
@@ -134,12 +134,12 @@ class Wave(c: Context, private val period: Float = 5f, private val seen: Int = 1
         top += (want - top) * minOf(1.0, dt * 2.0)
 
         if (dots) { p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = C.line; path.reset(); path.moveTo(0f, h - d); path.lineTo(w, h - d); canvas.drawPath(path, p) }
-        if (scaled) {   // half and top of the scale
+        if (scaled && dots) {   // half and top of the scale
             for (q in floatArrayOf(0.5f, 1f)) { val y = (h - 3 * d) - q * (h - 7 * d); path.reset(); path.moveTo(0f, y); path.lineTo(w, y); canvas.drawPath(path, p) }
         }
         if (two) line(canvas, w, h, color2) { it.second }
         line(canvas, w, h, color) { it.first }
-        if (scaled) { p.style = Paint.Style.FILL; p.color = C.muted; p.textSize = 9.5f * d; p.textAlign = Paint.Align.LEFT; p.isFakeBoldText = true; canvas.drawText(speed(want), 2 * d, 14 * d, p); p.isFakeBoldText = false }
+        if (scaled && dots) { p.style = Paint.Style.FILL; p.color = C.muted; p.textSize = 9.5f * d; p.textAlign = Paint.Align.LEFT; p.isFakeBoldText = true; canvas.drawText(speed(want).replace(".0 ", " "), 2 * d, 14 * d, p); p.isFakeBoldText = false }
         if (last - head > 0.005f || Math.abs(want - top) > want * 0.01) postInvalidateOnAnimation() else at = 0L
     }
 

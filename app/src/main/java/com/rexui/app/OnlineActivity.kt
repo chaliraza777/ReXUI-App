@@ -110,7 +110,7 @@ class OnlineActivity : Base() {
                     val cs = o.optJSONArray("conns") ?: JSONArray()
                     val l = (0 until cs.length()).mapNotNull { k -> cs.optJSONObject(k) }.map { c ->
                         Conn(c.optString("ip"), c.optString("how"), c.optString("cc"),
-                            listOf(c.optString("city"), c.optString("country")).filter { it.isNotEmpty() }.joinToString(", "), c.optString("isp"))
+                            listOf(c.optString("city"), c.optString("country")).filter { it.isNotEmpty() }.joinToString(", "), provider(c.optString("isp")))
                     }
                     seen.add(n)
                     val sp = spd[n]

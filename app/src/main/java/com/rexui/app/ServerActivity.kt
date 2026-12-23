@@ -81,6 +81,7 @@ class ServerActivity : Base() {
 
     private var cpuBox: LinearLayout? = null
     private var cpu: JSONObject? = null
+    private var cpuTile: LinearLayout? = null   // CPU in Status: goes with the live number of the card, so the two never differ
     /** 0 not asked yet, 1 the panel answers, 2 the panel is too old for it */
     private var cpuKnown = 0
     @Volatile private var cpuAsking = false
@@ -129,7 +130,11 @@ class ServerActivity : Base() {
         fun head(t: Int) = c.addView(label(getString(t), 13f, C.muted, true).also { it.setPadding(0, dp(12), 0, dp(2)) })
         fun rows(a: JSONArray?): List<JSONArray> = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONArray(it) }
         val us = rows(j.optJSONArray("users")); val sv = rows(j.optJSONArray("svc"))
-        if (sv.isNotEmpty()) top.addView(label(String.format(Locale.US, "%.0f%%", sv.sumOf { it.optDouble(1, 0.0) }.coerceAtMost(100.0)), 19f, C.accent, true))
+        if (sv.isNotEmpty()) {
+            val all = sv.sumOf { it.optDouble(1, 0.0) }.coerceAtMost(100.0); val t = String.format(Locale.US, "%.0f%%", all)
+            top.addView(label(t, 19f, C.accent, true))
+            cpuTile?.let { stat(it, getString(R.string.cpu), t, "", C.accent, all / 100, it) }
+        }
         fun line(v: Double, max: Double, col: Pair<Int, Int>, name: String, tag: String, about: Boolean, big: Boolean, go: (() -> Unit)?) {
             val r = LinearLayout(this)
             r.gravity = Gravity.CENTER_VERTICAL
@@ -202,8 +207,9 @@ class ServerActivity : Base() {
         c.addView(r)
     }
 
-    private fun stat(row: LinearLayout, k: String, v: String, sub: String, col: Int, part: Double? = null) {
-        val t = LinearLayout(this)
+    private fun stat(row: LinearLayout, k: String, v: String, sub: String, col: Int, part: Double? = null, old: LinearLayout? = null): LinearLayout {
+        val t = old ?: LinearLayout(this)
+        t.removeAllViews()
         t.orientation = LinearLayout.VERTICAL
         t.background = box(C.card2, dp(12).toFloat())
         t.setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -215,9 +221,11 @@ class ServerActivity : Base() {
             lp.topMargin = dp(6)
             t.addView(pbar(part, if (part >= 0.9) C.red else col), lp)
         }
+        if (old != null) return t
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         lp.setMargins(dp(3), dp(3), dp(3), dp(3))
         row.addView(t, lp)
+        return t
     }
 
     private fun row(c: LinearLayout): LinearLayout {
@@ -344,7 +352,7 @@ class ServerActivity : Base() {
         stat(r1, getString(R.string.ping), if (ping >= 0) getString(R.string.ms, ping) else "–", "", if (ping in 0..150) C.green else C.amber)
         stat(r1, getString(R.string.uptime), uptime(st.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0), "", C.text)
         val r2 = row(c1)
-        stat(r2, getString(R.string.cpu), String.format(Locale.US, "%.0f%%", cpu), "", C.accent, cpu / 100)
+        cpuTile = stat(r2, getString(R.string.cpu), String.format(Locale.US, "%.0f%%", cpu), "", C.accent, cpu / 100)
         stat(r2, getString(R.string.ram), if (rt > 0) String.format(Locale.US, "%.0f%%", ru * 100 / rt) else "–", size(ru) + " / " + size(rt), gaugeColors()[1], if (rt > 0) ru / rt else 0.0)
         val r3 = row(c1)
         stat(r3, getString(R.string.disk), if (dt > 0) String.format(Locale.US, "%.0f%%", du * 100 / dt) else "–", size(du) + " / " + size(dt), C.downLine, if (dt > 0) du / dt else 0.0)

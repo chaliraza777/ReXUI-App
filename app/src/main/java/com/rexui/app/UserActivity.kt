@@ -26,6 +26,7 @@ class UserActivity : Base() {
     private var uh = ""
     @Volatile private var asking = false
     private var lastOn = -1
+    private var lastDown = -1.0; private var lastUp = 0.0   // -1: not known yet, so no "0 Kbps" for a moment
     private var seen = 0L
     private lateinit var swipe: androidx.swiperefreshlayout.widget.SwipeRefreshLayout
     private lateinit var snack: Snack
@@ -46,6 +47,7 @@ class UserActivity : Base() {
                         seen = u.seen
                         runOnUiThread {
                             if (isFinishing || isDestroyed) return@runOnUiThread
+                            lastDown = u.down; lastUp = u.up
                             hero?.let { setLive(it, u.on, u.down, u.up, u.today, u.used) }
                             if (u.on != lastOn) { val first = lastOn < 0 && d != null; lastOn = u.on; if (!first) load() }
                         }
@@ -104,10 +106,10 @@ class UserActivity : Base() {
         val s = android.text.SpannableString("●  " + getString(t))
         s.setSpan(android.text.style.ForegroundColorSpan(c), 0, 1, 0)
         h.state.text = s
-        val sum = gb(total) + " GB"; val dn = "↓ " + speed(down); val upl = "↑ " + speed(up)
+        val sum = data(total); val dn = "↓ " + speed(down); val upl = "↑ " + speed(up)
         // a big number or big text: the two speeds below each other, so nothing is cut off
         val room = resources.displayMetrics.widthPixels - dp(80) - h.used.paint.measureText(sum)
-        h.flow.put(if (on > 0) dn + (if (h.flow.paint.measureText("$dn   $upl") < room) "   " else "\n") + upl else if (seen > 0) getString(R.string.seen_ago, ago(seen)) else " ")
+        h.flow.put(if (on > 0 && down < 0) " " else if (on > 0) dn + (if (h.flow.paint.measureText("$dn   $upl") < room) "   " else "\n") + upl else if (seen > 0) getString(R.string.seen_ago, ago(seen)) else " ")
         h.used.put(sum)
         h.dev.put("$on / " + (if (h.max > 0) h.max.toString() else "∞"))
         h.today.put(size(today))
@@ -193,7 +195,9 @@ class UserActivity : Base() {
         if (e == "never" && ts <= 0) return "∞"
         val end = if (ts > 0) ts.toLong() else try { java.time.LocalDate.parse(e).plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond() } catch (x: Exception) { return e }
         val left = end - System.currentTimeMillis() / 1000
-        return if (left <= 0) getString(R.string.expired) else if (left >= 2 * 86400) getString(R.string.n_days, (left / 86400).toInt()) else uptime(left.toDouble())
+        // more than a week: whole days by the date, the same number as in the list of users
+        val days = try { java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), java.time.LocalDate.parse(e)).toInt() } catch (x: Exception) { (left / 86400).toInt() }
+        return if (left <= 0) getString(R.string.expired) else if (days > 7) getString(R.string.n_days, days) else uptime(left.toDouble())
     }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
@@ -258,7 +262,7 @@ class UserActivity : Base() {
         val hist = d.optJSONArray("hist") ?: JSONArray()
         val ups = DoubleArray(hist.length()) { i -> hist.optJSONArray(i)?.optDouble(1) ?: 0.0 }
         val vals = DoubleArray(hist.length()) { i -> ups[i] + (hist.optJSONArray(i)?.optDouble(2) ?: 0.0) }
-        setLive(h, (d.optJSONArray("ips")?.length() ?: 0) + (d.optJSONArray("sips")?.length() ?: 0) + d.optInt("ssh"), 0.0, 0.0, vals.lastOrNull() ?: 0.0, d.optDouble("used", 0.0))
+        setLive(h, (d.optJSONArray("ips")?.length() ?: 0) + (d.optJSONArray("sips")?.length() ?: 0) + d.optInt("ssh"), lastDown, lastUp, vals.lastOrNull() ?: 0.0, d.optDouble("used", 0.0))
         actions(st)
         if (vals.isNotEmpty()) {
             val c1 = card()
@@ -386,7 +390,7 @@ class UserActivity : Base() {
             top.addView(pl, pll)
             col.addView(top)
             val place = if (g == null) (if (ip == "SSL" || ip.startsWith("127.") || ip.startsWith("10.")) getString(R.string.local_conn) else "…")
-                else listOf(listOf(g.optString("city"), g.optString("country")).filter { it.isNotEmpty() }.joinToString(", "), g.optString("isp")).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                else listOf(listOf(g.optString("city"), g.optString("country")).filter { it.isNotEmpty() }.joinToString(", "), provider(g.optString("isp"))).filter { it.isNotEmpty() }.joinToString("  ·  ")
             val pv = label(place, 12f, C.muted)
             pv.maxLines = 2
             col.addView(pv)
@@ -428,7 +432,7 @@ class UserActivity : Base() {
 
     // ---- banned IPs of this user, with Unban ----
     private fun bansCard() {
-        val c = card(pane, "⛔  " + getString(R.string.banned_ips))
+        val c = card(pane, getString(R.string.banned_ips))
         c.visibility = android.view.View.GONE
         pool.execute {
             val a = try { Api.json(s, "api/bans", JSONObject().put("name", uname)).optJSONArray("bans") } catch (e: Throwable) { null }

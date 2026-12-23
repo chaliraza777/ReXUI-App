@@ -174,18 +174,20 @@ class SpeedActivity : Base() {
             val c = this@SpeedActivity
             val card = LinearLayout(c)
             card.orientation = LinearLayout.VERTICAL
-            card.background = box(C.card, dp(20).toFloat(), if (position == 0 && r.down > 0) C.green else C.line, if (position == 0 && r.down > 0) 2 else 1)
+            // a place only among several servers, and only for a tested one
+            val many = rows.size > 1; val place = if (many && r.down > 0) position else -1
+            card.background = box(C.card, dp(20).toFloat(), if (place == 0) C.green else C.line, if (place == 0) 2 else 1)
             card.setPadding(dp(14), dp(12), dp(14), dp(12))
 
             val top = LinearLayout(c)
             top.orientation = LinearLayout.HORIZONTAL
             top.gravity = Gravity.CENTER_VERTICAL
-            val rank = label("#" + (position + 1), 14f, if (position < 3) 0xFF111111.toInt() else C.text, true)
+            val rank = label(if (place >= 0) "#" + (place + 1) else "–", 14f, if (place in 0..2) 0xFF111111.toInt() else C.muted, true)
             rank.gravity = Gravity.CENTER
-            rank.background = box(when (position) { 0 -> 0xFFF0B44C.toInt(); 1 -> 0xFFB8C0CC.toInt(); 2 -> 0xFFC98B5B.toInt(); else -> C.card2 }, dp(10).toFloat())
-            top.addView(rank, LinearLayout.LayoutParams(dp(40), dp(32)))
+            rank.background = box(when (place) { 0 -> 0xFFF0B44C.toInt(); 1 -> 0xFFB8C0CC.toInt(); 2 -> 0xFFC98B5B.toInt(); else -> C.card2 }, dp(10).toFloat())
+            if (many) top.addView(rank, LinearLayout.LayoutParams(dp(40), dp(32)))
             val nm = label(Net.flag(r.s.cc) + "  " + r.s.name, 16f, C.text, true)
-            nm.setPadding(dp(10), 0, dp(6), 0)
+            nm.setPadding(if (many) dp(10) else 0, 0, dp(6), 0)
             top.addView(nm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val pg = r.ping
             top.addView(label(if (r.off) getString(R.string.offline) else if (pg == null) "…" else "$pg ms", 13f,
@@ -205,18 +207,18 @@ class SpeedActivity : Base() {
                 // one server: a big meter, the numbers below it
                 val way = if (upl) "↑ " + getString(R.string.upload_s) else "↓ " + getString(R.string.download_s)
                 card.addView(Meter(c, r.meter, "Mbps  $way"), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(184)).also { it.topMargin = dp(8) })
-                fun cell(k: String, v: String, unit: String) {
+                fun cell(k: String, v: String, unit: String, kc: Int) {
                     val m = LinearLayout(c)
                     m.orientation = LinearLayout.VERTICAL
                     m.gravity = Gravity.CENTER_HORIZONTAL
                     m.background = box(C.card2, dp(10).toFloat())
                     m.setPadding(dp(4), dp(8), dp(4), dp(8))
-                    for (t in listOf(label(v, 20f, C.text, true), label(unit, 11f, C.muted), label(k, 11f, C.muted))) m.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    for (t in listOf(label(v, 20f, C.text, true), label(unit, 11f, C.muted), label(k, 12f, kc, kc != C.muted))) m.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                     big.addView(m, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.setMargins(dp(3), 0, dp(3), 0) })
                 }
-                cell("↓ " + getString(R.string.download_s), dl, "Mbps")
-                cell("↑ " + getString(R.string.upload_s), ul, "Mbps")
-                cell(getString(R.string.ping), pn, "ms")
+                cell("↓ " + getString(R.string.download_s), dl, "Mbps", C.down)
+                cell("↑ " + getString(R.string.upload_s), ul, "Mbps", C.up)
+                cell(getString(R.string.ping), pn, "ms", C.muted)
             } else {
                 // all servers: a small meter with the numbers beside it
                 big.addView(Meter(c, r.meter, if (upl) "Mbps ↑" else "Mbps ↓", true), LinearLayout.LayoutParams(dp(124), dp(98)))

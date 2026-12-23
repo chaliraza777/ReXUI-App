@@ -11,6 +11,8 @@ object C {
     var nav = 0; var navOn = 0; var ripple = 0; var track = 0; var snack = 0; var sel = 0
     /** fill of buttons and chosen chips (white text on it), and the two ends of the big coloured card */
     var fill = 0; var hero1 = 0; var hero2 = 0
+    /** a switch that is off: grey enough to be seen with its white knob */
+    var off = 0
     /** download and upload have the same colour everywhere: as text, and as a line or bar */
     var down = 0; var up = 0; var downLine = 0
     var light = false
@@ -25,7 +27,7 @@ object C {
             green = 0xFF087A50.toInt(); red = 0xFFC9303F.toInt(); amber = 0xFF955600.toInt()
             down = 0xFF0B7A70.toInt(); downLine = 0xFF0D9F91.toInt(); pink = 0xFFBE185D.toInt()
             fill = accent; hero1 = 0xFF3E1FA8.toInt(); hero2 = 0xFF7C52F7.toInt()
-            nav = 0xFFFFFFFF.toInt(); ripple = 0x1F000000; track = 0x12000000
+            nav = 0xFFFFFFFF.toInt(); ripple = 0x1F000000; track = 0x12000000; off = 0xFFC2C2CC.toInt()
             snack = 0xFF1C1C20.toInt(); sel = 0xFFEAE2FE.toInt()
         } else {
             bg = 0xFF000000.toInt(); card = 0xFF151518.toInt(); card2 = 0xFF232328.toInt(); line = 0xFF34343C.toInt()
@@ -33,7 +35,7 @@ object C {
             green = 0xFF3DD598.toInt(); red = 0xFFFF7081.toInt(); amber = 0xFFF2B64A.toInt()
             down = 0xFF2DD4BF.toInt(); downLine = down; pink = 0xFFF472B6.toInt()
             fill = 0xFF6D3DF0.toInt(); hero1 = 0xFF3E1FA8.toInt(); hero2 = 0xFF7C52F7.toInt()
-            nav = card; ripple = 0x22FFFFFF; track = 0x18FFFFFF
+            nav = card; ripple = 0x22FFFFFF; track = 0x18FFFFFF; off = 0xFF4A4A55.toInt()
             snack = 0xFF2E2E35.toInt(); sel = 0xFF2A2145.toInt()
         }
         navOn = accent; up = accent; purple = accent; teal = down
@@ -63,6 +65,12 @@ fun bytes(b: Double): String {
 const val GIB = 1073741824.0
 
 fun gb(bytes: Double): String = String.format(Locale.US, if (bytes / GIB < 10) "%.2f" else "%.1f", bytes / GIB)
+
+/** Used data as it is read best: "553.3 KB", "82.5 MB", "13.3 GB". */
+fun data(b: Double): String = if (b < 1) "0 GB" else if (b < GIB) size(b) else gb(b) + " GB"
+
+/** The panel sends only the first 40 letters of a provider: end at a whole word then. */
+fun provider(s: String) = if (s.length >= 40) s.substringBeforeLast(' ').trimEnd(',', '.', ' ') + "…" else s
 
 fun Context.label(text: CharSequence, size: Float, color: Int, bold: Boolean = false): android.widget.TextView {
     val t = android.widget.TextView(this)
@@ -174,7 +182,7 @@ fun Context.avatar(name: String, color: Int, sizeDp: Int = 34): android.widget.T
 /** Thin progress bar. */
 fun Context.pbar(part: Double, color: Int, hDp: Int = 5): android.widget.LinearLayout {
     val bar = android.widget.LinearLayout(this)
-    bar.background = box(C.card2, dp(3).toFloat())
+    bar.background = box(C.track, dp(3).toFloat())   // seen on a card and on a grey tile
     val p = part.coerceIn(0.0, 1.0).toFloat()
     val fill = android.view.View(this)
     fill.background = box(color, dp(3).toFloat())

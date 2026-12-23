@@ -219,7 +219,7 @@ class InboundsActivity : Base() {
 fun android.content.Context.toggleView(on: Boolean): LinearLayout {
     val sw = LinearLayout(this)
     sw.gravity = if (on) Gravity.END else Gravity.START
-    sw.background = box(if (on) C.fill else C.card2, dp(14).toFloat(), if (on) C.fill else C.line, 1)
+    sw.background = box(if (on) C.fill else C.off, dp(14).toFloat())
     sw.setPadding(dp(3), dp(3), dp(3), dp(3))
     val knob = TextView(this)
     knob.background = box(Color.WHITE, dp(11).toFloat())

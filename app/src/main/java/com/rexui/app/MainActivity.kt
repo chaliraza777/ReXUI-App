@@ -239,7 +239,7 @@ class MainActivity : Base() {
         }
         sum.addView(low, LinearLayout.LayoutParams(match, wrap))
         val w = Wave(this, 3f, 20, true)
-        w.color = white; w.fillAlpha = 0x38
+        w.color = white; w.fillAlpha = 0x38; w.scaled = true
         heroWave = w
         sum.addView(w, LinearLayout.LayoutParams(match, dp(46)))
     }
