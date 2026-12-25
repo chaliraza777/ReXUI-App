@@ -491,6 +491,7 @@
     <string name="golu_ram">Память заполнена на %1$d%%</string>
     <string name="golu_disk">Диск заполнен на %1$d%%</string>
     <string name="golu_cert">SSL-сертификат закончится через %1$d дн.</string>
+    <string name="golu_link">Порт %1$d для ссылок пользователей закрыт из интернета. Откройте его в файрволе VPS-провайдера</string>
     <string name="golu_bt">Похоже, %1$s качает торренты</string>
     <string name="golu_mail">%1$s пытается отправлять письма (спам)</string>
     <string name="golu_badl">Неверных паролей панели за час: %1$d</string>

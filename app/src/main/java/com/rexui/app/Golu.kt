@@ -34,6 +34,7 @@ object Golu {
         part("ram").let { if (it >= 93) out.add(Note("ram", R.string.golu_ram, it)) }
         part("disk").let { if (it >= 90) out.add(Note("disk", R.string.golu_disk, it)) }
         st.optJSONObject("cert")?.let { if (!it.isNull("days") && it.has("days") && it.optInt("days", 99) in 0..7) out.add(Note("cert", R.string.golu_cert, it.optInt("days"))) }
+        st.optJSONObject("subp")?.let { if (it.optBoolean("bad")) out.add(Note("link", R.string.golu_link, it.optInt("port"))) }
         val w = st.optJSONArray("watch") ?: JSONArray()
         for (i in 0 until minOf(w.length(), 5)) w.optJSONObject(i)?.let {
             if (it.optInt("bt") > 0) out.add(Note("bt:" + it.optString("name"), R.string.golu_bt, it.optString("name")))

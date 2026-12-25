@@ -492,6 +492,7 @@
     <string name="golu_ram">The memory is %1$d%% full</string>
     <string name="golu_disk">The disk is %1$d%% full</string>
     <string name="golu_cert">The SSL certificate ends in %1$d days</string>
+    <string name="golu_link">Port %1$d for the links of users is closed from the internet. Open it in the firewall of your VPS company</string>
     <string name="golu_bt">%1$s seems to use torrents</string>
     <string name="golu_mail">%1$s tries to send mails (spam)</string>
     <string name="golu_badl">%1$d wrong panel passwords in the last hour</string>

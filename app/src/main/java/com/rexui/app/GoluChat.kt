@@ -62,7 +62,9 @@ object Chat {
     private fun words(x: Msg, quiet: Boolean = true) = x.bits.mapNotNull { when (it) { is Bit.Text -> if (it.style == 2 && !quiet) null else it.t; is Bit.Row -> listOf(it.name, it.small, it.value).filter { v -> v.isNotBlank() && v != "›" }.joinToString(" · "); is Bit.Check -> listOf("✓", "●", "✕")[it.state] + " " + it.t; else -> null } }.joinToString("\n")
     private fun keep() {
         val c = act.get()?.applicationContext ?: return
-        val a = JSONArray(); for (x in log.takeLast(100)) a.put(JSONObject().put("m", x.me).put("t", words(x, false).take(1500)))
+        val l = ArrayList<JSONObject>(); var room = 40_000   // small, so a slow phone does not feel it
+        for (x in log.takeLast(100).reversed()) { val t = words(x, false).take(1500); room -= t.length; if (room < 0) break; l.add(0, JSONObject().put("m", x.me).put("t", t)) }
+        val a = JSONArray(l)
         disk.execute { try { Store.setSecretStr(c, "golu_log", a.toString()) } catch (e: Exception) { } }
     }
     private fun recall(c: Context) {
@@ -112,7 +114,7 @@ object Chat {
         val users: List<PUser> by lazy { val a = st?.optJSONArray("users"); (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.map { PUser(s, it) } }
         val tag: String get() = (Net.flag(s.cc) + " " + s.name).trim()
     }
-    private var snap = listOf<Sv>(); private var snapAt = 0L
+    @Volatile private var snap = listOf<Sv>(); @Volatile private var snapAt = 0L
     private fun servers(only: Set<String>): List<Server> { val c = act.get() ?: return listOf(); val l = Store.load(c); return if (only.isEmpty()) l else l.filter { it.id in only } }
     /** The state of the servers, asked at the same moment. */
     private fun look(only: Set<String> = setOf(), age: Long = 0): List<Sv> {

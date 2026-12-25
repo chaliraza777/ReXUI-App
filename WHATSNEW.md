@@ -11,6 +11,7 @@
 **Notifications of the assistant**
 - A service has stopped, the memory or the disk is almost full, the SSL certificate ends soon, a user uses torrents or sends spam, many wrong panel passwords. Each problem is told once
 - With ReXUI panel 2.1.23 also: a new login account, root key, service, scheduled job or open port on the server
+- With ReXUI panel 2.1.23 also: the port for the links of users is closed in the firewall
 
 **Update all servers with one tap**
 - One notification when a new ReXUI version is ready. The servers are updated one after another. After each one the app looks if everything runs again, and stops if not

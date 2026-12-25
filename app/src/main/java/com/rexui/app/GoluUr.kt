@@ -23,6 +23,7 @@ val ROMAN: Map<Int, String> = mapOf(
     R.string.golu_ram to "RAM %1${'$'}d%% bhar gayi hai",
     R.string.golu_disk to "Disk %1${'$'}d%% bhar gayi hai",
     R.string.golu_cert to "SSL certificate %1${'$'}d din me khatam hoga",
+    R.string.golu_link to "Users ke link wala port %1${'$'}d bahar se band hai. VPS company ke firewall me kholo",
     R.string.golu_bt to "%1${'$'}s torrent chala raha hai",
     R.string.golu_mail to "%1${'$'}s spam mail bhejne ki koshish kar raha hai",
     R.string.golu_badl to "Pichle ghante panel par %1${'$'}d ghalat password lage",

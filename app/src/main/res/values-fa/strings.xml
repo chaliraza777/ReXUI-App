@@ -491,6 +491,7 @@
     <string name="golu_ram">حافظه %1$d%% پر است</string>
     <string name="golu_disk">دیسک %1$d%% پر است</string>
     <string name="golu_cert">گواهی SSL تا %1$d روز دیگر تمام می‌شود</string>
+    <string name="golu_link">پورت %1$d برای لینک کاربران از اینترنت بسته است. آن را در فایروال شرکت VPS باز کنید</string>
     <string name="golu_bt">به نظر می‌رسد %1$s از تورنت استفاده می‌کند</string>
     <string name="golu_mail">%1$s در حال ارسال ایمیل (اسپم) است</string>
     <string name="golu_badl">%1$d رمز اشتباه پنل در یک ساعت گذشته</string>

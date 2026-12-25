@@ -104,6 +104,10 @@ object Mind {
     fun words(l: String) = l.split(Regex("[\\s\"'“”«»,،?؟!:;()]+")).map { it.trimEnd('.') }.filter { it.isNotEmpty() }
 
     /** [names] = every user name on every server. */
+    /** A word that can only be a name, like test77 or ali_vip: letters with a number or a _, but no amount (30d, 5gb), type (v2ray) or server. */
+    private fun nameLike(said: String, servers: List<Srv>): String = Regex("(?<![\\w.-])[A-Za-z][A-Za-z0-9_.-]{1,31}(?![\\w.-])").findAll(said).map { it.value }.firstOrNull { x -> val l = x.lowercase()
+        l.any { it.isDigit() || it == '_' } && l !in COMMON && !Regex("v2ray|hy2|hysteria2|http2|ss2022|h2|ipv?[46]").matches(l) && servers.none { l in it.name.lowercase() } } ?: ""
+
     fun read(said: String, names: Collection<String>, servers: List<Srv>): Want {
         val low = digits(said.lowercase()).replace(Regex("\\b(golu|molu|rex|janu|shona|shonu|bhai|yaar|please|plz)\\b(?! molu)"), " ").replace(Regex("\\s+"), " ").trim().ifEmpty { "hi" }
         val w = Want(low); val all = names.map { it.lowercase() }.toSet(); val ws = words(low); w.words = ws.size
@@ -161,7 +165,7 @@ object Mind {
         }
         if (has("mk") && has("us") && a != "del") {
             w.what = "make"
-            w.called = Regex("(?:\\bname|\\bnamed|\\bcalled|\\bnaam|\\bnam)\\s+([A-Za-z0-9_.-]{2,32})", RegexOption.IGNORE_CASE).find(said)?.groupValues?.get(1)?.takeIf { it.lowercase() !in COMMON } ?: ""
+            w.called = Regex("(?:\\bname|\\bnamed|\\bcalled|\\bnaam|\\bnam)\\s+([A-Za-z0-9_.-]{2,32})", RegexOption.IGNORE_CASE).find(said)?.groupValues?.get(1)?.takeIf { it.lowercase() !in COMMON } ?: nameLike(said, servers)
             return w
         }
         if (a == "del" && has("exp")) { w.what = "clean"; return w }
@@ -169,7 +173,7 @@ object Mind {
         if (near.isNotEmpty() && (a.isNotEmpty() || w.words < 4)) { w.near = near; w.what = "near"; w.act = a; return w }
         if (a.isNotEmpty()) {
             w.act = a; w.what = "act"
-            w.called = (Regex("\\b([A-Za-z][\\w.-]{1,31})\\s+(?:ka|ki|ko|ke)\\b", RegexOption.IGNORE_CASE).find(said) ?: Regex("\\b(?:to|for|user)\\s+([A-Za-z][\\w.-]{1,31})", RegexOption.IGNORE_CASE).find(said))?.groupValues?.get(1)?.takeIf { it.lowercase() !in COMMON } ?: ""
+            w.called = (Regex("\\b([A-Za-z][\\w.-]{1,31})\\s+(?:ka|ki|ko|ke)\\b", RegexOption.IGNORE_CASE).find(said) ?: Regex("\\b(?:to|for|user)\\s+([A-Za-z][\\w.-]{1,31})", RegexOption.IGNORE_CASE).find(said))?.groupValues?.get(1)?.takeIf { it.lowercase() !in COMMON } ?: nameLike(said, servers)
             return w
         }
         if (has("multi")) { w.what = "multi"; return w }

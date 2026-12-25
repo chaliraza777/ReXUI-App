@@ -491,6 +491,7 @@
     <string name="golu_ram">内存已用 %1$d%%</string>
     <string name="golu_disk">磁盘已用 %1$d%%</string>
     <string name="golu_cert">SSL 证书将在 %1$d 天后到期</string>
+    <string name="golu_link">用户链接的端口 %1$d 无法从互联网访问。请在 VPS 提供商的防火墙中开放</string>
     <string name="golu_bt">%1$s 似乎在使用种子下载</string>
     <string name="golu_mail">%1$s 正在尝试发送邮件（垃圾邮件）</string>
     <string name="golu_badl">过去一小时面板密码错误 %1$d 次</string>

@@ -491,6 +491,7 @@
     <string name="golu_ram">الذاكرة ممتلئة بنسبة %1$d%%</string>
     <string name="golu_disk">القرص ممتلئ بنسبة %1$d%%</string>
     <string name="golu_cert">تنتهي شهادة SSL خلال %1$d يوم</string>
+    <string name="golu_link">المنفذ %1$d لروابط المستخدمين مغلق من الإنترنت. افتحه في جدار حماية شركة VPS</string>
     <string name="golu_bt">يبدو أن %1$s يستخدم التورنت</string>
     <string name="golu_mail">يحاول %1$s إرسال رسائل بريد (سبام)</string>
     <string name="golu_badl">%1$d كلمات مرور خاطئة للوحة خلال الساعة الأخيرة</string>
