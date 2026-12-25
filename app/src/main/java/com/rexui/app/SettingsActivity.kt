@@ -91,6 +91,7 @@ class SettingsActivity : Base() {
             if (on) { Alerts.schedule(this); askPerm() } else if (!Store.alertsOn(this) && !Sharing.on(this)) Alerts.cancel(this)
             draw()
         }
+        item(c1, "👻", getString(R.string.gc_btn), getString(R.string.gc_btn_sub), Chat.shown(this)) { Chat.setShown(this, !Chat.shown(this)); recreate() }
         item(c1, "📅", getString(R.string.expiry_reminder), getString(R.string.expiry_sub), Store.expiryOn(this)) {
             val on = !Store.expiryOn(this)
             Store.setExpiry(this, on)

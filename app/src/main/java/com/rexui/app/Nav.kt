@@ -104,6 +104,7 @@ object Nav {
             lp.setMargins(0, 0, a.dp(18), a.dp(18))
             frame.addView(f, lp)
         }
+        Ghost.attach(a, frame, fab != null)
         root.addView(frame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val nl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         nl.setMargins(a.dp(12), a.dp(4), a.dp(12), a.dp(10))

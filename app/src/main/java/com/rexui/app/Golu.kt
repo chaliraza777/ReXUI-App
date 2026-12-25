@@ -101,7 +101,7 @@ object Golu {
         val id = ("golu" + s.id).hashCode()
         val t = l.take(6).map { text(c, it) }
         val body = if (t.size == 1) t[0] else t.joinToString("\n") { "• $it" } + (if (l.size > 6) "\n+ " + (l.size - 6) else "")
-        val ask = PendingIntent.getActivity(c, id + 1, Intent(c, PanelActivity::class.java).putExtra("id", s.id).putExtra("golu", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val ask = PendingIntent.getActivity(c, id + 1, Intent(c, MainActivity::class.java).putExtra("golu", s.id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = note(c, (Net.flag(s.cc) + " " + s.name).trim(), body, Intent(c, ServerActivity::class.java).putExtra("id", s.id), id)
         @Suppress("DEPRECATION")
         n.addAction(Notification.Action.Builder(R.drawable.ic_stat, c.getString(R.string.golu_ask), ask).build())

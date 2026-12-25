@@ -75,7 +75,6 @@ class MainActivity : Base() {
         sum = LinearLayout(this)
         sum.orientation = LinearLayout.VERTICAL
         lv.addHeaderView(sum, null, false)
-        lv.addHeaderView(golu(), null, false)
         lv.adapter = ad
 
         swipe = SwipeRefreshLayout(this)
@@ -106,49 +105,6 @@ class MainActivity : Base() {
         pool.execute { cleanShared(c); try { deleteSharedPreferences("rexui_ping") } catch (e: Exception) { } }   // old list: wrong pings
     }
 
-    /** Rex Assistant below the big card: one line about all servers, a tap opens its screen. */
-    private lateinit var goluRow: LinearLayout
-    private lateinit var goluText: TextView
-    private fun golu(): View {
-        val r = LinearLayout(this)
-        r.gravity = Gravity.CENTER_VERTICAL
-        r.background = press(C.card, dp(18).toFloat(), C.line, 1)
-        r.setPadding(dp(12), dp(8), dp(14), dp(8))
-        val iv = ImageView(this)
-        iv.setImageResource(R.drawable.golu)
-        r.addView(iv, LinearLayout.LayoutParams(dp(38), dp(38)))
-        val t = LinearLayout(this)
-        t.orientation = LinearLayout.VERTICAL
-        t.setPadding(dp(11), 0, dp(8), 0)
-        t.addView(label(getString(R.string.golu), 14f, C.text, true))
-        goluText = label("", 13f, C.muted)
-        t.addView(goluText)
-        r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        r.addView(label("›", 22f, C.muted))
-        r.setOnClickListener { startActivity(GoluActivity.intent(this)) }
-        r.visibility = View.GONE
-        goluRow = r
-        val f = FrameLayout(this)   // a hidden header view keeps its place in a list: the frame around it gets no height
-        f.addView(r, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        return f
-    }
-    private fun goluLine() {
-        val ss = list.mapNotNull { st[it.id]?.stats }
-        val on = Golu.on(this) && ss.isNotEmpty()
-        val v = if (on) View.VISIBLE else View.GONE
-        if (goluRow.visibility != v) goluRow.visibility = v
-        if (!on) return
-        val n = ss.sumOf { it.look }; val up = ss.map { it.rxNew }.filter { it.isNotEmpty() }
-        val t = when {
-            RxUp.running -> getString(R.string.upd_running)
-            n > 0 -> getString(R.string.golu_look, n)
-            up.isNotEmpty() -> getString(R.string.golu_up, up.reduce { a, b -> if (RxUp.atLeast(a, b)) a else b })
-            else -> getString(R.string.golu_fine)
-        }
-        if (goluText.text.toString() != t) goluText.text = t
-        goluText.setTextColor(if (n > 0 || up.isNotEmpty()) C.amber else C.green)
-    }
-
     private fun emptyView(): View {
         val v = LinearLayout(this)
         v.orientation = LinearLayout.VERTICAL
@@ -164,6 +120,7 @@ class MainActivity : Base() {
         return v
     }
 
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i) }
     override fun onStart() { super.onStart(); Lock.onStart() }
     override fun onStop() { super.onStop(); Lock.onStop() }
     override fun onResume() {
@@ -173,6 +130,8 @@ class MainActivity : Base() {
             reload(true, st.isNotEmpty())
             askNotify()
             autoUpdate()
+            // from a notification of the assistant: the talk about that server
+            intent.getStringExtra("golu")?.let { id -> intent.removeExtra("golu"); Store.get(this, id)?.let { s -> Talk.open(this); Chat.about(s) } }
         }
     }
     override fun onDestroy() { super.onDestroy(); pool.shutdownNow() }
@@ -228,7 +187,7 @@ class MainActivity : Base() {
         while (a.size > 30) a.removeAt(0)
     }
 
-    private fun draw() { summary(); goluLine(); ad.notifyDataSetChanged() }
+    private fun draw() { summary(); Ghost.problems(list.sumOf { st[it.id]?.stats?.look ?: 0 }); ad.notifyDataSetChanged() }
 
     private fun reload(check: Boolean, quiet: Boolean = false) {
         list = Store.load(this)
@@ -387,7 +346,7 @@ class MainActivity : Base() {
         val h = host(s.url)
         sheet(Net.flag(s.cc) + "  " + s.name, if (s.loc.isEmpty()) h else "$h · ${s.loc}", listOf(
             SheetItem("🖥", getString(R.string.open_panel), C.accent) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id)) },
-            SheetItem("👻", getString(R.string.golu), C.accent) { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id).putExtra("golu", true)) },
+            SheetItem("👻", getString(R.string.golu), C.accent) { Talk.open(this); Chat.about(s) },
             SheetItem("＋", getString(R.string.add_user_here)) { startActivity(Intent(this, AddUserActivity::class.java).putExtra("server", s.id)) },
             SheetItem("👥", getString(R.string.users_here)) { startActivity(Intent(this, UsersActivity::class.java).putExtra("server", s.id)) },
             SheetItem("🔗", getString(R.string.inbounds)) { startActivity(Intent(this, InboundsActivity::class.java).putExtra("server", s.id)) },

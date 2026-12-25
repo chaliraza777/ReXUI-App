@@ -128,3 +128,38 @@ fun Activity.copyUsers(s: Server) {
         }
     }.start()
 }
+
+/** A trial with exactly these inbounds (null = nothing to choose). Gives its name back. */
+fun makeTrial(s: Server, kind: String, ids: List<String>?): String {
+    val name = trialAsk(s, kind, ids)
+    if (name.isEmpty()) throw java.io.IOException("answer")
+    // the trial is there, but it may still have inbounds that were not picked: better none than the wrong one
+    if (ids != null) try { steady { setInbounds(s, name, ids) } } catch (e: Throwable) {
+        try { steady { Api.json(s, "api/user/del", org.json.JSONObject().put("name", name)) } } catch (x: Throwable) { }
+        throw e
+    }
+    return name
+}
+
+/** Ask for a trial. When the connection broke, look first if the panel made it already, so there are never two. */
+private fun trialAsk(s: Server, kind: String, ids: List<String>?): String {
+    fun trials() = States.get(s).optJSONArray("users").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.filter { it.optBoolean("trial") && it.optString("kind") == kind }.map { it.optString("name") } }
+    fun ask() = Api.json(s, "api/trial", org.json.JSONObject().put("kind", kind).also { if (ids != null) it.put("ibs", org.json.JSONArray(ids)) }).optString("name")
+    val had = steady { trials() }.toSet()
+    return try { ask() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
+        Thread.sleep(1500)
+        steady { trials() }.firstOrNull { it !in had } ?: if (e is java.net.SocketTimeoutException) throw e else ask()
+    }
+}
+
+/** Change one thing of a user, everything else stays as the panel has it now. [f] gets the form and what the panel says about the user. */
+fun editUser(s: Server, name: String, f: (org.json.JSONObject, org.json.JSONObject) -> Unit) {
+    val d = steady { Api.json(s, "api/user/detail", org.json.JSONObject().put("name", name)) }
+    // an answer that is not about this user must never turn his limits into "unlimited"
+    if (d.optString("name") != name || !d.has("lim") || !d.has("dev")) throw java.io.IOException("answer")
+    val b = org.json.JSONObject().put("name", name).put("pw", "").put("expmode", "add").put("days", 0)
+        .put("lim", d.optDouble("lim", 0.0)).put("dev", d.optInt("dev")).put("rday", d.optInt("rday"))
+        .put("sni", d.optString("sni")).put("host", d.optString("host"))
+    f(b, d)
+    Api.json(s, "api/user/edit", b)
+}

@@ -50,6 +50,12 @@ open class Base : AppCompatActivity() {
         if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        Talk.heard(requestCode, resultCode, data)
+    }
+
     override fun onResume() {
         super.onResume()
         if (Themes.get(this) != shown || Themes.effective(this) != shownEff || Fonts.scale != font) { recreate(); return }

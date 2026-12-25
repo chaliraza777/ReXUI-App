@@ -154,12 +154,11 @@ class GoluActivity : Base() {
         t.addView(label(s.name, 16f, C.text, true))
         if (x != null && x.cur.isNotEmpty()) t.addView(label("ReXUI v" + x.cur, 12f, C.muted))
         r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        // the assistant came with panel 2.1.22
-        if (x != null && RxUp.atLeast(x.cur, "2.1.22")) {
+        if (x != null && x.err == null) {
             val b = label(getString(R.string.golu_ask), 13f, C.accent, true)
             b.background = press(C.card2, dp(12).toFloat())
             b.setPadding(dp(13), dp(8), dp(13), dp(8))
-            b.setOnClickListener { startActivity(Intent(this, PanelActivity::class.java).putExtra("id", s.id).putExtra("golu", true)) }
+            b.setOnClickListener { Talk.open(this); Chat.about(s) }
             r.addView(b)
         }
         c.addView(r)

@@ -353,29 +353,12 @@ class UsersActivity : Base() {
         Toast.makeText(this, R.string.working, Toast.LENGTH_SHORT).show()
         pool.execute {
             var name = ""
-            var err = try { name = trialAsk(s, kind, ids); null }
-                catch (e: Throwable) { loadErr(e) }
-            // the trial is there, but it may still have inbounds that were not picked: better none than the wrong one
-            if (name.isNotEmpty() && ids != null) try { steady { setInbounds(s, name, ids) } } catch (e: Throwable) {
-                err = loadErr(e)
-                try { steady { Api.json(s, "api/user/del", JSONObject().put("name", name)) } } catch (x: Throwable) { }
-            }
+            val err = try { name = makeTrial(s, kind, ids); null } catch (e: Throwable) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (err != null || name.isEmpty()) Toast.makeText(this, err ?: getString(R.string.offline), Toast.LENGTH_LONG).show()
                 else startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", name).putExtra("new", true))
             }
-        }
-    }
-
-    /** Ask for a trial. When the connection broke, look first if the panel made it already, so there are never two. */
-    private fun trialAsk(s: Server, kind: String, ids: List<String>?): String {
-        fun trials() = States.get(s).optJSONArray("users").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.filter { it.optBoolean("trial") && it.optString("kind") == kind }.map { it.optString("name") } }
-        fun ask() = Api.json(s, "api/trial", JSONObject().put("kind", kind).also { if (ids != null) it.put("ibs", org.json.JSONArray(ids)) }).optString("name")
-        val had = steady { trials() }.toSet()
-        return try { ask() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
-            Thread.sleep(1500)
-            steady { trials() }.firstOrNull { it !in had } ?: if (e is java.net.SocketTimeoutException) throw e else ask()
         }
     }
 

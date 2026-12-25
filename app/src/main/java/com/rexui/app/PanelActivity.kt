@@ -126,7 +126,6 @@ class PanelActivity : Base() {
                     "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=1280'})()", null)
                 if (!allowInject && (url ?: "").startsWith(s.url))
                     view.evaluateJavascript("(function(){var f=document.getElementById('lf'),a=document.getElementById('app');if(f&&f.offsetParent!==null&&(!a||a.hidden))RxApp.loginNeeded()})()", null)
-                if (intent.getBooleanExtra("golu", false) && (url ?: "").startsWith(s.url)) view.evaluateJavascript(GOLU, null)
                 if (allowInject && (url ?: "").startsWith(s.url)) {
                     view.evaluateJavascript(
                         "rxLogin(" + JSONObject.quote(s.user) + "," + JSONObject.quote(s.pass) + "," + (!tried) + ")", null
@@ -260,7 +259,6 @@ class PanelActivity : Base() {
     private var failed = false
 
     private fun tap(id: Int) {
-        intent.removeExtra("golu")   // a reload shows the page, not the assistant again
         if (id == 2) {
             Store.setFlagTo(this, "desktop", !Store.flag(this, "desktop"))
             applyDesktop(); invalidateOptionsMenu()
@@ -410,14 +408,6 @@ function free(){setTimeout(function(){var a=document.activeElement;if(keep!==nul
 document.addEventListener('touchstart',hold,{capture:true,passive:true});document.addEventListener('focusin',hold,true);
 document.addEventListener('touchend',free,true);document.addEventListener('focusout',free,true);
 })();
-""".trimIndent()
-
-        /** Opens Rex Assistant once, when the panel is logged in and its button is there. A panel without it just opens. */
-        private val GOLU = """
-(function(){if(window.__golu)return;window.__golu=1;var n=0,t=setInterval(function(){n++;
-var a=document.getElementById('app'),b=document.getElementById('gob'),p=document.getElementById('gop'),l=document.querySelector('#pg *');
-if(a&&!a.hidden&&b&&p&&l){clearInterval(t);setTimeout(function(){if(p.hidden){b.dataset.m='';b.click()}},500)}
-if(n>240)clearInterval(t)},250)})();
 """.trimIndent()
 
         /** Downloads (blob/data links), share and copy for the panel page, and the auto login. */

@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** One panel user, as the panel's user list gives it. */
-class PUser(val s: Server, o: JSONObject) {
+class PUser(val s: Server, val o: JSONObject) {
     val name: String = o.optString("name")
     val kind: String = o.optString("kind", "both")
     val exp: String = o.optString("exp", "never")
