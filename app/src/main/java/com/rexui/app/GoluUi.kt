@@ -206,7 +206,7 @@ object Talk {
         sheet.animate().translationY(0f).setDuration(220).start()
         sc.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob -> if (b - t != ob - ot) down() }   // the keyboard came: the last words stay in view
         h.post(beat)
-        if (Chat.log.isEmpty()) Chat.hello() else draw()
+        Chat.hello(); draw()
     }
 
     // ---- one message ----

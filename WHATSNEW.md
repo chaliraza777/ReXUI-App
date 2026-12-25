@@ -4,8 +4,9 @@
 - It knows all your servers at once: who is online, who ends soon, which server is busy, data used today, shared accounts, torrents
 - It does the work: add days or data, turn a user on or off, disconnect, set limits, make a user, give a trial, restart Xray, save backups, update the servers. It always asks before it changes something
 - Is the same name on more than one server? It shows them all and asks which one. A server that does not answer is always named
-- With your own AI key in one of the panels it answers free questions too. The names of your users are hidden from the AI
+- With your own AI key in one or more of the panels it answers free questions too, and it remembers the last 10. The names of your users are hidden from the AI
 - It speaks the language of the app, and Roman Urdu when you write like that
+- What was said stays on this phone, encrypted, until you press New chat
 
 **Notifications of the assistant**
 - A service has stopped, the memory or the disk is almost full, the SSL certificate ends soon, a user uses torrents or sends spam, many wrong panel passwords. Each problem is told once

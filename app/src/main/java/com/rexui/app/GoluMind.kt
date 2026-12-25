@@ -19,7 +19,7 @@ object Mind {
         "re" to x("restart|reboot|reload|перезапус|перезагруз|重启|راه.?اندازی|ریستارت|ری.?استارت|إعادة تشغيل|اعادة تشغيل|ريستارت"),
         "bk" to x("back ?up|бэкап|резервн|备份|بکاپ|پشتیبان|نسخة احتياطية|نسخ احتياطي"),
         "up" to x("\\bupdates?\\b|version|обнов|верси|更新|版本|آپدیت|به.?روز|نسخه|تحديث|إصدار"),
-        "can" to x("^(help|menu|\\?)|what can you|kya (kya )?(kar|kr)|помощ|что ты уме|帮助|你能|کمک|راهنما|مساعدة|ماذا يمكن"),
+        "can" to x("^(help|menu|\\?)|what (else )?(can|could|do) you|what you (can|could|do)\\b|\\bhelp me\\b|(what|huh).{0,12}\\bmean\\b|^(huh|what|matlab|kya matlab)\\??$|samajh? nahi|не понял|什么意思|یعنی چه|ماذا تقصد|kya (kya )?(kar|kr)|помощ|что ты уме|帮助|你能|کمک|راهنما|مساعدة|ماذا يمكن"),
         "hi" to x("^(hi|hey|hello|salam|slam|assalam\\w*|aoa|привет|здрав|你好|سلام|مرحبا|السلام)"),
         "del" to x("\\b(delete|remove|erase|(uda|ura|mita|hata) ?(do|den|dy|o|dein)|khatam (kar|kr))\\b|удал|删除|حذف|پاک کن|احذف"),
         "kick" to x("\\b(kick|disconnect|nikal\\w*|kaato|kato)\\b|отключи от|踢|断开|قطع|اخراج|اطرد|افصل"),
@@ -54,7 +54,9 @@ object Mind {
     /** Is this Roman Urdu? null = the sentence does not say (a name, a number): stay as before. */
     fun roman(s: String): Boolean? {
         val l = s.lowercase()
-        if (ROM.containsMatchIn(l) || ROM2.findAll(l).count() > 1 || Regex("\\b(trial|gb|link|user|backup) (do|lo|de)$").containsMatchIn(l)) return true
+        // "me" and "do" are English words too: "can you help me what you can do" is no Roman Urdu
+        val sure = Regex("\\b(ka|ki|ko|ke|ky|din|aur|mein|kar|kr)\\b").containsMatchIn(l); val eng = ENG.containsMatchIn(l)
+        if (ROM.containsMatchIn(l) || (sure || !eng) && ROM2.findAll(l).count() > 1 || !eng && Regex("\\b(trial|gb|link|user|backup) (do|lo|de)$").containsMatchIn(l)) return true
         if (l.any { it.code in 0x250..0x1FFF || it.code in 0x3000..0xD7FF } || ENG.containsMatchIn(l)) return false
         return null
     }
@@ -127,7 +129,7 @@ object Mind {
         w.kind = kind(l); w.days = dy?.toInt(); w.gb = gb
         val u = w.user.isNotEmpty(); val short = l.length < 48
         // ---- small talk ----
-        if (!u && has("no") && l.length < 16) { w.what = "no"; return w }
+        if (!u && has("no") && l.length < 16 || !u && w.words < 6 && Regex("\\b(cancel|never ?mind|leave it|rehne ?do|chh?or ?do|forget it)\\b|отмена|取消|算了|لغو|بیخیال|إلغاء").containsMatchIn(l)) { w.what = "no"; return w }
         if (!u && has("yes") && l.length < 16) { w.what = "yes"; return w }
         if (!u && short) for (k in listOf("love", "thx", "who", "how", "joke", "bye")) if (has(k)) { w.what = k; return w }
         if (!u && has("food") && !Regex("cpu|ram|online|user").containsMatchIn(l)) { w.what = "food"; return w }
@@ -179,7 +181,7 @@ object Mind {
         w.weak = true
         if (has("share")) { w.what = "share"; return w }
         if (has("today")) { w.what = "today"; return w }
-        if (has("can")) { w.what = "can"; w.weak = w.words > 7; return w }
+        if (has("can")) { w.what = "can"; w.weak = w.words > 9; return w }
         if (has("hi")) { w.what = "hi"; w.weak = w.words > 4; return w }
         if (has("check") || w.servers.isNotEmpty()) { w.what = "status"; return w }
         return w

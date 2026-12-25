@@ -55,7 +55,21 @@ object Chat {
     }
 
     // ---- the talk ----
-    private fun put(m: Msg) { for (x in log) x.old = true; log.add(m); while (log.size > 60) log.removeAt(0); changed?.invoke() }
+    private fun put(m: Msg) { for (x in log) x.old = true; log.add(m); while (log.size > 200) log.removeAt(0); changed?.invoke(); keep() }
+    // ---- the talk stays on this phone (encrypted) when the app is closed: only the words, no buttons ----
+    private val disk = Executors.newSingleThreadExecutor()
+    private var loaded = false
+    private fun words(x: Msg, quiet: Boolean = true) = x.bits.mapNotNull { when (it) { is Bit.Text -> if (it.style == 2 && !quiet) null else it.t; is Bit.Row -> listOf(it.name, it.small, it.value).filter { v -> v.isNotBlank() && v != "›" }.joinToString(" · "); is Bit.Check -> listOf("✓", "●", "✕")[it.state] + " " + it.t; else -> null } }.joinToString("\n")
+    private fun keep() {
+        val c = act.get()?.applicationContext ?: return
+        val a = JSONArray(); for (x in log.takeLast(100)) a.put(JSONObject().put("m", x.me).put("t", words(x, false).take(1500)))
+        disk.execute { try { Store.setSecretStr(c, "golu_log", a.toString()) } catch (e: Exception) { } }
+    }
+    private fun recall(c: Context) {
+        if (loaded) return
+        loaded = true
+        try { val a = JSONArray(Store.secretStr(c, "golu_log").ifEmpty { "[]" }); for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; val t = o.optString("t"); if (t.isNotBlank()) log.add(Msg(o.optBoolean("m"), listOf(Bit.Text(t))).also { it.old = true }) } } catch (e: Exception) { }
+    }
     /** What the user said or tapped: from here on the question before it is closed. */
     private fun me(t: String) { flow = null; pend = null; put(Msg(true, listOf(Bit.Text(t)))) }
     private fun ans(vararg b: Bit?) = put(Msg(false, b.filterNotNull()))
@@ -82,9 +96,12 @@ object Chat {
     /** An open question: the next words are its answer. */
     private var flow: ((String) -> Boolean)? = null
 
-    fun clear() { if (busy) return; log.clear(); pend = null; flow = null; hello() }
+    fun clear() { if (busy) return; loaded = true; log.clear(); pend = null; flow = null; hello() }
+    /** The window opens: what was said before is there again, with the first buttons below it. */
     fun hello() {
-        if (log.isNotEmpty() || busy) return
+        if (busy) return
+        act.get()?.let { recall(it) }
+        if (log.isNotEmpty() && !log.last().old) return
         ans(Bit.Text(if (ali()) "Ji Ali janu 😘 Hukam karo." else say(R.string.gc_hi)), starters())
     }
     fun starters() = btns(btn(R.string.gc_c_status) { status(setOf()) }, btn(R.string.gc_c_exp) { ending(setOf()) }, btn(R.string.gc_c_on) { online(setOf()) }, btn(R.string.gc_c_make) { make(Mind.Want("")) }, btn(R.string.gc_c_trial) { trial("", setOf()) },
@@ -254,7 +271,7 @@ object Chat {
             RxUp.offered(st).let { if (it.isNotEmpty()) out.add(Bit.Text(say(R.string.golu_up, it), 2)) }
         }
         val up = l.any { it.st != null && RxUp.offered(it.st).isNotEmpty() }
-        listOf(Bit.Text(if (n > 0) say(R.string.gc_look) else say(R.string.gc_fine, l.size), 1)) + out + listOf(if (up) btns(btn(R.string.gc_c_up, 1) { update() }) else null)
+        listOf(Bit.Text(if (n > 0) say(R.string.gc_look) else if (l.size < 2) say(R.string.golu_fine) else say(R.string.gc_fine, l.size), 1)) + out + listOf(if (up) btns(btn(R.string.gc_c_up, 1) { update() }) else null)
     }
     /** opened from the menu of one server */
     fun about(s: Server) { if (!busy) { me(s.name); status(setOf(s.id)) } }
@@ -456,7 +473,18 @@ object Chat {
     private fun password(): String { val a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; val r = java.security.SecureRandom(); return (1..10).map { a[r.nextInt(a.length)] }.joinToString("") }
 
     // ---- the owner's own AI, asked through the panel that has its key ----
-    private val hist = ArrayList<Pair<String, String>>()   // already masked
+    /** The last questions with their answers. */
+    private fun past(): List<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>(); var q = ""
+        for (x in log.toList().dropLast(1)) {   // the last one is the question itself
+            val t = words(x, false)
+            if (x.me) q = t else if (q.isNotEmpty()) { out.add(q to t); q = "" }
+        }
+        // the newest first, until there is no room: free AIs take only so much in one question
+        var room = 7000; val r = ArrayList<Pair<String, String>>()
+        for (x in out.takeLast(10).reversed()) { val y = x.first.take(600) to x.second.take(1200); room -= y.first.length + y.second.length; if (room < 0) break; r.add(0, y) }
+        return r
+    }
     /** Names of users (and addresses used as server names) never go out: Client1, Client2 ... and back. */
     class Mask(names: List<String>, hosts: List<String>) {
         private val n = names.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }; private val h = hosts.filter { '.' in it }.distinct()
@@ -477,12 +505,17 @@ object Chat {
             b.append(listOf(m.user(u.name), m.host(u.s.name), PUser.kindName(u.kind), u.st, u.on.toString(), size(u.used) + " / " + (if (u.lim > 0) num(u.lim) + " GB" else "no limit"), size(u.today), if (u.days == null) "never" else "in ${u.days} days").joinToString(" | ")).append('\n')
         return b.toString().take(23000)
     }
-    private fun askAi(q: String) = think {
-        val l = look(age = 20_000); val sv = l.firstOrNull { (it.st?.optInt("ai") ?: 0) > 0 } ?: return@think listOf(Bit.Text(say(R.string.gc_unknown)), starters())
+    private fun askAi(q: String) { val talk = past(); think {
+        val l = look(age = 20_000); val able = l.filter { (it.st?.optInt("ai") ?: 0) > 0 }
+        if (able.isEmpty()) return@think listOf(Bit.Text(say(R.string.gc_unknown)), Bit.Text(say(R.string.gc_noai), 2), starters())
         val m = Mask(l.flatMap { it.users }.map { it.name }, l.map { it.s.name }); val mq = m.out(q)
-        val h = JSONArray(); for ((a, b) in hist.toList()) h.put(JSONArray().put(a).put(b))
-        val r = JSONObject(Api.call(sv.s, "api/ai-ask", JSONObject().put("q", mq).put("ctx", facts(l, m)).put("hist", h), 80_000).body)
-        val raw = r.optString("a"); hist.add(mq to raw.take(1500)); while (hist.size > 3) hist.removeAt(0)
+        // the last things said, so "what do you mean" has a meaning: names are replaced here too
+        val h = JSONArray(); for ((a, b) in talk) h.put(JSONArray().put(m.out(a).take(600)).put(m.out(b).take(1500)))
+        // a panel whose AIs are all busy: the next panel with an AI is asked
+        val q1 = JSONObject().put("q", mq).put("ctx", facts(l, m)).put("hist", h); var r = JSONObject(); var bad: Throwable? = null
+        for (sv in able) { try { r = JSONObject(Api.call(sv.s, "api/ai-ask", q1, 80_000).body); bad = null; break } catch (e: Exception) { bad = bad ?: e } }
+        bad?.let { throw it }
+        val raw = r.optString("a")
         val clean = raw.replace(Regex("\\*\\*|(?m)^#+ "), "")
         val cmd = Regex("(?im)^[ \\t>*-]*DO:[ \\t]*(.{3,90})$").find(clean)?.groupValues?.get(1)?.trim(' ', '.', '`', '*')?.let { m.back(it) }
         val text = m.back(clean.replace(Regex("(?im)^[ \\t>*-]*DO:.*$"), "").trim())
@@ -490,5 +523,5 @@ object Chat {
         if (first && c != null) p(c).edit().putBoolean("golu_aiw", true).apply()
         listOf(if (text.isNotEmpty()) Bit.Text(text) else null, Bit.Text(r.optString("name") + " · " + r.optString("model"), 2), Bit.Text(say(R.string.gc_ai), 2), if (first) Bit.Text(say(R.string.gc_aiw), 2) else null,
             if (cmd != null) btns(Btn(cmd, 1) { hear(cmd) }) else null)
-    }
+    } }
 }
