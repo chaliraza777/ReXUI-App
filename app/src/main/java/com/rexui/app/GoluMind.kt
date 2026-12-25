@@ -9,6 +9,7 @@ object Mind {
         "mk" to x("\\b(make|create|new|add|bana\\w*|bna\\w*|naya|nya)\\b|созда|добав|нов|创建|新建|添加|新用户|بساز|ساخت|جدید|أنشئ|انشئ|إنشاء|جديد|أضف|اضف"),
         "us" to x("\\b(user|users|account|client|customer)\\b|v2ray|vless|\\bssh\\b|ovpn|openvpn|wireguard|польз|аккаунт|用户|账号|کاربر|حساب|مستخدم"),
         "trial" to x("\\btr[ai]+l\\b|\\btest (user|account)|пробн|тестов|试用|测试用户|آزمایشی|تست|تجريبي|تجربة"),
+        "load0" to x("\\bkis server\\b|which server|какой сервер|哪台服务器|کدام سرور|أي خادم"),
         "load" to x("\\bload\\b|\\bbusy\\b|\\bcpu\\b|processor|\\bram\\b|memory|\\bdisk\\b|\\bslow\\b|\\blag|нагруз|загруж|процессор|памят|диск|медлен|负载|忙|处理器|内存|磁盘|慢|شلوغ|پردازنده|حافظه|دیسک|کند|مشغول|المعالج|الذاكرة|القرص|بطيء"),
         "bt" to x("tor+ent|\\bbt\\b|spam|торрент|спам|种子|垃圾|تورنت|اسپم|سبام"),
         "multi" to x("multi.?(login|device|user)|more than one (phone|device)|same account|(do|2|kai|kitn\\w*|zyada|zayada|bohat) (phone|mobile|device|jag\\w+)s? (me|mein|par|pe|per|se|chal)|sharing|share kar|share kr|shared account|(одн[а-я]+ аккаунт|много устройств|мультилогин|делит)|多设备|多人|共享|چند (دستگاه|گوشی|کاربره)|مولتی|(عدة|أكثر من) (أجهزة|جهاز)|يشارك"),
@@ -40,6 +41,30 @@ object Mind {
         "light" to x("\\b(light|white|roshan)\\b|светл|浅色|روشن کن|فاتح"),
         "love" to x("\\b(love you|luv|pyar|pyaar|cute|good (bot|job|boy)|shabash|zabardast|zaberdast|awesome|golu molu)\\b|люблю|молодец|我爱你|真棒|دوستت? دارم|آفرین|أحبك|احبك|أحسنت"),
         "thx" to x("\\b(thanks?|thank you|thx|shukriya|shukria|meherbani)\\b|спасибо|谢谢|مرسی|ممنون|شكرا"),
+        "news" to x("\\b(aur|or|kuch|kuchh?) (sunao|suna|batao|bta|btao|sunaiye)\\b|kya (haal|hal|chal|scene|ho raha|ho rha)|sab (theek|thik|khair)|what.?s (up|new)|any news|что нового|有什么新|چه خبر|ما الأخبار|ما الجديد"),
+        "ask" to x("\\b(what (is|are|does|do)|what.?s|how (do|to|can|does|should)|why|explain|meaning|kya (hai|hy|he|hota|hoti|hote|kart\\w*|cheez|matlab)|kaise|kese|kaisy|kesy|matlab|samjha\\w*|kyun?|kyu|kon ?sa|kon ?si|which)\\b|что такое|\\bкак\\b|зачем|почему|какой|什么是|是什么|怎么|如何|为什么|哪个|چیست|چطور|چگونه|چرا|یعنی|کدام|ما هو|ما هي|كيف|لماذا"),
+        "who1" to x("\\b(kaun|kon|who|which users?|konsa user|kis (user|ne|bande))\\b|\\bкто\\b|谁|چه کسی|کدام کاربر|من ي"),
+        "cpu" to x("\\bcpu\\b|processor|процессор|处理器|پردازنده|المعالج"),
+        "ib" to x("\\binbounds?\\b|инбаунд|入站|اینباند|الوارد"),
+        "num" to x("how many|\\b(kitn\\w*|total|count|ginti|list|show|dikha\\w*|status)\\b|сколько|список|多少|几个|列表|چند|لیست|كم |قائمة"),
+        "svc" to x("\\bservices?\\b|сервисы|службы|服务状态|سرویس|الخدمات"),
+        "cert" to x("certificate|\\bssl\\b|сертификат|证书|گواهی|شهادة"),
+        "whenx" to x("\\b(when|kab|expir\\w*|valid|days|kitn\\w*|khatam|ends?)\\b|когда|истека|何时|到期|多久|کی|چند روز|متى|تنتهي"),
+        "info" to x("\\b(uptime|ubuntu|debian|kernel|cores?|specs?|operating system|system info|server (info|details?)|vps (info|details?)|kitni ram|total ram|xray version|rexui version)\\b|\\bos\\b|характеристик|аптайм|系统信息|配置信息|مشخصات|آپتایم|مواصفات|مدة التشغيل"),
+        "ppl" to x("\\b(users?|clients?|customers?|accounts?|kitne log)\\b|польз|用户|کاربر|مستخدم"),
+        "yest" to x("yesterday|\\bkal (ka|ki|kitn\\w*|ke)\\b|вчера|昨天|دیروز|أمس"),
+        "week" to x("\\b(week|haft\\w*|7 din|7 days)\\b|недел|一周|本周|这周|هفته|أسبوع"),
+        "month" to x("\\b(month|mahin\\w*|maheen\\w*)\\b|месяц|本月|这个月|每月|این ماه|ماهانه|الشهر"),
+        "gbs" to x("\\b(data|traffic|usage|used|use|gb|bandwidth|istemal\\w*)\\b|трафик|данны|расход|流量|用量|ترافیک|حجم|مصرف|بيانات|الاستهلاك|استهلاك"),
+        "top" to x("\\b(top|most|highest|sab ?se (zyada|zayada)|zyada (kon|kaun|kis))\\b|больше всех|самый|最多|بیشترین|الأكثر"),
+        "last" to x("\\b(last (seen|online|time|visit)|kab (online|aya|aaya|connect|laga|tha|thi)|kahan|kahaan|kidhar|kaha|where|location|country|city|jagah|aakhri|akhri|when was)\\b|когда (был|заход)|откуда|где|哪里|上次|从哪|کجا|آخرین|أين|آخر (مرة|ظهور)"),
+        "diskx" to x("(disk|storage).{0,24}(kya|kis|what|which|full|bhar\\w*|fill\\w*|why|kyu\\w*|le raha)|(what|kya|kis).{0,24}(disk|storage)|(чем|что).{0,16}диск|磁盘.{0,8}(占|什么)|دیسک.{0,16}(پر|چه)|القرص.{0,16}(يملأ|ماذا)|يملأ القرص"),
+        "procs" to x("(ram|memory).{0,24}(kya|kis|what|which|kaun|kon|who|le raha|kha raha|using)|(what|which|kaun|kon|kis).{0,24}(ram|memory)|(что|кто).{0,16}памят|(什么|谁).{0,8}内存|حافظه.{0,16}(چه|کی)|(ماذا|من).{0,12}الذاكرة"),
+        "sshin" to x("(kaun|kon|who|kisne|kis ne).{0,28}(login|log(ged)? in|ghusa|root)|ssh logins?|root logins?|кто (входил|заходил)|谁登录|چه کسی وارد|من دخل"),
+        "portl" to x("(open|khul\\w*|kon ?s[ae]|which|list|show|kitn\\w*).{0,16}\\bports?\\b|\\bports?\\b.{0,16}(open|khul\\w*|list)|открытые порты|开放.{0,4}端口|پورت.{0,8}باز|المنافذ المفتوحة"),
+        "sysup" to x("(system|ubuntu|debian|apt|security|os) updates?|обновлени\\w* системы|系统更新|به.?روزرسانی سیستم|تحديثات النظام"),
+        "go" to x("\\b(open|khol\\w*|go to|le ?chalo|dikhao|dikha do)\\b|открой|打开|باز کن|افتح"),
+        "iam" to x("who am i|what is my name|(me|mai|main|mein|ma) (kon|kaun|kun) h|(kon|kaun) (hon|hun|hoon|hu)\\b|mera naam (kya|batao)|кто я|как меня зовут|我是谁|من کی هستم|من کیستم|من أنا|من انا"),
         "who" to x("who are you|your name|(kon|kaun) ho|tum kon|naam kya|кто ты|как тебя зовут|你是谁|کی هستی|من أنت|من انت"),
         "how" to x("how are you|how r u|(kaise|kaisy|kese|kesy) (ho|hain)\\b|как (ты|дела)|你好吗|چطوری|خوبی|كيف حالك"),
         "joke" to x("\\b(joke|lateefa|latifa|funny|hansao|chutkul\\w*)\\b|анекдот|шутк|笑话|جوک|نكتة"),
@@ -60,6 +85,23 @@ object Mind {
         if (l.any { it.code in 0x250..0x1FFF || it.code in 0x3000..0xD7FF } || ENG.containsMatchIn(l)) return false
         return null
     }
+
+    /** The language that the letters of a question tell, null = Latin letters. */
+    fun script(s: String): String? = when {
+        s.any { it in 'а'..'я' || it in 'А'..'Я' } -> "ru"
+        s.any { it.code in 0x4E00..0x9FFF } -> "zh"
+        s.any { it in "پچژگکی" } -> "fa"
+        s.any { it.code in 0x0600..0x06FF } -> "ar"
+        else -> null
+    }
+
+    /** A question about what something is or how it works. */
+    fun asks(s: String) = K["ask"]!!.containsMatchIn(s.lowercase())
+
+    /** "his", "iska", "ye": the user of the answer before. Not when the sentence is about a server, an inbound or everybody. */
+    private val HE = x("\\b(ye|yeh|is ?ko|isy|isse|is ?ka|is ?ki|is ?ke|us ?ko|usy|usse|us ?ka|us ?ki|us ?ke|wo|woh|him|his|her|he|she|this (user|one)|that (user|one))\\b|\\b(его|ему|её|ей|этого)\\b|他的?|她的?|این کاربر|او را|هذا المستخدم")
+    private val NOT_HE = x("\\b(servers?|panel|inbounds?|xray|vps|sab|sub|all|every\\w*|users|app)\\b|сервер|все|所有|服务器|سرور|همه|خادم|الكل")
+    fun he(s: String, name: String): String? = if (NOT_HE.containsMatchIn(s)) null else HE.find(s)?.let { s.replaceRange(it.range, " $name ").replace(Regex("\\s+"), " ").trim() }
 
     fun digits(s: String) = s.map { if (it in '۰'..'۹') '0' + (it - '۰') else if (it in '٠'..'٩') '0' + (it - '٠') else it }.joinToString("")
 
@@ -135,8 +177,34 @@ object Mind {
         // ---- small talk ----
         if (!u && has("no") && l.length < 16 || !u && w.words < 6 && Regex("\\b(cancel|never ?mind|leave it|rehne ?do|chh?or ?do|forget it)\\b|отмена|取消|算了|لغو|بیخیال|إلغاء").containsMatchIn(l)) { w.what = "no"; return w }
         if (!u && has("yes") && l.length < 16) { w.what = "yes"; return w }
-        if (!u && short) for (k in listOf("love", "thx", "who", "how", "joke", "bye")) if (has(k)) { w.what = k; return w }
+        if (!u && short) for (k in listOf("love", "thx", "iam", "who", "how", "joke", "bye", "news")) if (has(k)) { w.what = k; return w }
         if (!u && has("food") && !Regex("cpu|ram|online|user").containsMatchIn(l)) { w.what = "food"; return w }
+        // ---- what he can look up ----
+        val word = dy == null && gb == null
+        if (u && word && has("cpu")) { w.what = "ucpu"; return w }
+        if (u && word && has("last") && !has("exp")) { w.what = "last"; return w }
+        if (!u && !has("fix") && !has("del") && !has("off") && !has("onn")) {
+            val q = has("ask"); val n0 = !has("load0")
+            val z = when {
+                has("sshin") -> "sshin"
+                has("diskx") && !has("last") -> "disk"
+                has("procs") && !has("cpu") -> "procs"
+                has("cpu") && has("who1") && n0 -> "whocpu"
+                has("ib") && !has("mk") && (has("num") || w.words < 3 || w.servers.isNotEmpty() && !q) -> "ib"
+                has("cert") && (has("whenx") || w.words < 3 || w.servers.isNotEmpty()) && !Regex("\\b(kaise|kese|how|lag\\w*|get|new)\\b").containsMatchIn(l) -> "cert"
+                has("svc") && !has("re") && !q -> "svc"
+                has("sysup") -> "sysup"
+                has("portl") && !Regex("\\b(kaise|kese|how)\\b").containsMatchIn(l) -> "ports"
+                has("info") && !q -> "info"
+                has("ppl") && has("last") && !has("exp") -> "places"
+                has("ppl") && has("num") && !has("on") && !has("exp") && !has("gbs") && !has("mk") && !has("share") -> "users"
+                has("yest") && word -> "yest"
+                has("week") && has("gbs") && gb == null && !has("all") && !(dy != null && has("more")) -> "week"
+                word && has("month") && (has("gbs") || has("top")) || word && has("top") && has("gbs") && !has("today") -> "month"
+                else -> ""
+            }
+            if (z.isNotEmpty()) { w.what = z; return w }
+        }
         // ---- work ----
         if (has("trial") && !u) { w.what = "trial"; return w }
         if (has("re") && !u) { w.what = "re"; return w }

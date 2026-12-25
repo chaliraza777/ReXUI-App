@@ -194,7 +194,8 @@ object Talk {
         a.onBackPressedDispatcher.addCallback(a, bk)
         back.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {}
-            override fun onViewDetachedFromWindow(v: View) { h.removeCallbacks(beat); if (!gone) { gone = true; typed = e.text.toString(); Chat.changed = null; Chat.close = null } }
+            override fun onViewDetachedFromWindow(v: View) { h.removeCallbacks(beat); if (!gone) { gone = true; typed = e.text.toString(); Chat.changed = null; Chat.close = null
+                if (a.isChangingConfigurations && a !is GoluActivity) Chat.reopen = true } }   // turned phone: it opens again on the new screen
         })
         @Suppress("DEPRECATION")
         a.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
@@ -264,7 +265,7 @@ object Talk {
         v.gravity = Gravity.END; v.setPadding(a.dp(8), 0, 0, 0); v.maxWidth = a.dp(150)
         l.addView(v)
         o.addView(l)
-        if (x.bar >= 0) o.addView(a.pbar(x.bar, barColor(x.bar)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.dp(5)).also { it.topMargin = a.dp(6) })
+        if (x.bar >= 0) o.addView(a.pbar(x.bar, if (x.calm) C.accent else barColor(x.bar)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.dp(5)).also { it.topMargin = a.dp(6) })
         return o
     }
 

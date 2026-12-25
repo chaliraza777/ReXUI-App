@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/banner.png" alt="ReXUI App" width="100%"></p>
 
 <p align="center"><b>All your <a href="https://github.com/chaliraza777/ReXUI">ReXUI</a> panels in one Android app.</b><br>
-Servers, users, inbounds, online devices and alerts, one tap away.</p>
+Servers, users, inbounds, online devices and alerts, one tap away.<br>And Rex Assistant, a little ghost that knows all your servers.</p>
 
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI-App/releases/latest"><img src="https://img.shields.io/github/v/release/chaliraza777/ReXUI-App?style=for-the-badge&label=version&color=6d3df0" alt="Latest version"></a>
@@ -11,13 +11,13 @@ Servers, users, inbounds, online devices and alerts, one tap away.</p>
 </p>
 
 <p align="center">
-<a href="#-download"><b>⬇️ Download</b></a> &nbsp;·&nbsp; <a href="#-features"><b>✨ Features</b></a> &nbsp;·&nbsp; <a href="#-user-types"><b>👤 User types</b></a> &nbsp;·&nbsp; <a href="#-privacy--security"><b>🔒 Security</b></a> &nbsp;·&nbsp; <a href="#-whats-new"><b>🆕 What's new</b></a> &nbsp;·&nbsp; <a href="#-rex-family"><b>🧩 ReX family</b></a>
+<a href="#-download"><b>⬇️ Download</b></a> &nbsp;·&nbsp; <a href="#-features"><b>✨ Features</b></a> &nbsp;·&nbsp; <a href="#-rex-assistant"><b>👻 Rex Assistant</b></a> &nbsp;·&nbsp; <a href="#-user-types"><b>👤 User types</b></a> &nbsp;·&nbsp; <a href="#-privacy--security"><b>🔒 Security</b></a> &nbsp;·&nbsp; <a href="#-whats-new"><b>🆕 What's new</b></a> &nbsp;·&nbsp; <a href="#-rex-family"><b>🧩 ReX family</b></a>
 </p>
 
 <p align="center"><b>🌐 English · فارسی · Русский · 中文 · العربية</b></p>
 
 <p align="center">
-<img src="assets/servers.png" alt="Servers with CPU, RAM, disk and live speed" width="19%"> <img src="assets/users.png" alt="Users of all servers" width="19%"> <img src="assets/user.png" alt="One user: usage, actions, connected devices" width="19%"> <img src="assets/cpu.png" alt="Which users and services use the CPU" width="19%"> <img src="assets/inbounds.png" alt="Inbounds of a server" width="19%">
+<img src="assets/servers.png" alt="Servers with CPU, RAM, disk and live speed" width="16%"> <img src="assets/assistant.png" alt="Rex Assistant: the state of all servers" width="16%"> <img src="assets/users.png" alt="Users of all servers" width="16%"> <img src="assets/user.png" alt="One user: usage, actions, connected devices" width="16%"> <img src="assets/cpu.png" alt="Which users and services use the CPU" width="16%"> <img src="assets/inbounds.png" alt="Inbounds of a server" width="16%">
 </p>
 <p align="center"><sub>Sample data</sub></p>
 
@@ -34,7 +34,7 @@ Servers, users, inbounds, online devices and alerts, one tap away.</p>
 2. Open it on the phone and install.
 3. Tap **+**, enter your **panel link, username and password**. The app checks the link and the login first.
 
-Needs **Android 8 or newer**. Works with every ReXUI version, no change on the server.
+Needs **Android 8 or newer**. Works with every ReXUI version, no change on the server. The newest panel gives you the most.
 
 ## ✨ Features
 
@@ -43,6 +43,7 @@ Needs **Android 8 or newer**. Works with every ReXUI version, no change on the s
 - Each server: flag, provider, **CPU, RAM and disk gauges**, live download and upload lines, data today and this month
 - Server screen: updates, uptime of the last 7 days, services, 24 h speed, traffic by hour, protocols of the last 30 days
 - **Who uses the CPU**: which users and which services use it now (panel 2.1.21 or newer)
+- **Update all servers with one tap**: one after another, each one is checked before the next
 - Quick actions: open panel, **speed test with a live speedometer**, inbounds, restart Xray, **backup download**, copy the user list
 - The panel opens inside the app and logs in by itself (2FA and captcha still work)
 
@@ -65,12 +66,36 @@ Needs **Android 8 or newer**. Works with every ReXUI version, no change on the s
 - **Keep alerts on time**: one button takes away the battery limits of the phone
 - **Daily expiry reminder** and a **daily report** with data, new users and the busiest users
 
+- **Notes of Rex Assistant**: a new login account, root key, service or open port on the server, a user with torrents or spam, a full disk, an SSL certificate that ends soon
+
 ### 🎨 App
 - Themes: **White · Dark**, or **Auto** to follow the phone
 - Download, upload, user types and protocols each have **one colour everywhere**, the same as in the panel
 - Bottom tabs **Servers · Users · Online · Alerts · Settings**
 - Updates inside the app, and **Test updates** for those who want new versions early
 - **Export / import** the server list in a password-protected file, to move to a new phone
+
+## 👻 Rex Assistant
+
+<p align="center">
+<img src="assets/assistant.png" alt="Rex Assistant shows the state of all servers and offers the update" width="30%"> <img src="assets/assistant2.png" alt="Rex Assistant tells who uses the CPU and what WARP is" width="30%">
+</p>
+<p align="center"><sub>Sample data</sub></p>
+
+A little ghost floats above the **+** button. Tap it and **write or speak**, in the language of the app or in Roman Urdu.
+
+| Ask | For example |
+|---|---|
+| **All servers at once** | How are my servers? Who is online? Who ends soon? Which server is busy? |
+| **One user** | When was ahmed online, and from where? How much CPU does he use? |
+| **Data** | Today, yesterday, this week, this month. Who used the most? |
+| **The server itself** | What fills the disk? Which ports are open? Who logged in? |
+| **How things work** | What is Reality? How do I move to a new server? Which app should my users use? |
+| **Work** | Give him 5 days. Make a user. Trial. Restart Xray. Backup. Update the servers. |
+
+- It **always asks** before it changes something, and says which server it means
+- **Free, no key needed.** With your own AI key in the panel it answers free questions too, and the names of your users are hidden from the AI
+- What you say stays on your phone, encrypted. You can turn the ghost off in Settings
 
 ## 👤 User types
 
@@ -90,13 +115,11 @@ Pick the server, the inbounds and a template (30 days · 50 GB …). Device limi
 
 ## 🆕 What's new
 
-- **New colours** in the whole app, the same as in the panel, with **White** and **Dark** themes
-- **Who uses the CPU**: users and services, live, for each server
-- **New user screen** with everything on one big card
-- **One card per server** in Users
-- **Keep alerts on time**: a button in Settings against the battery limits of the phone
-- **Clear graphs** also at low speed, each server on its own scale
-- **"Set for port 443"** does the whole job
+- 👻 **Rex Assistant lives in the app**: a floating ghost with its own chat for all your servers
+- **It knows the panel**: every setting explained in simple words, without an AI
+- **It does the work**: days, data, users, trials, limits, backups, restarts. It always asks first
+- **Notifications of the assistant** when something on a server needs a look
+- **Update all servers with one tap**, one after another
 
 All details: **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**
 
