@@ -136,8 +136,8 @@ object Alerts {
 class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val c = applicationContext
-        val al = Store.alertsOn(c); val sh = Sharing.on(c)
-        if (!al && !sh) return Result.success()
+        val al = Store.alertsOn(c); val sh = Sharing.on(c); val go = Golu.on(c)
+        if (!al && !sh && !go) return Result.success()
         val list = Store.load(c)
         if (list.isEmpty()) return Result.success()
         // If the phone itself has no internet (or sleeps), do not blame the servers.
@@ -167,13 +167,16 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val n = if (down.isEmpty()) 0L else Store.getLong(c, "down_n") + 1
         Store.setLong(c, "down_n", n)
         if (al && (wait.isNotEmpty() || n in 1L..20L)) Alerts.recheck(c)
+        val states = LinkedHashMap<Server, org.json.JSONObject>()
         for (s in list) if (up[s] == true) {
             Net.ping(s.url, s.pin)?.let { Pings.record(c, s.id, it.toInt()) }
-            if (sh) {
+            if (sh || go) {
                 val st = try { Api.json(s, "api/state") } catch (e: Exception) { null }
-                if (st != null) for (h in Sharing.find(c, s, st)) Sharing.notify(c, h)
+                if (st != null && go && !RxUp.running) try { states[s] = st; Golu.look(c, s, st) } catch (e: Exception) { }
+                if (st != null && sh) for (h in Sharing.find(c, s, st)) Sharing.notify(c, h)
             }
         }
+        if (go) try { RxUp.ready(c, list, states) } catch (e: Exception) { }
         return Result.success()
     }
 

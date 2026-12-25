@@ -1,18 +1,13 @@
-**New**
-- New colours in the whole app, the same as in the panel: download is green, upload is purple, and every user type and protocol has its own colour. Grey texts are easier to read
-- Two themes: White and Dark, or Auto to follow the phone
-- Users: all users of a server are in one card, with the type next to the name
-- User screen: a big card with the data used, state, live speed, end, devices and today. The 30-day chart shows download and upload
-- Who uses the CPU: open a server and see which users and which services use its CPU now. Tap a user to open him. Needs ReXUI panel 2.1.21 or newer
-- Keep alerts on time: a button in Settings takes away the battery limits of the phone, so alerts and reports are not late
+**New: Rex Assistant in the app**
+- It looks at your servers in the background and tells you when something needs a look: a service has stopped, the memory or the disk is almost full, the SSL certificate ends soon, a user uses torrents or sends spam, or many wrong panel passwords. Each problem is told once
+- With ReXUI panel 2.1.23 also: a new login account, root key, service, scheduled job or open port on the server
+- A new screen for all servers together: what is fine and what is not. Open it from the line below the big card on the Servers tab
+- "Ask" opens the chat of the assistant in the panel, also from the notification
+
+**Update all servers with one tap**
+- One notification when a new ReXUI version is ready, with all servers that can get it
+- The servers are updated one after another. After each one the app looks if everything runs again, and stops if not, so the next servers stay as they are
 
 **Better**
-- The live graph of a server has its own scale, with the speed written on it, so slow and fast servers are both easy to read
-- Inbounds: coloured port, protocol and security, so TLS and Reality are seen at once
-- The big card on Servers has a clear traffic line, also at low speed
-- Used data below 1 GB is shown in MB or KB
-- Speed test: a place (#1, #2 ...) only when several servers are tested
-- Switches that are off are easier to see
-- "Set for port 443" also sets TLS 1.2 to 1.3 and the pinned certificate
-- CPU, RAM and disk gauges each have their own colour
-- All new texts in 5 languages
+- The update window also understands when an even newer version was installed
+- Turn the assistant on or off in Settings, Notifications

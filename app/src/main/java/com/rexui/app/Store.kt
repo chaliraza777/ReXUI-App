@@ -145,6 +145,7 @@ object Store {
     fun removeServerData(ctx: Context, s: Server) {
         States.drop(s.id)
         try { Cache.clear(ctx, s.id) } catch (e: Exception) { }
+        try { Golu.forget(ctx, s.id) } catch (e: Exception) { }
         try { PhoneBackup.deleteFor(ctx, s.id) } catch (e: Exception) { }
         prefs(ctx).edit().remove("card_" + s.id).remove("pb_last_" + s.id).apply()
         setDown(ctx, down(ctx) - s.id)

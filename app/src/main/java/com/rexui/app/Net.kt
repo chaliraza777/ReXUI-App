@@ -28,7 +28,9 @@ object Net {
                 /** panel's own ReXUI version / newer one on GitHub ("" = none), Xray version, panel uptime % (7 days, -1 unknown). */
                 val rxCur: String = "", val rxNew: String = "", val xver: String = "", val upPct: Double = -1.0, val disk: Int = 0,
                 /** traffic of the last minutes, one number every 5 seconds (the panel's own history) */
-                val flow: List<Double> = listOf(), val flowDown: List<Double> = listOf(), val flowUp: List<Double> = listOf()) {
+                val flow: List<Double> = listOf(), val flowDown: List<Double> = listOf(), val flowUp: List<Double> = listOf(),
+                /** how many things Rex Assistant would point at */
+                val look: Int = 0) {
         fun toJson(): JSONObject = JSONObject().put("users", users).put("online", online).put("cpu", cpu).put("ram", ram)
             .put("today", today).put("month", month).put("rx", rx).put("tx", tx).put("uptime", uptime)
             .put("rxCur", rxCur).put("rxNew", rxNew).put("xver", xver).put("upPct", upPct).put("disk", disk)
@@ -228,7 +230,7 @@ object Net {
         return Stats(users, j.optJSONArray("online")?.length() ?: 0, Math.round(j.optDouble("cpu", 0.0)).toInt(), ramP, today,
             month, j.optDouble("rx", 0.0), j.optDouble("tx", 0.0), j.optJSONObject("info")?.optDouble("uptime", 0.0) ?: 0.0,
             rx?.optString("cur") ?: "", rxNew, j.optJSONObject("xray")?.optString("ver") ?: "",
-            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP, flow, fd, fu)
+            if (up != null && !up.isNull("pct")) up.optDouble("pct", -1.0) else -1.0, diskP, flow, fd, fu, try { Golu.find(j).size } catch (e: Exception) { 0 })
     }
 
     /** Log in like the panel's login page. Returns "sid=..." or "" (2FA or the picture is needed), throws Msg on a wrong password. */
