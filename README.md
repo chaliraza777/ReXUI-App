@@ -24,6 +24,7 @@ Servers, users, inbounds, online devices and alerts, one tap away.<br>And Rex As
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
 <a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-6d3df0?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
+<a href="https://github.com/chaliraza777/ReXVPN"><img src="https://img.shields.io/badge/ReX%20VPN-Android%20VPN%20app-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="ReX VPN"></a>
 </p>
 
 ---
@@ -128,9 +129,10 @@ All details: **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/lat
 <p align="center">
 <a href="https://github.com/chaliraza777/ReXUI"><img src="https://img.shields.io/badge/ReXUI%20Panel-server%20panel-16a34a?style=for-the-badge&logo=linux&logoColor=white" alt="ReXUI Panel"></a>
 <a href="https://github.com/chaliraza777/ReXUI-App"><img src="https://img.shields.io/badge/ReXUI%20App-manage%20panels-6d3df0?style=for-the-badge&logo=android&logoColor=white" alt="ReXUI App"></a>
+<a href="https://github.com/chaliraza777/ReXVPN"><img src="https://img.shields.io/badge/ReX%20VPN-Android%20VPN%20app-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="ReX VPN"></a>
 </p>
 
-<p align="center"><b>ReXUI Panel</b>: one-file VPS panel for SSH, V2Ray, OpenVPN, UDP, WireGuard and DNS tunnels.<br><b>ReXUI App</b>: all your ReXUI servers in one Android app (users, online, alerts, backups).</p>
+<p align="center"><b>ReXUI Panel</b>: one-file VPS panel for SSH, V2Ray, OpenVPN, UDP, WireGuard and DNS tunnels.<br><b>ReXUI App</b>: all your ReXUI servers in one Android app (users, online, alerts, backups).<br><b>ReX VPN</b>: the VPN app for Android phones that connects to your server.</p>
 
 ## 📄 License
 
