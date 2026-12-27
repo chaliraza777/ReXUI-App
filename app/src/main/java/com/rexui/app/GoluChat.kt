@@ -176,22 +176,23 @@ object Chat {
         }
     }
 
-    private fun go(s: String, l: List<Sv>, p: (() -> Unit)?) {
+    private fun go(said: String, l: List<Sv>, p: (() -> Unit)?) {
         val names = l.flatMap { it.users }.map { it.name }
+        val s = Mind.norm(said, names + l.map { it.s.name })   // loose spelling made straight; an AI gets the words as they were written
         val ai = l.any { (it.st?.optInt("ai") ?: 0) > 0 }
         val sv = l.map { Mind.Srv(it.s.id, it.s.name, if (it.s.cc.length == 2) java.util.Locale("", it.s.cc).getDisplayCountry(java.util.Locale.ENGLISH) else "") }
         Regex("^\\s*ai\\b[\\s,:]+(.{2,})", RegexOption.IGNORE_CASE).find(s)?.let { if (ai) return askAi(it.groupValues[1], Mind.read(it.groupValues[1], names, sv).servers) }
         var w = Mind.read(s, names, sv)
         val c = act.get(); val pages = if (c == null) listOf() else Book.find(c, s)
         last?.let { u -> if (w.user.isEmpty() && w.servers.isEmpty()) Mind.he(s, u.name)?.let { t -> val v = Mind.read(t, names, sv)
-            if (v.user == u.name.lowercase() && (v.what in setOf("act", "share", "ucpu", "last") || v.what == "user" && (w.what.isEmpty() || w.weak) && v.words < 5 && pages.isEmpty())) { v.servers = setOf(u.s.id); w = v } } }
+            if (v.user == u.name.lowercase() && (v.what in setOf("act", "share", "ucpu", "last") || v.what == "user" && (w.what.isEmpty() || w.weak) && v.words < 8 && pages.isEmpty())) { v.servers = setOf(u.s.id); w = v } } }
         if (w.what == "yes") return if (p != null) p() else ans(Bit.Text(say(R.string.gc_t_ok)))
         if (w.what == "no") return nothing()
         // what a setting is and how something works: from the book, at once and without an AI
-        if (pages.isNotEmpty() && w.user.isEmpty() && w.act.isEmpty() && (Mind.asks(s) || w.what.isEmpty() || w.weak)) return if (ai && w.words > 9) askAi(s, w.servers) else book(pages, s, ai)
-        if (w.what.isEmpty() && w.words == 1 && Regex("[A-Za-z0-9_][A-Za-z0-9_.-]{1,31}").matches(s)) return ans(Bit.Text(say(R.string.gc_nouser, s)), silent(l), starters())
+        if (pages.isNotEmpty() && w.user.isEmpty() && w.act.isEmpty() && (!w.sure && Mind.asks(s) || w.what.isEmpty() || w.weak)) return if (ai && w.words > 9) askAi(said, w.servers) else book(pages, s, ai)
+        if (w.what.isEmpty() && w.words == 1 && Regex("[A-Za-z0-9_][A-Za-z0-9_.-]{1,31}").matches(s)) return ans(Bit.Text(say(R.string.gc_nouser, said)), silent(l), starters())
         if (w.what == "user" && pages.any { it.title == "A user can not connect" }) return who(w.user, w.servers) { user(it.first()); book(pages, s, false) }
-        if (ai && (w.what.isEmpty() || w.weak && w.words > 4)) return askAi(s, w.servers)
+        if (ai && (w.what.isEmpty() || w.weak && w.words > 4)) return askAi(said, w.servers)
         val a = ali()
         when (w.what) {
             "hi" -> ans(Bit.Text(if (a) "Ji Ali janu 😘 Hukam karo." else say(R.string.gc_hi)), starters())

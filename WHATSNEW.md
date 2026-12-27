@@ -3,6 +3,7 @@
 **New**
 
 - Settings has buttons for the ReXUI Panel, ReX VPN and the support group on Telegram
+- The assistant understands loose Roman Urdu spelling, numbers as words, and the beginning of a user name
 
 **Safer**
 
