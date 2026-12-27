@@ -26,6 +26,7 @@ enum class Look(val o: Float, val lx: Float, val ly: Float, val br: Float, val b
     WAKE(1.25f, 0f, -3f, -0.12f, 0.9f, 0.8f, 2.2f, 3f, 5f, 0.9f, 0f, 0.15f, 0f),
     PANIC(1.3f, 0f, 0f, -0.42f, 1f, 0f, 4.2f, 4f, 9f, 1f, 0f, 0.6f, 0f),
     ANGRY(0.72f, 0f, 2f, 0.5f, 1f, 1.5f, 1.6f, 2f, 6f, -0.6f, 0.55f, 0f, 0f),
+    DIZZY(1.15f, 0f, 0f, -0.25f, 0.9f, 0.5f, 0f, 5f, 3.2f, 0.55f, 0f, 0.35f, 0f),
     LOVE(-1f, 0f, 0f, 0f, 0f, 1.7f, 0f, 8f, 3f, 0.5f, 0.08f, 0f, -0.08f),
     PARTY(-1f, 0f, 0f, 0f, 0f, 1.2f, 0f, 17f, 6.5f, 1f, 0f, 0f, 0f),
 }
@@ -34,26 +35,51 @@ enum class Look(val o: Float, val lx: Float, val ly: Float, val br: Float, val b
 object Mood {
     private var since = 0L      // nothing to do since then
     private var ev: Look? = null; private var evFor = 0L; private var evEnd = 0L; private var evAt = 0L
+    private var next: Look? = null; private var nextFor = 0L   // the feeling that follows
     private var alarm = false
 
     /** A short feeling. It begins when somebody can see it, and is forgotten when that takes more than a minute. */
-    fun show(l: Look, ms: Long, t: Long = SystemClock.uptimeMillis()) { ev = l; evFor = ms; evEnd = 0; evAt = t }
+    fun show(l: Look, ms: Long, t: Long = SystemClock.uptimeMillis()) { ev = l; evFor = ms; evEnd = 0; evAt = t; next = null }
     /** Somebody touched it. */
     fun touch(t: Long = SystemClock.uptimeMillis()) { val a = now(t, false); since = t; if (a == Look.SLEEP || a == Look.YAWN) show(Look.WAKE, 1700, t) }
+    /** Somebody shook it: everything turns, and then it is angry. */
+    fun shaken(t: Long = SystemClock.uptimeMillis()) { if (ev == Look.DIZZY) return; show(Look.DIZZY, 2700, t); next = Look.ANGRY; nextFor = 3600 }
     /** A server does not answer / all of them answer again. */
-    fun alarm(on: Boolean, t: Long = SystemClock.uptimeMillis()) { if (on == alarm) return; alarm = on; if (on) ev = null else show(Look.PARTY, 3200, t) }
+    fun alarm(on: Boolean, t: Long = SystemClock.uptimeMillis()) { if (on == alarm) return; alarm = on; if (on) { ev = null; next = null } else show(Look.PARTY, 3200, t) }
     /** A screen opens: it is awake, whatever it did on the last one. */
     fun seen(t: Long = SystemClock.uptimeMillis()) { since = t }
 
     fun now(t: Long, busy: Boolean): Look {
         ev?.let { e ->
             if (evEnd == 0L) { if (t - evAt > 60_000) ev = null else evEnd = t + evFor }
-            if (ev != null) { if (t < evEnd) return e; ev = null; since = max(since, t) }
+            if (ev != null) {
+                if (t < evEnd) return e
+                ev = null; since = max(since, t)
+                next?.let { n -> show(n, nextFor, t); evEnd = t + nextFor; return n }
+            }
         }
         if (busy) { since = t; return Look.THINK }
         if (alarm) { since = t; return Look.PANIC }
         val d = t - since
         return if (d < 8_000) Look.IDLE else if (d < 14_000) Look.THINK else if (d < 16_200) Look.YAWN else Look.SLEEP
+    }
+}
+
+/** Feels a shake: the finger turns round four times within 1.4 seconds, each time after a real way of [way] pixels. */
+class Shake(private val way: Float) {
+    private val at = FloatArray(2); private val dir = IntArray(2); private val turns = ArrayList<Long>()
+    fun start(x: Float, y: Float) { at[0] = x; at[1] = y; dir.fill(0); turns.clear() }
+    fun move(x: Float, y: Float, t: Long): Boolean {
+        for (i in 0..1) {
+            val d = (if (i == 0) x else y) - at[i]
+            if (d < way && d > -way) continue
+            val g = if (d > 0) 1 else -1
+            if (dir[i] != 0 && g != dir[i]) turns.add(t)
+            dir[i] = g; at[i] += d
+        }
+        turns.removeAll { t - it > 1400 }
+        if (turns.size < 4) return false
+        turns.clear(); return true
     }
 }
 
@@ -139,7 +165,7 @@ class GoluFace {
 
     fun draw(c: Canvas) {
         val sx = sn(t * 47) * sh * q; val up = sn(ph) * bob * q; val breath = sn(ph) * 0.012f * (if (bob > 7) 1.8f else 1f) * q
-        c.save(); c.translate(160 + sx, 262f); c.rotate(deg(tilt + sn(ph * 0.5f) * 0.025f * q)); c.scale(1 + breath, 1 - breath); c.translate(-160f, -256f - up)
+        c.save(); c.translate(160 + sx, 262f); c.rotate(deg(tilt + sn(ph * 0.5f) * 0.025f * q + (if (look == Look.DIZZY) sn(t * 3.4f) * 0.15f * q else 0f))); c.scale(1 + breath, 1 - breath); c.translate(-160f, -256f - up)
         // ---- tail ----
         c.save(); c.translate(100f, 230f); c.rotate(deg(sn(ph * 1.2f) * 0.072f * (if (look == Look.ANGRY) 1.8f else 1f) * q)); c.translate(-100f, -230f)
         w.reset(); w.moveTo(28f, 198f); w.cubicTo(12f, 238f, 42f, 268f, 78f, 264f); w.cubicTo(104f, 262f, 124f, 250f, 132f, 234f); w.lineTo(98f, 204f); w.cubicTo(88f, 226f, 42f, 236f, 28f, 198f); w.close()
@@ -171,6 +197,12 @@ class GoluFace {
         for (x in floatArrayOf(145f, 204f)) {
             if (look == Look.LOVE || look == Look.PARTY) { arc(c, x, 160f, 13f, 202f, 338f, line(INK, 5.5f)); continue }
             if (open < 0.1f && !blink) { arc(c, x, 148f, 13f, 27f, 153f, line(INK, 5.5f)); continue }
+            if (look == Look.DIZZY) {
+                val s = if (x < 170) 1f else -1f
+                oval(c, x, 153f, 17.5f, 20f, fill(-1)); oval(c, x, 153f, 17.5f, 20f, line(INK, 3f))
+                w.reset(); for (i in 0..34) { val a = (i * 0.42f + t * 8 * q) * s; val d = 1 + i * 0.4f; val px = x + sn(a + 1.5708f) * d; val py = 153 + sn(a) * d * 1.12f; if (i == 0) w.moveTo(px, py) else w.lineTo(px, py) }
+                c.drawPath(w, line(INK, 3.4f)); continue
+            }
             val eh = 20 * open.coerceIn(0.08f, 1.25f); val ew = if (open > 1.1f) 16.7f else 15.5f
             if (look == Look.PANIC || look == Look.WAKE) {
                 oval(c, x, 153f, ew, eh, fill(-1)); oval(c, x, 153f, ew, eh, line(INK, 3f))
@@ -204,6 +236,10 @@ class GoluFace {
             Look.SLEEP -> { val b = 8 + 7 * (0.5f + 0.5f * sn(ph)); val a = 4.5f + sn(ph) * 1.8f * q; c.drawCircle(174f, 190f, a, fill(dark)); c.drawCircle(181 + b * 0.7f, 190 - b * 0.7f, b, fill(0x8C96CDFF.toInt())); c.drawCircle(181 + b * 0.7f, 190 - b * 0.7f, b, line(0xE66EAAF5.toInt(), 2f)) }
             Look.WAKE -> oval(c, 174f, 193f, 8f, 10f, fill(dark))
             Look.PANIC -> { w.reset(); w.moveTo(152f, 194f); for (i in 0..8) w.lineTo(152 + i * 5.5f, 193 + (if (i % 2 == 1) -5f else 5f) + sn(t * 21 + i) * 1.2f * q); c.drawPath(w, m) }
+            Look.DIZZY -> {
+                w.reset(); w.moveTo(155f, 190f); w.cubicTo(162f, 181f, 168f, 199f, 175f, 190f); w.cubicTo(182f, 181f, 188f, 199f, 195f, 190f); c.drawPath(w, m)
+                w.reset(); w.moveTo(178f, 192f); w.quadTo(180f, 206f, 188f, 205f); w.quadTo(195f, 203f, 192f, 192f); w.close(); c.drawPath(w, fill(TONGUE))
+            }
             Look.ANGRY -> { w.reset(); w.moveTo(160f, 196f); w.quadTo(174f, 183f, 188f, 196f); c.drawPath(w, m) }
         }
     }
@@ -214,6 +250,12 @@ class GoluFace {
             for (i in 0..1) { val x = if (i == 0) 244f else 256f; val y = if (i == 0) 92f else 76f; c.drawCircle(x, y, 5f + 3 * i, fill(-1)); c.drawCircle(x, y, 5f + 3 * i, line(0xFFCDBCFB.toInt(), 2.5f)) }
             r.set(236f, 20f, 312f, 62f); c.drawRoundRect(r, 21f, 21f, fill(-1)); c.drawRoundRect(r, 21f, 21f, line(0xFFCDBCFB.toInt(), 2.5f))
             for (i in 0..2) c.drawCircle(256f + i * 18, 41 - max(0f, sn(t * 4.2f - i * 0.75f)) * 7 * q, 5f, fill(0xFF6D3DF0.toInt()))
+        }
+        if (look == Look.DIZZY) for (i in 0..3) {
+            val a = t * 4.2f * q + i * 1.5708f; val z = 0.75f + 0.3f * sn(a)
+            c.save(); c.translate(178 + sn(a + 1.5708f) * 76, 84 + sn(a) * 17); c.rotate(deg(a)); c.scale(z, z)
+            w.reset(); for (j in 0..9) { val d = if (j % 2 == 1) 5.5f else 13f; val b = j * 0.62832f; if (j == 0) w.moveTo(0f, -d) else w.lineTo(sn(b) * d, -sn(b + 1.5708f) * d) }; w.close()
+            c.drawPath(w, line(-1, 2.5f)); c.drawPath(w, fill(0xFFFFB300.toInt())); c.restore()
         }
         if (look == Look.PANIC) {
             val k = 1 + 0.12f * sn(t * 11) * q

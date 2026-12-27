@@ -55,10 +55,12 @@ object Ghost {
             box.x = x.coerceIn(0f, 1f) * (frame.width - size); box.y = y.coerceIn(0f, 1f) * (frame.height - size) }
         frame.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) frame.post { place() } }
         var sx = 0f; var sy = 0f; var bx = 0f; var by = 0f; var moved = false
+        val shake = Shake(a.dp(16).toFloat())
         box.setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { Mood.touch(); sx = e.rawX; sy = e.rawY; bx = v.x; by = v.y; moved = false; img.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start() }
+                MotionEvent.ACTION_DOWN -> { Mood.touch(); shake.start(e.rawX, e.rawY); sx = e.rawX; sy = e.rawY; bx = v.x; by = v.y; moved = false; img.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start() }
                 MotionEvent.ACTION_MOVE -> {
+                    if (shake.move(e.rawX, e.rawY, e.eventTime)) Mood.shaken()
                     val dx = e.rawX - sx; val dy = e.rawY - sy
                     if (!moved && Math.hypot(dx.toDouble(), dy.toDouble()) > a.dp(9)) { moved = true; v.parent.requestDisallowInterceptTouchEvent(true) }
                     if (moved) { v.x = (bx + dx).coerceIn(0f, maxOf(0, frame.width - size).toFloat()); v.y = (by + dy).coerceIn(0f, maxOf(0, frame.height - size).toFloat()) }

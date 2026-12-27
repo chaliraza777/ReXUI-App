@@ -3,7 +3,7 @@
 **New**
 
 - Settings has buttons for the ReXUI Panel, ReX VPN and the support group on Telegram
-- The assistant is alive: it thinks and falls asleep when nobody needs it, is afraid while a server is offline, is glad when a user is made, and has more faces to find
+- The assistant is alive: it thinks and falls asleep when nobody needs it, is afraid while a server is offline, is glad when a user is made, and has more faces to find. Do not shake it
 - The assistant understands loose Roman Urdu spelling, numbers as words, and the beginning of a user name
 
 **Safer**
