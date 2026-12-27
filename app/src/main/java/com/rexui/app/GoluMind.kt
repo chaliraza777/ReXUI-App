@@ -102,7 +102,8 @@ object Mind {
     /** "his", "iska", "ye": the user of the answer before. Not when the sentence is about a server, an inbound or everybody. */
     private val HE = x("\\b(ye|yeh|is ?ko|isy|isse|is ?ka|is ?ki|is ?ke|us ?ko|usy|usse|us ?ka|us ?ki|us ?ke|wo|woh|him|his|her|he|she|this (user|one)|that (user|one))\\b|\\b(его|ему|её|ей|этого)\\b|他的?|她的?|این کاربر|او را|هذا المستخدم")
     private val NOT_HE = x("\\b(servers?|panel|inbounds?|xray|vps|sab|sub|all|every\\w*|users|app)\\b|сервер|все|所有|服务器|سرور|همه|خادم|الكل")
-    fun he(s: String, name: String): String? = if (NOT_HE.containsMatchIn(s)) null else HE.find(s)?.let { s.replaceRange(it.range, " $name ").replace(Regex("\\s+"), " ").trim() }
+    /** A name that is an everyday word too, like "a", goes in with quotes: read() takes it for a name only then. */
+    fun he(s: String, name: String): String? = if (NOT_HE.containsMatchIn(s)) null else HE.find(s)?.let { s.replaceRange(it.range, if (name.lowercase() in COMMON) " \"$name\" " else " $name ").replace(Regex("\\s+"), " ").trim() }
 
     // ---- loose spelling ----
     private val SPELL: Map<String, String> = """
