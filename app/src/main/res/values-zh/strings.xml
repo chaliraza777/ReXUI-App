@@ -31,6 +31,13 @@
     <string name="copied">已复制</string>
     <string name="unlock">解锁 ReXUI</string>
     <string name="lock_none">请先在手机上设置屏幕锁（PIN 或指纹）。</string>
+    <string name="cert_new_t">新服务器</string>
+    <string name="cert_new">%1$s 使用自己的证书，没有域名时这是正常的。只有确认这是你的服务器并信任当前网络时才继续。\n\n证书：%2$s</string>
+    <string name="imp_t">应用中已存在</string>
+    <string name="imp_q">备份中这些服务器的登录信息或证书不同：</string>
+    <string name="imp_keep">保留现有</string>
+    <string name="imp_over">使用备份</string>
+    <string name="gc_late">那个问题已过期，没有做任何更改。请重新提问。</string>
     <string name="cert_title">证书已更改</string>
     <string name="cert_msg">这台服务器显示的证书与之前不同。只有在你重装了服务器或自己更换了证书时才继续。</string>
     <string name="trust">继续</string>
@@ -637,4 +644,7 @@
     <string name="gc_new">新对话</string>
     <string name="gc_nosrv">请先添加服务器，然后我就能帮忙。</string>
     <string name="gc_paratha">我是幽灵，但我也想吃飞饼 🫓👻</string>
+    <string name="trial_left">试用用户 %1$s 已创建，但无法设置其入站。请在列表中检查或删除。</string>
+    <string name="ib_moved">此入站在此期间已被更改。请重新打开后再修改。</string>
+    <string name="gc_there">%2$s 上没有 %1$s。您是指这个吗？</string>
 </resources>

@@ -204,6 +204,8 @@ class SettingsActivity : Base() {
         item(c4, "★", "GitHub", "© 2026 Ali (chaliraza777) · GPL-3.0\ngithub.com/chaliraza777/ReXUI-App", null) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
         }
+        for ((e, n, u) in listOf(Triple("🖥", "ReXUI Panel", "github.com/chaliraza777/ReXUI"), Triple("🛡", "ReX VPN", "github.com/chaliraza777/ReXVPN/releases/latest"), Triple("💬", "Telegram", "t.me/ReXUI_Support")))
+            item(c4, e, n, u.removeSuffix("/releases/latest"), null) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://$u"))) } catch (x: Exception) { } }
     }
 
     private fun awake() = getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) != false
@@ -370,13 +372,24 @@ class SettingsActivity : Base() {
                     val got = try { Backup.import(text, p) } catch (e: Exception) { null }
                     runOnUiThread {
                         if (got == null) { Toast.makeText(this, R.string.import_fail, Toast.LENGTH_LONG).show(); return@runOnUiThread }
-                        val l = Store.load(this)
-                        for (s in got) {
-                            val i = l.indexOfFirst { it.url == s.url && it.user == s.user }
-                            if (i >= 0) { s.id = l[i].id; l[i] = s } else l.add(s)
+                        fun same(l: List<Server>, s: Server) = l.indexOfFirst { it.url == s.url && it.user == s.user }
+                        fun take(over: Boolean) {
+                            val l = Store.load(this); var n = 0
+                            for (s in got) {
+                                val i = same(l, s)
+                                if (i < 0) { l.add(s); n++ } else if (over) { s.id = l[i].id; l[i] = s; n++ }
+                            }
+                            Store.save(this, l)
+                            Toast.makeText(this, getString(R.string.imported, n), Toast.LENGTH_LONG).show()
                         }
-                        Store.save(this, l)
-                        Toast.makeText(this, getString(R.string.imported, got.size), Toast.LENGTH_LONG).show()
+                        // a file may bring another login or certificate for a server that is here already: never without a word
+                        val now = Store.load(this)
+                        val other = got.filter { s -> val i = same(now, s); i >= 0 && (now[i].pass != s.pass || now[i].pin != s.pin) }
+                        if (other.isEmpty() || isFinishing || isDestroyed) { take(false); return@runOnUiThread }
+                        AlertDialog.Builder(this).setTitle(R.string.imp_t).setCancelable(false)
+                            .setMessage(getString(R.string.imp_q) + "\n\n" + other.take(20).joinToString("\n") { "• " + it.name + " (" + it.url.substringAfter("//").substringBefore('/') + ")" })
+                            .setPositiveButton(R.string.imp_keep) { _, _ -> take(false) }
+                            .setNegativeButton(R.string.imp_over) { _, _ -> take(true) }.show()
                     }
                 }
             }

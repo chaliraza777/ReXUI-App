@@ -92,6 +92,7 @@ class InboundEditActivity : Base() {
                 before = all.map { it.optString("id") }.toSet()
                 val x = if (id == null) null else all.firstOrNull { it.optString("id") == id } ?: throw Net.Msg(getString(R.string.ib_gone))
                 ib = Ib(st, x, clone)
+                if (ib.ed) opened = Ib(st, x, false).body().toString()
                 ib.used = u
                 if (ib.auto && ib.usedBy() != null) ib.port = ib.freePort()
                 if (ib.ed && id != null) st.optJSONObject("rw")?.optJSONObject(id)?.let { w -> watchLine = (if (w.optBoolean("ok")) "✓ " else "✕ ") + w.optString("cur") }
@@ -524,7 +525,16 @@ class InboundEditActivity : Base() {
         }
     }
 
+    /** the inbound as it was when the form opened */
+    private var opened = ""
+
     private fun send(f: Ib, b: JSONObject) {
+        if (f.ed && opened.isNotEmpty()) {
+            // changed in the panel meanwhile: this form would put all the old values back
+            val st = steady { Api.json(s, "api/state") }; val a = st.optJSONArray("ibs")
+            val x = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }.firstOrNull { it.optString("id") == b.optString("id") } ?: throw Net.Msg(getString(R.string.ib_gone))
+            if (Ib(st, x, false).body().toString() != opened) throw Net.Msg(getString(R.string.ib_moved))
+        }
         try { Api.call(s, "api/inbound/" + (if (f.ed) "edit" else "add"), b, 60000) }
         catch (e: Net.PinError) { throw e }
         catch (e: java.io.IOException) {

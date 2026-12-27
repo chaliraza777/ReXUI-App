@@ -129,6 +129,8 @@ val ROMAN: Map<Int, String> = mapOf(
     R.string.gc_nodom to "Domain ka certificate nahi",
     R.string.gc_week to "Pichle 7 din: %1${'$'}s",
     R.string.gc_never to "%1${'$'}s kabhi connect nahi hua.",
+    R.string.gc_there to "%1${'$'}s %2${'$'}s par nahi hai. Kya ye wala?",
+    R.string.gc_late to "Wo sawal purana ho gaya, kuch nahi badla. Dobara bolo.",
     R.string.gc_nolog0 to "Users ka koi visit abhi likha nahi. Agla yahan jagah ke sath dikhega.",
     R.string.gc_nolog to "%1${'$'}s ka koi visit abhi likha nahi. Agla yahan jagah ke sath dikhega.",
     R.string.gc_place to "Jagah IP se pata chalti hai. Qareeb hoti hai, bilkul sahi nahi.",

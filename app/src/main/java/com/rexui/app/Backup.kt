@@ -48,9 +48,21 @@ object Backup {
         val out = mutableListOf<Server>()
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
-            out.add(Server(UUID.randomUUID().toString(), o.optString("name"), o.optString("url"), o.optString("user"),
+            val url = panelUrl(o.optString("url")) ?: continue   // https only, like in the form
+            out.add(Server(UUID.randomUUID().toString(), o.optString("name"), url, o.optString("user"),
                 o.optString("pw"), o.optString("pin"), o.optString("cc"), o.optString("loc")))
         }
         return out
     }
+}
+
+/** The link of a panel as the app keeps it: https, no question mark part, a slash at the end. null = not a link. */
+fun panelUrl(raw: String): String? {
+    var u = raw.trim()
+    if (u.isEmpty()) return null
+    if (u.startsWith("http://")) u = "https://" + u.substring(7)
+    if (!u.startsWith("https://")) u = "https://$u"
+    u = u.substringBefore('#').substringBefore('?')
+    if (!u.endsWith("/")) u += "/"
+    return try { if (java.net.URL(u).host.isNullOrEmpty()) null else u } catch (e: Exception) { null }
 }

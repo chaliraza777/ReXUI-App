@@ -31,6 +31,13 @@
     <string name="copied">کپی شد</string>
     <string name="unlock">باز کردن قفل ReXUI</string>
     <string name="lock_none">ابتدا روی گوشی قفل صفحه (PIN یا اثر انگشت) تنظیم کنید.</string>
+    <string name="cert_new_t">سرور جدید</string>
+    <string name="cert_new">%1$s از گواهی خودش استفاده می‌کند؛ بدون دامنه این طبیعی است. فقط اگر این سرور شماست و به شبکه فعلی اعتماد دارید ادامه دهید.\n\nگواهی: %2$s</string>
+    <string name="imp_t">از قبل در برنامه است</string>
+    <string name="imp_q">پشتیبان برای این سرورها ورود یا گواهی دیگری دارد:</string>
+    <string name="imp_keep">نگه داشتن فعلی</string>
+    <string name="imp_over">استفاده از پشتیبان</string>
+    <string name="gc_late">آن سؤال قدیمی شده، چیزی تغییر نکرد. لطفاً دوباره بگویید.</string>
     <string name="cert_title">گواهی تغییر کرده</string>
     <string name="cert_msg">این سرور گواهی متفاوتی نسبت به قبل نشان می‌دهد. فقط اگر سرور را دوباره نصب کرده‌اید یا گواهی را خودتان عوض کرده‌اید ادامه دهید.</string>
     <string name="trust">ادامه</string>
@@ -637,4 +644,7 @@
     <string name="gc_new">گفتگوی تازه</string>
     <string name="gc_nosrv">اول یک سرور اضافه کنید تا کمک کنم.</string>
     <string name="gc_paratha">من روحم، ولی پاراتا می‌خواهم 🫓👻</string>
+    <string name="trial_left">حساب آزمایشی %1$s ساخته شد، اما اینباندهای آن تنظیم نشد. آن را در فهرست بررسی یا حذف کنید.</string>
+    <string name="ib_moved">این اینباند در این میان تغییر کرده است. دوباره بازش کنید و سپس تغییر دهید.</string>
+    <string name="gc_there">%1$s روی %2$s نیست. منظورتان این است؟</string>
 </resources>

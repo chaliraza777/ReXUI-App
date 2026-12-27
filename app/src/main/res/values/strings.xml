@@ -32,6 +32,13 @@
     <string name="copied">Copied</string>
     <string name="unlock">Unlock ReXUI</string>
     <string name="lock_none">Set a screen lock (PIN or fingerprint) on the phone first.</string>
+    <string name="cert_new_t">New server</string>
+    <string name="cert_new">%1$s uses its own certificate, which is normal without a domain. Continue only if this is your server and you trust the network you are on now.\n\nCertificate: %2$s</string>
+    <string name="imp_t">Already in the app</string>
+    <string name="imp_q">The backup has another login or certificate for these servers:</string>
+    <string name="imp_keep">Keep mine</string>
+    <string name="imp_over">Use the backup</string>
+    <string name="gc_late">That question is too old, so nothing was changed. Please ask again.</string>
     <string name="cert_title">Panel changed</string>
     <string name="cert_msg">Panel changed. Did you reinstall it?</string>
     <string name="yes_continue">Yes, continue</string>
@@ -638,4 +645,7 @@
     <string name="gc_new">New chat</string>
     <string name="gc_nosrv">Add a server first, then I can help.</string>
     <string name="gc_paratha">I am a ghost, but I still want paratha 🫓👻</string>
+    <string name="trial_left">The trial %1$s was made, but its inbounds could not be set. Look at it in the list or delete it.</string>
+    <string name="ib_moved">This inbound was changed meanwhile. Open it again, then make your change.</string>
+    <string name="gc_there">%1$s is not on %2$s. Did you mean this one?</string>
 </resources>

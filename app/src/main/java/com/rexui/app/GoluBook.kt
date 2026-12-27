@@ -26,6 +26,13 @@ object Book {
     }
 
     private fun file(c: Context) = File(c.filesDir, "book.txt")
+    /** the server that gave us the book: when it is removed from the app, its book goes too */
+    private fun from(c: Context) = File(c.filesDir, "book.from")
+
+    @Synchronized
+    fun forget(c: Context, id: String) {
+        try { if (from(c).exists() && from(c).readText() == id) { file(c).delete(); from(c).delete(); pages = null; version = 0 } } catch (e: Exception) { }
+    }
 
     @Synchronized
     fun load(c: Context): List<Page> {
@@ -39,10 +46,10 @@ object Book {
 
     /** Newer than ours? Then it is kept for the next time too. */
     @Synchronized
-    fun take(c: Context, s: String): Boolean {
+    fun take(c: Context, s: String, id: String = ""): Boolean {
         val b = if (s.length > 800_000) null else parse(s)
-        if (b == null || b.first <= version) return false
-        try { file(c).writeText(s) } catch (e: Exception) { }
+        if (b == null || b.first <= version || b.first > version + 100) return false   // a number far away would keep every real book out
+        try { file(c).writeText(s); from(c).writeText(id) } catch (e: Exception) { }
         version = b.first; pages = b.second
         return true
     }

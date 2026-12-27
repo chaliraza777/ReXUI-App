@@ -124,9 +124,9 @@ class PanelActivity : Base() {
                 view.evaluateJavascript(CALM, null)
                 if (Store.flag(this@PanelActivity, "desktop")) view.evaluateJavascript(
                     "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=1280'})()", null)
-                if (!allowInject && (url ?: "").startsWith(s.url))
+                if (!allowInject && (url ?: "").startsWith(s.url.trimEnd('/') + "/"))
                     view.evaluateJavascript("(function(){var f=document.getElementById('lf'),a=document.getElementById('app');if(f&&f.offsetParent!==null&&(!a||a.hidden))RxApp.loginNeeded()})()", null)
-                if (allowInject && (url ?: "").startsWith(s.url)) {
+                if (allowInject && (url ?: "").startsWith(s.url.trimEnd('/') + "/")) {
                     view.evaluateJavascript(
                         "rxLogin(" + JSONObject.quote(s.user) + "," + JSONObject.quote(s.pass) + "," + (!tried) + ")", null
                     )
@@ -346,7 +346,7 @@ class PanelActivity : Base() {
         /** only the panel's own page may use these */
         private fun ok() = try {
             val u = Uri.parse(wv.url ?: ""); val b = Uri.parse(s.url)
-            same(u) && (u.path ?: "").startsWith(b.path ?: "/")
+            same(u) && (u.path ?: "").startsWith((b.path ?: "").trimEnd('/') + "/")
         } catch (e: Exception) { false }
 
         @JavascriptInterface

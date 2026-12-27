@@ -189,7 +189,13 @@ class InboundsActivity : Base() {
     }
 
     private fun flip(x: JSONObject) {
-        val go = { act { Api.json(s, "api/inbound/toggle", JSONObject().put("id", x.optString("id"))) } }
+        val want = !x.optBoolean("on")
+        // the panel only knows "the other way round": look first, so an old list never opens what was closed
+        val go = { act {
+            val a = steady { Api.json(s, "api/inbound/list", JSONObject()) }.optJSONArray("ibs")
+            val now = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }.firstOrNull { it.optString("id") == x.optString("id") } ?: throw Net.Msg(getString(R.string.ib_gone))
+            if (now.optBoolean("on") != want) Api.json(s, "api/inbound/toggle", JSONObject().put("id", x.optString("id")))
+        } }
         if (x.optBoolean("on") && x.optInt("users") > 0) AlertDialog.Builder(this).setTitle(getString(R.string.ib_off_q, x.optString("name")))
             .setMessage(getString(R.string.ib_lose, x.optInt("users")) + "\n\n" + getString(R.string.ib_restart_note))
             .setPositiveButton(R.string.ib_turn_off) { _, _ -> go() }.setNegativeButton(R.string.cancel, null).show()

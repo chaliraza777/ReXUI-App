@@ -212,7 +212,7 @@ class UsersActivity : Base() {
         val sig = servers.joinToString("\n") { it.sig }
         if (sig != srvSig) {
             srvSig = sig
-            data.keys.retainAll(servers.map { it.id }.toSet())
+            data.entries.retainAll { x -> servers.any { it.id == x.key && it.sig == x.value.sig } }   // an edited server starts empty: its old users may be of another panel
             drawChips(); collect()
         }
         if (servers.isEmpty()) { swipe.isRefreshing = false; collect(); return }
@@ -231,7 +231,7 @@ class UsersActivity : Base() {
         // first look: the users of the last visit at once, the fresh ones a moment later
         if (old == null) Cache.load(this, s.id)?.first?.optJSONArray("users")?.let { a ->
             val g = try { Got(a, s.sig, java.time.LocalDate.now(), (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, "") } catch (e: Exception) { null }
-            if (g != null) runOnUiThread { if (!isFinishing && !isDestroyed && data[s.id] == null && servers.any { it.id == s.id }) { data[s.id] = g; collect() } }
+            if (g != null) runOnUiThread { if (!isFinishing && !isDestroyed && data[s.id] == null && servers.any { it.id == s.id && it.sig == s.sig }) { data[s.id] = g; collect() } }
         }
         val day = java.time.LocalDate.now()
         val who = Net.flag(s.cc) + " " + s.name + ": "
@@ -256,7 +256,7 @@ class UsersActivity : Base() {
             if (miss && visit != turns.visit) return@runOnUiThread   // cut when the screen was left: says nothing
             val ended = swipe.isRefreshing && turns.idle() && !more && (!miss || turns.down(s.id))
             if (ended) swipe.isRefreshing = false
-            if (servers.any { it.id == s.id }) {
+            if (servers.any { it.id == s.id && it.sig == s.sig }) {
                 val was = data[s.id]
                 // no answer yet is no news: keep what is shown and ask again
                 if (miss && !turns.down(s.id)) { if (was == null && now.users.isNotEmpty()) { data[s.id] = Got(now.raw, now.sig, now.day, now.users, ""); collect() }; if (more) load(true); return@runOnUiThread }
@@ -343,7 +343,7 @@ class UsersActivity : Base() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
-                else if (list.size < 2) trialMake(s, kind, list.map { it.first }.ifEmpty { null })
+                else if (list.size < 2) trialMake(s, kind, list.map { it.first })
                 else pickSheet("⏱ " + getString(R.string.trial) + " · " + Net.flag(s.cc) + " " + s.name, getString(R.string.trial_ibs), list, getString(R.string.trial_make)) { trialMake(s, kind, it) }
             }
         }
@@ -489,7 +489,13 @@ class UsersActivity : Base() {
             x.setPadding(dp(10), dp(7), dp(10), dp(7))
             x.setOnClickListener {
                 val us = all.filter { key(it) in picked }
-                if (us.isNotEmpty()) { go(us); setBulk(false) }
+                if (us.isEmpty()) return@setOnClickListener
+                // some of them are not on the screen now (search or filter): their names first
+                val vis = rows.mapNotNull { it.u }.map { key(it) }.toSet()
+                if (us.all { key(it) in vis }) { go(us); setBulk(false) }
+                else AlertDialog.Builder(this).setTitle(t.replace("⏸", getString(R.string.disable)) + " · " + getString(R.string.n_selected, us.size))
+                    .setMessage(us.take(40).joinToString("\n") { "• " + it.name + " · " + it.s.name } + (if (us.size > 40) "\n+ " + (us.size - 40) else ""))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> go(us); setBulk(false) }.setNegativeButton(R.string.cancel, null).show()
             }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             lp.marginStart = dp(5)

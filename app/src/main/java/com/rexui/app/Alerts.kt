@@ -136,7 +136,7 @@ object Alerts {
 class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val c = applicationContext
-        val al = Store.alertsOn(c); val sh = Sharing.on(c); val go = Golu.on(c)
+        val al = Store.alertsOn(c) && Alerts.allowed(c); val sh = Sharing.on(c); val go = Golu.on(c)
         if (!al && !sh && !go) return Result.success()
         val list = Store.load(c)
         if (list.isEmpty()) return Result.success()

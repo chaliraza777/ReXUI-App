@@ -34,6 +34,7 @@ class EditUserActivity : Base() {
     private lateinit var dev: EditText
     private var slim: EditText? = null
     private var slim0 = -1
+    private var had = setOf<String>()   // the inbounds when the form opened
     private lateinit var note: EditText
     private var ibRow: FlowRow? = null
     private var ibAll: android.widget.FrameLayout? = null
@@ -74,6 +75,7 @@ class EditUserActivity : Base() {
                 if (r == null) { pane.removeAllViews(); pane.addView(label(err, 14f, C.red)); return@runOnUiThread }
                 d = r; ibs = l
                 r.optJSONArray("ibs")?.let { a -> for (i in 0 until a.length()) picked.add(a.optString(i)) }
+                had = picked.toSet()
                 form(r)
             }
         }
@@ -219,11 +221,16 @@ class EditUserActivity : Base() {
         if (ibRow != null) b.put("ibs", JSONArray(ids))
         if (slim != null) b.put("slim", sl)
         save.isEnabled = false
+        val noteSame = note.text.toString() == d.optString("note"); val ibSame = ids.toSet() == ibs.map { it.first }.filter { it in had }.toSet(); val slSame = sl == slim0
         val same = gbs.text.toString() == limText(d.optDouble("lim", 0.0)); val sameDev = dev.text.toString() == limText(d.optInt("dev").toDouble())
         Work.act(s.id) {   // goes on when this screen is closed right after the tap
             val err = try {
                 // boxes that were not touched keep what the panel has now
-                if (same || sameDev) { val f = detail(); if (same) b.put("lim", f.optDouble("lim", 0.0)); if (sameDev) b.put("dev", f.optInt("dev")) }
+                val f = detail()
+                if (same) b.put("lim", f.optDouble("lim", 0.0)); if (sameDev) b.put("dev", f.optInt("dev"))
+                b.put("rday", f.optInt("rday")).put("sni", f.optString("sni")).put("host", f.optString("host"))
+                // not sent = the panel leaves it as it is
+                if (noteSame) b.remove("note"); if (ibSame) b.remove("ibs"); if (slSame) b.remove("slim")
                 Api.json(s, "api/user/edit", b); null
             } catch (e: Exception) { loadErr(e) }
             runOnUiThread {

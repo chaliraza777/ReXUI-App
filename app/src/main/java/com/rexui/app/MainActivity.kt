@@ -369,15 +369,7 @@ class MainActivity : Base() {
         ))
     }
 
-    private fun normalize(raw: String): String? {
-        var u = raw.trim()
-        if (u.isEmpty()) return null
-        if (u.startsWith("http://")) u = "https://" + u.substring(7)
-        if (!u.startsWith("https://")) u = "https://$u"
-        u = u.substringBefore('#').substringBefore('?')
-        if (!u.endsWith("/")) u += "/"
-        return try { if (URL(u).host.isNullOrEmpty()) null else u } catch (e: Exception) { null }
-    }
+    private fun normalize(raw: String): String? = panelUrl(raw)
 
     private fun form(): LinearLayout {
         val box = LinearLayout(this)
@@ -439,6 +431,7 @@ class MainActivity : Base() {
                     var sid = ""
                     var geo: Pair<String, String>? = null
                     var changed = false
+                    var fresh = false
                     val error: String? = try {
                         val r = Net.req(u, "", timeout = 10000, tofu = true)
                         if (r.code != 200 || !r.body.contains("ReXUI")) throw Net.Msg(getString(R.string.err_notpanel))
@@ -447,6 +440,8 @@ class MainActivity : Base() {
                         // (also when it had a normal certificate before and now shows a self-signed one)
                         if (!allowChanged && old != null && host(old.url) == h && (if (old.pin.isNotEmpty()) r.pin != old.pin else r.pinned)) {
                             changed = true; null
+                        } else if (!allowChanged && r.pinned && (old == null || host(old.url) != h)) {
+                            fresh = true; changed = true; null
                         } else {
                             sid = try { Net.login(u, pin, us, pw) } catch (e: Net.Msg) { throw Net.Msg(getString(R.string.err_login, e.message ?: "")) }
                             if (sid.isEmpty()) note = getString(R.string.note_2fa)
@@ -464,7 +459,8 @@ class MainActivity : Base() {
                         ok.isEnabled = true
                         if (changed) {
                             AlertDialog.Builder(this@MainActivity)
-                                .setTitle(R.string.cert_title).setMessage(R.string.cert_msg).setCancelable(false)
+                                .setTitle(if (fresh) R.string.cert_new_t else R.string.cert_title)
+                                .setMessage(if (fresh) getString(R.string.cert_new, h, pin.take(16).chunked(4).joinToString(" ").uppercase()) else getString(R.string.cert_msg)).setCancelable(false)
                                 .setPositiveButton(R.string.yes_continue) { _, _ -> msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false; attempt(true) }
                                 .setNegativeButton(R.string.no_cancel, null).show()
                             return@runOnUiThread

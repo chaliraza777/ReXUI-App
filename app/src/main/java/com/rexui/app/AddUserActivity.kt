@@ -248,7 +248,7 @@ class AddUserActivity : Base() {
         val b = JSONObject().put("name", n).put("kind", kind).put("pw", if (PUser.hasPw(kind)) p else "").put("days", d).put("lim", g).put("dev", dv)
             .put("rday", 0).put("first", first.isChecked && d > 0)
         if (slimKind(kind)) b.put("slim", sl)
-        if (PUser.hasX(kind) && ibs.isNotEmpty()) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
+        if (PUser.hasX(kind)) b.put("ibs", JSONArray(ibs.map { it.first }.filter { it in picked }))
         make.isEnabled = false
         make.setText(R.string.working)
         pool.execute {

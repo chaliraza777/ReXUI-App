@@ -31,6 +31,13 @@
     <string name="copied">تم النسخ</string>
     <string name="unlock">افتح قفل ReXUI</string>
     <string name="lock_none">اضبط قفل الشاشة (PIN أو بصمة) على الهاتف أولًا.</string>
+    <string name="cert_new_t">خادم جديد</string>
+    <string name="cert_new">يستخدم %1$s شهادته الخاصة، وهذا طبيعي بدون نطاق. تابع فقط إذا كان هذا خادمك وتثق بالشبكة الحالية.\n\nالشهادة: %2$s</string>
+    <string name="imp_t">موجود في التطبيق</string>
+    <string name="imp_q">في النسخة دخول أو شهادة مختلفة لهذه الخوادم:</string>
+    <string name="imp_keep">إبقاء الحالي</string>
+    <string name="imp_over">استخدام النسخة</string>
+    <string name="gc_late">ذلك السؤال أصبح قديمًا، لم يتغير شيء. اطلب مرة أخرى.</string>
     <string name="cert_title">تغيّرت الشهادة</string>
     <string name="cert_msg">يعرض هذا الخادم شهادة مختلفة عن السابق. تابع فقط إذا أعدت تثبيت الخادم أو غيّرت شهادته بنفسك.</string>
     <string name="trust">متابعة</string>
@@ -637,4 +644,7 @@
     <string name="gc_new">محادثة جديدة</string>
     <string name="gc_nosrv">أضف خادمًا أولًا ثم أستطيع المساعدة.</string>
     <string name="gc_paratha">أنا شبح لكني أريد باراتا 🫓👻</string>
+    <string name="trial_left">تم إنشاء الحساب التجريبي %1$s، لكن تعذّر ضبط الـ inbounds الخاصة به. راجعه في القائمة أو احذفه.</string>
+    <string name="ib_moved">تم تغيير هذا الـ inbound في هذه الأثناء. افتحه من جديد ثم أجرِ تغييرك.</string>
+    <string name="gc_there">%1$s غير موجود على %2$s. هل تقصد هذا؟</string>
 </resources>

@@ -59,6 +59,7 @@ fun android.content.Context.loadErr(e: Throwable): String = when (e) {
     is Api.TwoFa -> getString(R.string.open_once)
     is Net.Msg -> if (e.message == "login") getString(R.string.login_bad) else e.message ?: getString(R.string.offline)
     is Net.PinError -> getString(R.string.cert_changed)
+    is TrialLeft -> getString(R.string.trial_left, e.name)
     else -> getString(R.string.offline)
 }
 
@@ -129,13 +130,16 @@ fun Activity.copyUsers(s: Server) {
     }.start()
 }
 
+/** The trial is there, but with the wrong inbounds, and it could not be taken away again. */
+class TrialLeft(val name: String) : Exception()
+
 /** A trial with exactly these inbounds (null = nothing to choose). Gives its name back. */
 fun makeTrial(s: Server, kind: String, ids: List<String>?): String {
     val name = trialAsk(s, kind, ids)
     if (name.isEmpty()) throw java.io.IOException("answer")
     // the trial is there, but it may still have inbounds that were not picked: better none than the wrong one
     if (ids != null) try { steady { setInbounds(s, name, ids) } } catch (e: Throwable) {
-        try { steady { Api.json(s, "api/user/del", org.json.JSONObject().put("name", name)) } } catch (x: Throwable) { }
+        try { steady { Api.json(s, "api/user/del", org.json.JSONObject().put("name", name)) } } catch (x: Throwable) { throw TrialLeft(name) }
         throw e
     }
     return name
@@ -148,7 +152,10 @@ private fun trialAsk(s: Server, kind: String, ids: List<String>?): String {
     val had = steady { trials() }.toSet()
     return try { ask() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
         Thread.sleep(1500)
-        steady { trials() }.firstOrNull { it !in had } ?: if (e is java.net.SocketTimeoutException) throw e else ask()
+        // more than one is new: somebody else made one too, and nobody can say which is ours
+        val new = steady { trials() }.filter { it !in had }
+        if (new.size > 1) throw e
+        new.firstOrNull() ?: if (e is java.net.SocketTimeoutException) throw e else ask()
     }
 }
 

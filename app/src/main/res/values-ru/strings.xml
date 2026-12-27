@@ -31,6 +31,13 @@
     <string name="copied">Скопировано</string>
     <string name="unlock">Разблокировать ReXUI</string>
     <string name="lock_none">Сначала установите блокировку экрана (PIN или отпечаток) на телефоне.</string>
+    <string name="cert_new_t">Новый сервер</string>
+    <string name="cert_new">%1$s использует собственный сертификат, без домена это нормально. Продолжайте, только если это ваш сервер и вы доверяете текущей сети.\n\nСертификат: %2$s</string>
+    <string name="imp_t">Уже есть в приложении</string>
+    <string name="imp_q">В копии другой логин или сертификат для этих серверов:</string>
+    <string name="imp_keep">Оставить мои</string>
+    <string name="imp_over">Взять из копии</string>
+    <string name="gc_late">Этот вопрос устарел, ничего не изменено. Спросите ещё раз.</string>
     <string name="cert_title">Сертификат изменился</string>
     <string name="cert_msg">Сервер показывает другой сертификат, чем раньше. Продолжайте, только если вы переустановили сервер или сами сменили сертификат.</string>
     <string name="trust">Продолжить</string>
@@ -637,4 +644,7 @@
     <string name="gc_new">Новый чат</string>
     <string name="gc_nosrv">Сначала добавьте сервер, тогда я помогу.</string>
     <string name="gc_paratha">Я призрак, но паратху хочу 🫓👻</string>
+    <string name="trial_left">Пробный пользователь %1$s создан, но его inbound не удалось задать. Проверьте его в списке или удалите.</string>
+    <string name="ib_moved">Этот inbound тем временем изменили. Откройте его снова и внесите изменение.</string>
+    <string name="gc_there">%1$s нет на %2$s. Вы имели в виду этого?</string>
 </resources>
