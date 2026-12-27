@@ -204,6 +204,7 @@ object Net {
         val cached = userCache[url]
         val r = req(url + "api/state" + (if (cached != null) "?uh=" + cached.first else ""), pin, timeout = 12000, cookie = cookie)
         if (r.code == 401) throw Msg("login", 401)
+        if (r.code == 404) throw Msg("HTTP 404", 404)   // no panel under this link
         if (r.code != 200) return null
         val j = JSONObject(r.body)
         val ua = j.optJSONArray("users")

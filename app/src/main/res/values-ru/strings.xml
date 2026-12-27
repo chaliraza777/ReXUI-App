@@ -15,6 +15,8 @@
     <string name="online">Онлайн</string>
     <string name="offline">Офлайн</string>
     <string name="cert_changed">Сертификат изменился</string>
+    <string name="link_changed">Ссылка панели изменилась</string>
+    <string name="link_changed_h">Сервер работает, но у панели теперь другая ссылка. Измените этот сервер и вставьте новую ссылку.</string>
     <string name="ms">%1$d мс</string>
     <string name="empty">Серверов пока нет. Добавьте первую панель ReXUI по ссылке, имени пользователя и паролю.</string>
     <string name="edit">Изменить</string>

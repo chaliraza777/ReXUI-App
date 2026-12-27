@@ -16,6 +16,8 @@
     <string name="online">Online</string>
     <string name="offline">Offline</string>
     <string name="cert_changed">Certificate changed</string>
+    <string name="link_changed">Panel link changed</string>
+    <string name="link_changed_h">The server is running, but its panel has another link now. Edit this server and paste the new link.</string>
     <string name="ms">%1$d ms</string>
     <string name="empty">No servers yet. Add your first ReXUI panel with its link, username and password.</string>
     <string name="edit">Edit</string>

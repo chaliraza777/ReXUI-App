@@ -15,6 +15,8 @@
     <string name="online">متصل</string>
     <string name="offline">غير متصل</string>
     <string name="cert_changed">تغيّرت الشهادة</string>
+    <string name="link_changed">تغيّر رابط اللوحة</string>
+    <string name="link_changed_h">الخادم يعمل، لكن للوحته الآن رابط آخر. عدّل هذا الخادم والصق الرابط الجديد.</string>
     <string name="ms">%1$d مللي ثانية</string>
     <string name="empty">لا توجد خوادم بعد. أضف أول لوحة ReXUI برابطها واسم المستخدم وكلمة المرور.</string>
     <string name="edit">تعديل</string>

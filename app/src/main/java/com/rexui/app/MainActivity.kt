@@ -297,7 +297,10 @@ class MainActivity : Base() {
                         try {
                             val sid = Api.login(me, cookie)
                             res.stats = try { Net.stats(url, pin, sid) } catch (e: Exception) { null }
-                        } catch (e: Net.Msg) { res.hint = loadErr(e) } catch (e: Exception) { }
+                        } catch (e: Net.Msg) {
+                            // the server answers, but there is no panel under this link (it was installed again or the link was changed)
+                            if (e.code == 404) res = St(getString(R.string.link_changed), C.amber, hint = getString(R.string.link_changed_h)) else res.hint = loadErr(e)
+                        } catch (e: Exception) { }
                     }
                     if (res.stats == null && res.hint.isEmpty()) res.hint = getString(R.string.open_once)
                 }

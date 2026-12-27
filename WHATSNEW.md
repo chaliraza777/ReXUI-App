@@ -16,6 +16,7 @@
 
 - Edit user and edit inbound no longer put old values back when something was changed in the panel meanwhile
 - Turning an inbound on or off always does what the button says, also on an old list
+- When the panel of a server has another link now, the card says so. Before, it said Online
 - After a server was edited, the users of the old address are not shown any more
 - A new user or a trial without a chosen inbound gets none, not all of them
 - The assistant offers a user of another server only as a question, checks old questions again before it changes anything, and opens a user as he is now

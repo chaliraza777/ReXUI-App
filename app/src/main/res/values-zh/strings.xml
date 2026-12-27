@@ -15,6 +15,8 @@
     <string name="online">在线</string>
     <string name="offline">离线</string>
     <string name="cert_changed">证书已更改</string>
+    <string name="link_changed">面板链接已更改</string>
+    <string name="link_changed_h">服务器在运行，但面板现在使用另一个链接。请编辑此服务器并粘贴新链接。</string>
     <string name="ms">%1$d 毫秒</string>
     <string name="empty">还没有服务器。用面板链接、用户名和密码添加你的第一个 ReXUI 面板。</string>
     <string name="edit">编辑</string>
