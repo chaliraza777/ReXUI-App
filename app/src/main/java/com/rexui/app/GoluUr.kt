@@ -121,6 +121,7 @@ val ROMAN: Map<Int, String> = mapOf(
     R.string.gc_data to "Data",
     R.string.gc_devs to "Devices",
     R.string.gc_renew to "In sab ko +%1${'$'}s din",
+    R.string.gc_t_mad to "Oye, sun liya maine! 😤 Kaam do phir dekho.",
     R.string.gc_t_love to "Shukriya, aap bhi bohat achay ho 🥰",
     R.string.gc_t_thx to "Koi baat nahi 😊",
     R.string.gc_ibn to "Inbounds: %1${'$'}s",

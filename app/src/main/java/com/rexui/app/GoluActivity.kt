@@ -10,7 +10,6 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -110,8 +109,8 @@ class GoluActivity : Base() {
         top.setPadding(dp(16), dp(16), dp(16), dp(16))
         val r = LinearLayout(this)
         r.gravity = Gravity.CENTER_VERTICAL
-        val iv = ImageView(this)
-        iv.setImageResource(R.drawable.golu)
+        val iv = GoluView(this)
+        iv.setOnClickListener { Mood.touch() }
         r.addView(iv, LinearLayout.LayoutParams(dp(64), dp(64)))
         val t = LinearLayout(this)
         t.orientation = LinearLayout.VERTICAL

@@ -609,6 +609,7 @@
     <string name="gc_devs">Devices</string>
     <string name="gc_renew">+%1$s days for all of them</string>
     <string name="gc_t_love">That is kind of you 🥰</string>
+    <string name="gc_t_mad">Hey, I heard that! 😤 Give me some work and you will see.</string>
     <string name="gc_t_thx">You are welcome 😊</string>
     <string name="gc_ibn">Inbounds: %1$s</string>
     <string name="gc_ucpu">%1$s uses %2$s of the CPU of %3$s now.</string>

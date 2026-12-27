@@ -608,6 +608,7 @@
     <string name="gc_devs">الأجهزة</string>
     <string name="gc_renew">+%1$s يوم لهم جميعًا</string>
     <string name="gc_t_love">هذا لطف منك 🥰</string>
+    <string name="gc_t_mad">مهلًا، لقد سمعتك! 😤 أعطني عملًا وسترى.</string>
     <string name="gc_t_thx">على الرحب والسعة 😊</string>
     <string name="gc_ibn">الواردات: %1$s</string>
     <string name="gc_ucpu">يستخدم %1$s الآن %2$s من معالج %3$s.</string>

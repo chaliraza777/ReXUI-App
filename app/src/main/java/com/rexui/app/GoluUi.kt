@@ -1,6 +1,5 @@
 package com.rexui.app
 
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -17,7 +16,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -36,15 +34,8 @@ object Ghost {
         if (a !is AppCompatActivity || !Chat.shown(a)) return
         Chat.host(a)
         val size = a.dp(64)
-        val img = ImageView(a)
-        // it breathes: up and down, very light, only while it can be seen
-        val up = ValueAnimator.ofFloat(0f, 1f)
-        up.duration = 1500; up.repeatCount = ValueAnimator.INFINITE; up.repeatMode = ValueAnimator.REVERSE
-        up.addUpdateListener { val f = it.animatedValue as Float; img.translationY = -a.dp(6) * f; img.rotation = 3f - 6f * f }
-        val box = object : FrameLayout(a) {
-            override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); if (v == View.VISIBLE) up.start() else up.cancel() }
-        }
-        img.setImageResource(R.drawable.golu)
+        val img = GoluView(a)
+        val box = FrameLayout(a)
         img.contentDescription = a.getString(R.string.golu)
         box.addView(img, FrameLayout.LayoutParams(size, size))
         val bd = a.label("", 10f, Color.WHITE, true)
@@ -66,7 +57,7 @@ object Ghost {
         var sx = 0f; var sy = 0f; var bx = 0f; var by = 0f; var moved = false
         box.setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; bx = v.x; by = v.y; moved = false; img.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start() }
+                MotionEvent.ACTION_DOWN -> { Mood.touch(); sx = e.rawX; sy = e.rawY; bx = v.x; by = v.y; moved = false; img.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start() }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - sx; val dy = e.rawY - sy
                     if (!moved && Math.hypot(dx.toDouble(), dy.toDouble()) > a.dp(9)) { moved = true; v.parent.requestDisallowInterceptTouchEvent(true) }
@@ -121,7 +112,7 @@ object Talk {
         val head = LinearLayout(a)
         head.gravity = Gravity.CENTER_VERTICAL
         head.setPadding(a.dp(14), a.dp(10), a.dp(10), a.dp(8))
-        val gi = ImageView(a); gi.setImageResource(R.drawable.golu)
+        val gi = GoluView(a); gi.setOnClickListener { Mood.touch() }
         head.addView(gi, LinearLayout.LayoutParams(a.dp(50), a.dp(50)))
         val hc = LinearLayout(a); hc.orientation = LinearLayout.VERTICAL; hc.setPadding(a.dp(9), 0, a.dp(6), 0)
         hc.addView(a.label(a.getString(R.string.golu), 17f, C.text, true))

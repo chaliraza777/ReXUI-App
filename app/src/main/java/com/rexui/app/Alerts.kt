@@ -41,6 +41,9 @@ object Alerts {
     fun suspects(c: Context): Map<String, Long> = Store.str(c, "suspects").split(",").mapNotNull { x -> x.split("=").takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: 0L) } }.toMap()
     fun setSuspects(c: Context, m: Map<String, Long>) = Store.setStr(c, "suspects", m.entries.joinToString(",") { it.key + "=" + it.value })
 
+    /** Has this phone internet at all? */
+    fun internet() = try { Net.req("https://connectivitycheck.gstatic.com/generate_204", "", timeout = 8000).code == 204 } catch (e: Exception) { false }
+
     /** The app itself just talked to this server: an "offline" message still on the phone is not true any more. */
     fun seenUp(c: Context, id: String) {
         val d = Store.down(c)
@@ -141,7 +144,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val list = Store.load(c)
         if (list.isEmpty()) return Result.success()
         // If the phone itself has no internet (or sleeps), do not blame the servers.
-        if (c.getSystemService(android.os.PowerManager::class.java)?.isDeviceIdleMode == true || !internet()) return Result.success()
+        if (c.getSystemService(android.os.PowerManager::class.java)?.isDeviceIdleMode == true || !Alerts.internet()) return Result.success()
         val down = Store.down(c).toMutableSet()
         down.retainAll(list.map { it.id }.toSet())
         // all at once: a sleeping phone gives the app only a short moment of internet
@@ -152,7 +155,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
             for ((s, ok) in bad.zip(together(bad) { alive(it) })) if (ok) up[s] = true
             bad = bad.filter { up[it] != true }
             // the internet of the phone (or its VPN) went away in between: this check says nothing
-            if (bad.isNotEmpty() && !internet()) return Result.success()
+            if (bad.isNotEmpty() && !Alerts.internet()) return Result.success()
         }
         val now = System.currentTimeMillis()
         val seen = Alerts.suspects(c)
@@ -180,7 +183,6 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         return Result.success()
     }
 
-    private fun internet() = try { Net.req("https://connectivitycheck.gstatic.com/generate_204", "", timeout = 8000).code == 204 } catch (e: Exception) { false }
 
     private fun alive(s: Server) = try {
         Net.alive(s.url, s.pin, timeout = 10000)

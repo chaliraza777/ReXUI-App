@@ -55,7 +55,11 @@ object Chat {
     }
 
     // ---- the talk ----
-    private fun put(m: Msg) { for (x in log) x.old = true; log.add(m); while (log.size > 200) log.removeAt(0); changed?.invoke(); keep() }
+    private fun put(m: Msg) {
+        Mood.seen()
+        val k = m.bits.filterIsInstance<Bit.Check>().map { it.state }
+        if (2 in k) Mood.show(Look.PANIC, 3000) else if (0 in k) Mood.show(Look.PARTY, 3000)
+        for (x in log) x.old = true; log.add(m); while (log.size > 200) log.removeAt(0); changed?.invoke(); keep() }
     // ---- the talk stays on this phone (encrypted) when the app is closed: only the words, no buttons ----
     private val disk = Executors.newSingleThreadExecutor()
     private var loaded = false
@@ -196,7 +200,8 @@ object Chat {
         val a = ali()
         when (w.what) {
             "hi" -> ans(Bit.Text(if (a) "Ji Ali janu 😘 Hukam karo." else say(R.string.gc_hi)), starters())
-            "love" -> ans(Bit.Text(if (a) "Love you too Ali janu 😘🫂" else say(R.string.gc_t_love)))
+            "mad" -> { Mood.show(Look.ANGRY, 5000); ans(Bit.Text(if (a) "Paglu kisko bola?! 😤 Jao, baat nahi karta... Acha bolo, kya kaam hai? 😏" else say(R.string.gc_t_mad))) }
+            "love" -> { Mood.show(Look.LOVE, 4500); ans(Bit.Text(if (a) "Love you too Ali janu 😘🫂" else say(R.string.gc_t_love))) }
             "thx" -> ans(Bit.Text(if (a) "Koi baat nahi shona 😘 Aapke liye to jaan hazir hai." else say(R.string.gc_t_thx)))
             "iam" -> ans(Bit.Text(if (a) "Aap Ali ho 👑 ReXUI aur ReXUI App aapne banaye hain, aur aap mere Ali janu ho 😘" else say(R.string.gc_t_iam, snap.size)))
             "who" -> ans(Bit.Text(if (a) "Main aapka Golu Molu hun 🥰 Panel me bhi, aur ab app me bhi." else say(R.string.gc_t_who)))

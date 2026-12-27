@@ -34,7 +34,7 @@ import java.util.UUID
 
 /** Servers tab: summary on top, one card per server. Tap = server screen, ⋮ / long press = actions. */
 class MainActivity : Base() {
-    private class St(var text: String, var color: Int, var stats: Net.Stats? = null, var hint: String = "", var ping: Int = -1)
+    private class St(var text: String, var color: Int, var stats: Net.Stats? = null, var hint: String = "", var ping: Int = -1, var down: Boolean = false)
 
     private var list = mutableListOf<Server>()
     private val st = HashMap<String, St>()
@@ -187,7 +187,7 @@ class MainActivity : Base() {
         while (a.size > 30) a.removeAt(0)
     }
 
-    private fun draw() { summary(); Ghost.problems(list.sumOf { st[it.id]?.stats?.look ?: 0 }); ad.notifyDataSetChanged() }
+    private fun draw() { summary(); feel(); Ghost.problems(list.sumOf { st[it.id]?.stats?.look ?: 0 }); ad.notifyDataSetChanged() }
 
     private fun reload(check: Boolean, quiet: Boolean = false) {
         list = Store.load(this)
@@ -246,6 +246,9 @@ class MainActivity : Base() {
         heroWave = w
         sum.addView(w, LinearLayout.LayoutParams(match, dp(46)))
     }
+
+    /** The assistant is afraid while a server is offline, but not when it is only the internet of this phone. */
+    private fun feel() { if (checking.isEmpty()) Mood.alarm(list.any { st[it.id]?.let { x -> x.down && x.color == C.red } == true }) }
 
     private fun summary() {
         if (tiles.isEmpty()) hero()
@@ -307,6 +310,7 @@ class MainActivity : Base() {
             } catch (e: Net.PinError) {
                 res = St(getString(R.string.cert_changed), C.amber)
             } catch (e: Exception) { }
+            if (res.color == C.red) res.down = Alerts.internet()
             val g = if (needGeo) Net.geo(host(url)) else null
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread

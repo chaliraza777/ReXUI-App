@@ -608,6 +608,7 @@
     <string name="gc_devs">Устройства</string>
     <string name="gc_renew">+%1$s дн. всем им</string>
     <string name="gc_t_love">Очень приятно 🥰</string>
+    <string name="gc_t_mad">Эй, я всё слышал! 😤 Дайте работу, и увидите.</string>
     <string name="gc_t_thx">Пожалуйста 😊</string>
     <string name="gc_ibn">Инбаунды: %1$s</string>
     <string name="gc_ucpu">%1$s сейчас занимает %2$s процессора %3$s.</string>

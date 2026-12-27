@@ -39,7 +39,8 @@ object Mind {
         "open" to x("\\b(open|kholo|khol|dikhao|show)\\b|открой|打开|باز کن|افتح"),
         "dark" to x("\\bdark\\b|\\bandhera\\b|тёмн|темн|深色|تاریک|تیره|داكن"),
         "light" to x("\\b(light|white|roshan)\\b|светл|浅色|روشن کن|فاتح"),
-        "love" to x("\\b(love you|luv|pyar|pyaar|cute|good (bot|job|boy)|bohat (acha|ache|khoob)|wah|pag[ae]?lu?|pagal|jaan|shabash|zabardast|zaberdast|awesome|golu molu)\\b|люблю|молодец|我爱你|真棒|دوستت? دارم|آفرین|أحبك|احبك|أحسنت"),
+        "mad" to x("\\b(paglu|pagl[ae]|pa+gal|bew[ao]kof|bew[ao]koof|bewaqoof|ullu|gadh[ae]|nikamm[ae]|beka+r (ho|hai|bot|golu)|golu beka+r|stupid|idiot|dumb|useless|bad bot|shut up|chup (kar|karo|raho|ho ja|ho jao))\\b|дурак|тупой|глупый|бесполезн|笨蛋|傻瓜|没用|احمق|بی.?مصرف|غبي|أحمق|عديم الفائدة"),
+        "love" to x("\\b(love you|luv|pyar|pyaar|cute|good (bot|job|boy)|bohat (acha|ache|khoob)|wah|jaan|shabash|zabardast|zaberdast|awesome|golu molu)\\b|люблю|молодец|我爱你|真棒|دوستت? دارم|آفرین|أحبك|احبك|أحسنت"),
         "thx" to x("\\b(thanks?|thank you|thx|shukriya|shukria|me+ha?rbaa?ni)\\b|спасибо|谢谢|مرسی|ممنون|شكرا"),
         "news" to x("\\b(aur|or|kuch|kuchh?) (sunao|suna|batao|bta|btao|sunaiye)\\b|kya (haal|hal|chal|scene|ho raha|ho rha)|sab (theek|thik|khair)|what.?s (up|new)|any news|что нового|有什么新|چه خبر|ما الأخبار|ما الجديد"),
         "ask" to x("\\b(what (is|are|does|do)|what.?s|how (do|to|can|does|should)|why|explain|meaning|kya (hai|hy|he|hota|hoti|hote|kart\\w*|cheez|matlab)|kaise|kese|kaisy|kesy|matlab|samjha\\w*|kyun?|kyu|kon ?sa|kon ?si|which)\\b|что такое|\\bкак\\b|зачем|почему|какой|什么是|是什么|怎么|如何|为什么|哪个|چیست|چطور|چگونه|چرا|یعنی|کدام|ما هو|ما هي|كيف|لماذا"),
@@ -216,7 +217,7 @@ object Mind {
         if (!u && has("no") && l.length < 16 || !u && w.words < 6 && Regex("\\b(cancel|never ?mind|leave it|rehne ?do|chh?or ?do|forget it)\\b|отмена|取消|算了|لغو|بیخیال|إلغاء").containsMatchIn(l)) { w.what = "no"; return w }
         if (!u && has("yes") && l.length < 16) { w.what = "yes"; return w }
         val srv = Regex("\\bservers?\\b|\\bvps\\b").containsMatchIn(l)
-        if (!u && short) for (k in listOf("love", "thx", "iam", "who", "how", "joke", "bye", "news")) if (has(k) && !(srv && k in setOf("how", "news", "love"))) { w.what = k; return w }
+        if (!u && short) for (k in listOf("mad", "love", "thx", "iam", "who", "how", "joke", "bye", "news")) if (has(k) && !(srv && k in setOf("how", "news", "love", "mad"))) { w.what = k; return w }
         if (!u && has("food") && !Regex("cpu|ram|online|user").containsMatchIn(l)) { w.what = "food"; return w }
         // ---- what he can look up ----
         val word = dy == null && gb == null

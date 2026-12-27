@@ -608,6 +608,7 @@
     <string name="gc_devs">设备</string>
     <string name="gc_renew">给他们全部 +%1$s 天</string>
     <string name="gc_t_love">你真好 🥰</string>
+    <string name="gc_t_mad">喂，我听见了！😤 给我点活儿，你就知道了。</string>
     <string name="gc_t_thx">不客气 😊</string>
     <string name="gc_ibn">入站：%1$s</string>
     <string name="gc_ucpu">%1$s 现在占用 %3$s 的 %2$s CPU。</string>

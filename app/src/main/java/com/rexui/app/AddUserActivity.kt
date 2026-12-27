@@ -258,6 +258,7 @@ class AddUserActivity : Base() {
                 make.isEnabled = true
                 make.setText(R.string.make_user)
                 if (err != null) { msg.text = err; return@runOnUiThread }
+                Mood.show(Look.PARTY, 3200)
                 startActivity(Intent(this, ShareActivity::class.java).putExtra("server", s.id).putExtra("name", n).putExtra("new", true))
                 finish()
             }

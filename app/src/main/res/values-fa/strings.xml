@@ -608,6 +608,7 @@
     <string name="gc_devs">دستگاه‌ها</string>
     <string name="gc_renew">+%1$s روز برای همه این‌ها</string>
     <string name="gc_t_love">لطف دارید 🥰</string>
+    <string name="gc_t_mad">هی، شنیدم! 😤 کاری بدهید تا ببینید.</string>
     <string name="gc_t_thx">خواهش می‌کنم 😊</string>
     <string name="gc_ibn">اینباندها: %1$s</string>
     <string name="gc_ucpu">%1$s اکنون %2$s از پردازنده %3$s را استفاده می‌کند.</string>
