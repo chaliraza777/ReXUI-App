@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 
 /** Checks every server about every 15 minutes and notifies when one goes offline or comes back. */
 object Alerts {
-    private const val CH = "alerts"
+    const val CH = "alerts"
     private const val WORK = "check"
 
     fun schedule(c: Context) {
@@ -115,8 +115,12 @@ object Alerts {
         nm.notify(777, n)
     }
 
-    fun allowed(c: Context) = Build.VERSION.SDK_INT < 33 ||
-        c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    /** May a notification be seen: the permission, the switch of the app and the one of the channel [ch] in the settings of the phone. */
+    fun allowed(c: Context, ch: String = ""): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        val nm = c.getSystemService(NotificationManager::class.java) ?: return false
+        return nm.areNotificationsEnabled() && (ch.isEmpty() || nm.getNotificationChannel(ch)?.importance != NotificationManager.IMPORTANCE_NONE)
+    }
 
     fun show(c: Context, s: Server, up: Boolean) {
         if (!allowed(c)) return
@@ -139,7 +143,7 @@ object Alerts {
 class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val c = applicationContext
-        val al = Store.alertsOn(c) && Alerts.allowed(c); val sh = Sharing.on(c); val go = Golu.on(c)
+        val al = Store.alertsOn(c) && Alerts.allowed(c, Alerts.CH); val sh = Sharing.on(c); val go = Golu.on(c)
         if (!al && !sh && !go) return Result.success()
         val list = Store.load(c)
         if (list.isEmpty()) return Result.success()

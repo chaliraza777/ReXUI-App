@@ -431,7 +431,7 @@ class MainActivity : Base() {
                 val h = host(u)
                 val nm = name.text.toString().trim().ifEmpty { if (h.any { it.isLetter() }) h.substringBefore('.') else h }
                 msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false
-                fun attempt(allowChanged: Boolean) {
+                fun attempt(yes: Boolean, seen: String = "") {
                 Thread {
                     var pin = ""
                     var note = ""
@@ -443,6 +443,7 @@ class MainActivity : Base() {
                         val r = Net.req(u, "", timeout = 10000, tofu = true)
                         if (r.code != 200 || !r.body.contains("ReXUI")) throw Net.Msg(getString(R.string.err_notpanel))
                         if (r.pinned) pin = r.pin
+                        val allowChanged = yes && pin == seen   // the yes was for the certificate that was shown, not for any other
                         // same panel, different certificate: ask simply, before any password is sent
                         // (also when it had a normal certificate before and now shows a self-signed one)
                         if (!allowChanged && old != null && host(old.url) == h && (if (old.pin.isNotEmpty()) r.pin != old.pin else r.pinned)) {
@@ -468,7 +469,7 @@ class MainActivity : Base() {
                             AlertDialog.Builder(this@MainActivity)
                                 .setTitle(if (fresh) R.string.cert_new_t else R.string.cert_title)
                                 .setMessage(if (fresh) getString(R.string.cert_new, h, pin.take(16).chunked(4).joinToString(" ").uppercase()) else getString(R.string.cert_msg)).setCancelable(false)
-                                .setPositiveButton(R.string.yes_continue) { _, _ -> msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false; attempt(true) }
+                                .setPositiveButton(R.string.yes_continue) { _, _ -> msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false; attempt(true, pin) }
                                 .setNegativeButton(R.string.no_cancel, null).show()
                             return@runOnUiThread
                         }

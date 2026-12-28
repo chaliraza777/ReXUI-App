@@ -75,8 +75,10 @@ class InboundsActivity : Base() {
         startActivity(i)
     }
 
+    private var asked = 0
     private fun load() {
         swipe.isRefreshing = true
+        val my = ++asked
         pool.execute {
             var l: List<JSONObject>? = null
             val e = try {
@@ -85,7 +87,7 @@ class InboundsActivity : Base() {
                 ""
             } catch (x: Exception) { loadErr(x) }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || my != asked) return@runOnUiThread   // a newer question is out: its answer counts
                 swipe.isRefreshing = false
                 err = e
                 l?.let { list = it; loaded = true }

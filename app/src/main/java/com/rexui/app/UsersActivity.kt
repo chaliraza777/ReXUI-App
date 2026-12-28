@@ -229,7 +229,7 @@ class UsersActivity : Base() {
 
     private fun answer(s: Server, old: Got?, visit: Int) {
         // first look: the users of the last visit at once, the fresh ones a moment later
-        if (old == null) Cache.load(this, s.id)?.first?.optJSONArray("users")?.let { a ->
+        if (old == null) Cache.load(this, s)?.first?.optJSONArray("users")?.let { a ->
             val g = try { Got(a, s.sig, java.time.LocalDate.now(), (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { PUser(s, it) }, "") } catch (e: Exception) { null }
             if (g != null) runOnUiThread { if (!isFinishing && !isDestroyed && data[s.id] == null && servers.any { it.id == s.id && it.sig == s.sig }) { data[s.id] = g; collect() } }
         }

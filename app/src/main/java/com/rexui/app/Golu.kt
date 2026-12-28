@@ -69,7 +69,7 @@ object Golu {
     } catch (e: Exception) { mapOf() }
 
     fun look(c: Context, s: Server, st: JSONObject) {
-        if (!Alerts.allowed(c)) return   // nobody would see it: it is still news when notifications are on again
+        if (!Alerts.allowed(c, "golu")) return   // nobody would see it: it is still news when notifications are on again
         val l = find(st)
         val (say, keep) = fresh(l.map { it.key }, told(c, s.id), System.currentTimeMillis() / 1000)
         val o = JSONObject()

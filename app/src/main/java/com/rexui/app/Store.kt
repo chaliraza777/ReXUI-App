@@ -137,6 +137,7 @@ object Store {
     fun put(ctx: Context, s: Server) {
         val l = load(ctx)
         val i = l.indexOfFirst { it.id == s.id }
+        if (i >= 0 && l[i].url != s.url) try { Cache.clear(ctx, s.id) } catch (e: Exception) { }   // the copy of the old address
         if (i >= 0) l[i] = s else l.add(s)
         save(ctx, l)
     }

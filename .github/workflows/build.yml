@@ -84,7 +84,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: WHATSNEW.md
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ReXUI-App-${{ needs.build.outputs.v }}
           path: out

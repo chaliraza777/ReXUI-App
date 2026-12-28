@@ -356,7 +356,8 @@ object Chat {
         // a row said some time ago: the user as he is now
         if (System.currentTimeMillis() - snapAt > 60_000) return think { look(); main.post { main.post { user(u0) } }; listOf() }
         val sv = snap.firstOrNull { it.s.id == u0.s.id }
-        val u = sv?.users?.firstOrNull { it.name == u0.name } ?: if (sv?.st != null) return ans(Bit.Text(say(R.string.gc_nouser, u0.name))) else u0
+        if (sv?.st == null) return ans(Bit.Check(2, say(R.string.gc_silent, u0.s.name)))   // no answer: no buttons on old numbers
+        val u = sv.users.firstOrNull { it.name == u0.name } ?: return ans(Bit.Text(say(R.string.gc_nouser, u0.name)))
         last = u
         val state = when { u.st == "online" || u.on > 0 -> say(R.string.online); u.st == "disabled" -> say(R.string.gc_s_dis); u.st == "limit" -> say(R.string.gc_s_limit); u.st == "expired" -> say(R.string.expired); else -> say(R.string.gc_s_off) }
         fun b(id: Int, k: String, n: Double = 0.0, style: Int = 0) = btn(id, style) { doIt(k, n, listOf(u)) }

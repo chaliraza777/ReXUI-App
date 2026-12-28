@@ -36,15 +36,16 @@ object Cache {
     private fun f(c: Context, id: String) = File(File(c.filesDir, "state").also { it.mkdirs() }, id.filter { it.isLetterOrDigit() } + ".enc")
 
     /** at most once a minute (the Users tab asks every 3 seconds) */
-    fun save(c: Context, id: String, st: JSONObject) {
-        try { val x = f(c, id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeBytes(Store.encBytes(st.toString().toByteArray(Charsets.UTF_8))) } catch (e: Exception) { }
+    fun save(c: Context, s: Server, st: JSONObject) {
+        try { val x = f(c, s.id); if (System.currentTimeMillis() - x.lastModified() > 60_000) x.writeBytes(Store.encBytes(("{\"url\":" + JSONObject.quote(s.url) + ",\"st\":" + st + "}").toByteArray(Charsets.UTF_8))) } catch (e: Exception) { }
     }
 
-    /** (state, saved at unix seconds) or null when there is nothing or it is older than 2 days. */
-    fun load(c: Context, id: String): Pair<JSONObject, Long>? = try {
-        val x = f(c, id)
+    /** (state, saved at unix seconds) or null when there is nothing, it is older than 2 days, or it is of another address (the server was edited). */
+    fun load(c: Context, s: Server): Pair<JSONObject, Long>? = try {
+        val x = f(c, s.id)
         val t = x.lastModified() / 1000
-        if (!x.exists() || System.currentTimeMillis() / 1000 - t > 2 * 86400) null else JSONObject(String(Store.decBytes(x.readBytes()), Charsets.UTF_8)) to t
+        if (!x.exists() || System.currentTimeMillis() / 1000 - t > 2 * 86400) null
+        else JSONObject(String(Store.decBytes(x.readBytes()), Charsets.UTF_8)).let { o -> if (o.optString("url") == s.url) o.optJSONObject("st")?.let { it to t } else null }
     } catch (e: Exception) { null }
 
     fun clear(c: Context, id: String) { try { f(c, id).delete()
@@ -53,12 +54,12 @@ object Cache {
 
 /** api/state for a screen: saved when it works; when the server can not be reached the saved copy comes back with "_cached" (its time). [tries] = false: one question only (a screen that asks again by itself). */
 fun Context.stateOf(s: Server, tries: Boolean = true): JSONObject = try {
-    (if (tries) steady { States.get(s) } else States.get(s)).also { Cache.save(this, s.id, it); Alerts.seenUp(this, s.id) }
+    (if (tries) steady { States.get(s) } else States.get(s)).also { Cache.save(this, s, it); Alerts.seenUp(this, s.id) }
 } catch (e: Api.TwoFa) { throw e
 } catch (e: Net.PinError) { throw e   // certificate changed: say so, do not call it "offline"
 } catch (e: Net.Msg) { throw e
 } catch (e: Exception) {
-    val k = Cache.load(this, s.id) ?: throw e
+    val k = Cache.load(this, s) ?: throw e
     k.first.put("_cached", k.second).put("_why", why(e))
 }
 
