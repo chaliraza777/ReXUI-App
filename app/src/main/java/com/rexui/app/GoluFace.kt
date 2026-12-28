@@ -37,16 +37,30 @@ object Mood {
     private var ev: Look? = null; private var evFor = 0L; private var evEnd = 0L; private var evAt = 0L
     private var next: Look? = null; private var nextFor = 0L   // the feeling that follows
     private var alarm = false
+    /** The app was just opened: it waits at the + button. When it gets tired it flies to its bed. */
+    var fresh = true
+    private var front = 0; private var left = 0L; private var again = true   // screens in front; when the app was left (elapsedRealtime)
+
+    /** A screen comes to the front. The app was closed, or away for more than a minute: a new day begins. */
+    fun open(t: Long = SystemClock.uptimeMillis(), real: Long = SystemClock.elapsedRealtime()) {
+        if (front++ == 0 && (again || real - left > 60_000)) { again = false; fresh = true; since = t }
+    }
+    fun close(real: Long = SystemClock.elapsedRealtime()) { front = max(0, front - 1); if (front == 0) left = real }
+    /** The last screen is gone for good: the next start is a new one. */
+    fun over() { if (front == 0) again = true }
 
     /** A short feeling. It begins when somebody can see it, and is forgotten when that takes more than a minute. */
     fun show(l: Look, ms: Long, t: Long = SystemClock.uptimeMillis()) { ev = l; evFor = ms; evEnd = 0; evAt = t; next = null }
-    /** Somebody touched it. */
-    fun touch(t: Long = SystemClock.uptimeMillis()) { val a = now(t, false); since = t; if (a == Look.SLEEP || a == Look.YAWN) show(Look.WAKE, 1700, t) }
+    /** Somebody touched it. Who wakes it up gets a fright and then a quarrel. */
+    fun touch(t: Long = SystemClock.uptimeMillis()) {
+        val a = now(t, false); since = t
+        if (a == Look.SLEEP) { show(Look.WAKE, 1100, t); next = Look.ANGRY; nextFor = 3400 } else if (a == Look.YAWN) show(Look.WAKE, 1700, t)
+    }
     /** Somebody shook it: everything turns, and then it is angry. */
     fun shaken(t: Long = SystemClock.uptimeMillis()) { if (ev == Look.DIZZY) return; show(Look.DIZZY, 2700, t); next = Look.ANGRY; nextFor = 3600 }
     /** A server does not answer / all of them answer again. */
     fun alarm(on: Boolean, t: Long = SystemClock.uptimeMillis()) { if (on == alarm) return; alarm = on; if (on) { ev = null; next = null } else show(Look.PARTY, 3200, t) }
-    /** A screen opens: it is awake, whatever it did on the last one. */
+    /** Something happens in the talk: it is awake. Another tab does not wake it. */
     fun seen(t: Long = SystemClock.uptimeMillis()) { since = t }
 
     fun now(t: Long, busy: Boolean): Look {
@@ -61,7 +75,7 @@ object Mood {
         if (busy) { since = t; return Look.THINK }
         if (alarm) { since = t; return Look.PANIC }
         val d = t - since
-        return if (d < 8_000) Look.IDLE else if (d < 14_000) Look.THINK else if (d < 16_200) Look.YAWN else Look.SLEEP
+        return if (d < 4_500) Look.IDLE else if (d < 7_000) Look.THINK else if (d < 9_200) Look.YAWN else Look.SLEEP
     }
 }
 
@@ -88,13 +102,16 @@ class GoluView(c: Context) : View(c) {
     private val face = GoluFace()
     private var last = 0L
     private val tick = Runnable { invalidate() }
-    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); removeCallbacks(tick); if (v == VISIBLE) { last = 0; Mood.seen(); invalidate() } }
+    var onShown: (() -> Unit)? = null   // the screen came to the front
+    var onTired: (() -> Unit)? = null   // time for bed
+    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); removeCallbacks(tick); if (v == VISIBLE) { last = 0; onShown?.invoke(); invalidate() } }
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); removeCallbacks(tick) }
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         val t = SystemClock.uptimeMillis()
         val still = !ValueAnimator.areAnimatorsEnabled()   // the phone is set to no animations: only the face changes
         val look = Mood.now(t, Chat.busy)
+        if (Mood.fresh && (look == Look.YAWN || look == Look.SLEEP)) onTired?.let { post(it) }
         face.step(if (last == 0L) 0f else min(0.1f, (t - last) / 1000f), look, still)
         last = t
         c.save(); c.scale(width / 320f, height / 320f); face.draw(c); c.restore()
@@ -269,7 +286,7 @@ class GoluFace {
         for (p in bits) {
             val k = p.a / p.life; val a = (if (k < 0.12f) k / 0.12f else 1 - k * k) * 255
             when (p.k) {
-                'z' -> { val s = ((16 + k * 22) * p.s + 6) * 0.72f; val x = p.x + sn(p.a * 3) * 5; w.reset(); w.moveTo(x, p.y - s); w.lineTo(x + s * 0.85f, p.y - s); w.lineTo(x, p.y); w.lineTo(x + s * 0.85f, p.y); c.drawPath(w, line(argb(a, 109f, 61f, 240f), max(3f, s * 0.2f))) }
+                'z' -> { val s = ((16 + k * 22) * p.s + 6) * 0.72f; val x = p.x + sn(p.a * 3) * 5; w.reset(); w.moveTo(x, p.y - s); w.lineTo(x + s * 0.85f, p.y - s); w.lineTo(x, p.y); w.lineTo(x + s * 0.85f, p.y); c.drawPath(w, line(argb(a * 0.9f, 255f, 255f, 255f), max(3f, s * 0.2f) + 5f)); c.drawPath(w, line(argb(a, 109f, 61f, 240f), max(3f, s * 0.2f))) }
                 'd' -> { w.reset(); w.moveTo(p.x, p.y - 9); w.quadTo(p.x + 8, p.y + 3, p.x, p.y + 7); w.quadTo(p.x - 8, p.y + 3, p.x, p.y - 9); w.close(); c.drawPath(w, fill(argb(a, 74f, 168f, 255f))) }
                 's' -> c.drawCircle(p.x, p.y, 5 + k * 11, fill(argb(a, 185f, 174f, 224f)))
                 'h' -> { val s = p.s; w.reset(); w.moveTo(p.x, p.y + 7 * s); w.cubicTo(p.x - 13 * s, p.y - 3 * s, p.x - 6 * s, p.y - 12 * s, p.x, p.y - 4 * s); w.cubicTo(p.x + 6 * s, p.y - 12 * s, p.x + 13 * s, p.y - 3 * s, p.x, p.y + 7 * s); w.close(); c.drawPath(w, fill(argb(a, 255f, 92f, 141f))) }

@@ -56,6 +56,10 @@ open class Base : AppCompatActivity() {
         Talk.heard(requestCode, resultCode, data)
     }
 
+    override fun onStart() { super.onStart(); Mood.open() }
+    override fun onStop() { super.onStop(); Mood.close(); if (isFinishing) Mood.over() }
+    override fun onDestroy() { super.onDestroy(); if (isFinishing) Mood.over() }
+
     override fun onResume() {
         super.onResume()
         if (Themes.get(this) != shown || Themes.effective(this) != shownEff || Fonts.scale != font) { recreate(); return }

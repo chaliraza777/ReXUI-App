@@ -49,16 +49,32 @@ object Ghost {
         val lp = FrameLayout.LayoutParams(size, size, Gravity.BOTTOM or Gravity.END)
         lp.setMargins(0, 0, a.dp(14), a.dp(if (fab) 82 else 16))
         frame.addView(box, lp)
-        // where the user put it: kept as a part of the screen, so it fits a turned phone too
+        // Its bed: where the user put it on this tab (kept as a part of the screen, so it fits a turned phone too), else the
+        // top card of the servers. On the other tabs that place is taken: there it sleeps at the + button.
         val pr = a.getSharedPreferences("rexui", android.content.Context.MODE_PRIVATE)
-        fun place() { val x = pr.getFloat("golu_x", -1f); val y = pr.getFloat("golu_y", -1f); if (x < 0 || frame.width == 0) return
-            box.x = x.coerceIn(0f, 1f) * (frame.width - size); box.y = y.coerceIn(0f, 1f) * (frame.height - size) }
+        var held = false
+        val main = a is MainActivity; val tab = a.componentName.shortClassName
+        fun bed(): Pair<Float, Float>? {
+            fun at(k: String) = pr.getFloat("golu_x$k", -1f).let { if (it < 0) null else it to pr.getFloat("golu_y$k", 0f) }
+            return at(tab) ?: at("")?.takeIf { main || it.second > 0.2f } ?: if (main) 0.46f to 0f else null
+        }
+        fun place(fly: Boolean = false) {
+            if (frame.width == 0) return
+            val b = if (Mood.fresh) null else bed()
+            val x = if (b == null) box.left.toFloat() else b.first.coerceIn(0f, 1f) * (frame.width - size)
+            val y = if (b == null) box.top.toFloat() else b.second.coerceIn(0f, 1f) * (frame.height - size)
+            box.animate().cancel()
+            if (fly && android.animation.ValueAnimator.areAnimatorsEnabled()) box.animate().x(x).y(y).setDuration(1500).setInterpolator(android.view.animation.AccelerateDecelerateInterpolator()).start()
+            else { box.x = x; box.y = y }
+        }
+        img.onShown = { frame.post { place() } }
+        img.onTired = { if (Mood.fresh && !held) { Mood.fresh = false; place(true) } }
         frame.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) frame.post { place() } }
         var sx = 0f; var sy = 0f; var bx = 0f; var by = 0f; var moved = false
         val shake = Shake(a.dp(16).toFloat())
         box.setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { Mood.touch(); shake.start(e.rawX, e.rawY); sx = e.rawX; sy = e.rawY; bx = v.x; by = v.y; moved = false; img.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start() }
+                MotionEvent.ACTION_DOWN -> { held = true; v.animate().cancel(); Mood.touch(); shake.start(e.rawX, e.rawY); sx = e.rawX; sy = e.rawY; bx = v.x; by = v.y; moved = false; img.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start() }
                 MotionEvent.ACTION_MOVE -> {
                     if (shake.move(e.rawX, e.rawY, e.eventTime)) Mood.shaken()
                     val dx = e.rawX - sx; val dy = e.rawY - sy
@@ -66,11 +82,12 @@ object Ghost {
                     if (moved) { v.x = (bx + dx).coerceIn(0f, maxOf(0, frame.width - size).toFloat()); v.y = (by + dy).coerceIn(0f, maxOf(0, frame.height - size).toFloat()) }
                 }
                 MotionEvent.ACTION_UP -> {
+                    held = false
                     img.animate().scaleX(1f).scaleY(1f).setDuration(160).start()
-                    if (moved) pr.edit().putFloat("golu_x", v.x / maxOf(1, frame.width - size)).putFloat("golu_y", v.y / maxOf(1, frame.height - size)).apply()
+                    if (moved) { Mood.fresh = false; pr.edit().putFloat("golu_x$tab", v.x / maxOf(1, frame.width - size)).putFloat("golu_y$tab", v.y / maxOf(1, frame.height - size)).apply() }
                     else v.performClick()
                 }
-                MotionEvent.ACTION_CANCEL -> img.animate().scaleX(1f).scaleY(1f).setDuration(160).start()
+                MotionEvent.ACTION_CANCEL -> { held = false; img.animate().scaleX(1f).scaleY(1f).setDuration(160).start() }
             }
             true
         }
