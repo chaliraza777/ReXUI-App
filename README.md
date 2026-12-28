@@ -116,11 +116,11 @@ Pick the server, the inbounds and a template (30 days · 50 GB …). Device limi
 
 ## 🆕 What's new
 
-- 👻 **Rex Assistant lives in the app**: a floating ghost with its own chat for all your servers
-- **It knows the panel**: every setting explained in simple words, without an AI
-- **It does the work**: days, data, users, trials, limits, backups, restarts. It always asks first
-- **Notifications of the assistant** when something on a server needs a look
-- **Update all servers with one tap**, one after another
+- 👻 **Rex Assistant is alive**: it thinks, sleeps on the top card, is afraid while a server is offline and glad when a user is made. Do not shake it
+- **It understands loose Roman Urdu**: spelling, numbers as words, and the beginning of a user name
+- **Safer**: a new certificate is asked about before the password is sent, and a backup file asks before it changes a login
+- **When the link of a panel has changed, the card says so**
+- **Buttons to the ReXUI Panel, ReX VPN and the Telegram support group** in Settings
 
 All details: **[Releases](https://github.com/chaliraza777/ReXUI-App/releases/latest)**
 
