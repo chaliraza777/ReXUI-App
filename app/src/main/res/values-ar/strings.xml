@@ -559,6 +559,7 @@
     <string name="gc_noexp">‏%1$s ليس له تاريخ انتهاء.</string>
     <string name="gc_nolim">بيانات %1$s غير محدودة أصلًا.</string>
     <string name="gc_end_in">ينتهي بعد %1$s يوم</string>
+    <string name="gc_back">لم يُحذف شيء. اكتب كم تريد أن تنقص، مثل «ali 5 days less» أو «ali 10 GB less». لحذف المستخدم نفسه اكتب «delete ali».</string>
     <string name="gc_num">هذا الرقم غير ممكن.</string>
     <string name="gc_rq">إعادة تشغيل %1$s على %2$s؟</string>
     <string name="gc_rnote">ينقطع المستخدمون لثوانٍ.</string>
@@ -650,4 +651,11 @@
     <string name="trial_left">تم إنشاء الحساب التجريبي %1$s، لكن تعذّر ضبط الـ inbounds الخاصة به. راجعه في القائمة أو احذفه.</string>
     <string name="ib_moved">تم تغيير هذا الـ inbound في هذه الأثناء. افتحه من جديد ثم أجرِ تغييرك.</string>
     <string name="gc_there">%1$s غير موجود على %2$s. هل تقصد هذا؟</string>
+    <string name="pb_last">آخر نسخة احتياطية لكل الخوادم: %1$s</string>
+    <string name="cert_alert">اللوحة تستجيب لكن بشهادة مختلفة. افتح التطبيق واضغط على الخادم للتحقق.</string>
+    <string name="notif_off">إشعارات هذا التطبيق متوقفة في هاتفك، لذلك لن يصل شيء. فعّلها من إعدادات الهاتف.</string>
+    <string name="open_settings">فتح الإعدادات</string>
+    <string name="gc_xup">تحديث Xray موجود في صفحة الخادم. سأفتحها.</string>
+    <string name="gc_noreboot">أستطيع إعادة تشغيل خدمة، لا الخادم كله. لذلك استخدم اللوحة: الإعدادات، أدوات الخادم، إعادة تشغيل مجدولة، أو مزوّد VPS.</string>
+    <string name="gc_onebyone">ليس كل اسم من هذه الأسماء حسابًا واحدًا بالضبط. اذكرها واحدًا واحدًا من فضلك.</string>
 </resources>

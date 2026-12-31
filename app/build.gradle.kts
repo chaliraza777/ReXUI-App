@@ -6,9 +6,9 @@ plugins {
 // The version is in the file VERSION: "1.1.48-beta1" (test version) or "1.1.48" (public). A beta uses no public number,
 // and its code is lower than the one of its public version: 1.1.48-beta1 -> 48001, 1.1.48 -> 48999.
 val rxVersion = rootProject.file("VERSION").readText().trim()
-val rxCode = Regex("1\\.1\\.(\\d+)(?:-beta(\\d+))?").matchEntire(rxVersion)?.let { m ->
-    val beta = m.groupValues[2]
-    m.groupValues[1].toInt() * 1000 + (if (beta.isEmpty()) 999 else beta.toInt().also { require(it in 1..998) })
+val rxCode = Regex("1\\.([1-9])\\.(\\d{1,3})(?:-beta(\\d+))?").matchEntire(rxVersion)?.let { m ->
+    val beta = m.groupValues[3]
+    ((m.groupValues[1].toInt() - 1) * 1000 + m.groupValues[2].toInt()) * 1000 + (if (beta.isEmpty()) 999 else beta.toInt().also { require(it in 1..998) })
 } ?: error("VERSION must look like 1.1.48 or 1.1.48-beta1")
 
 android {

@@ -58,5 +58,5 @@ object Api {
         throw Net.Msg("login")
     }
 
-    fun json(s: Server, path: String, body: JSONObject? = null): JSONObject = JSONObject(call(s, path, body).body)
+    fun json(s: Server, path: String, body: JSONObject? = null, timeout: Int = 15000): JSONObject = JSONObject(call(s, path, body, timeout).body)
 }

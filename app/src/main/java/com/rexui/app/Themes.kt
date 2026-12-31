@@ -50,6 +50,20 @@ open class Base : AppCompatActivity() {
         if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
+    /** "Hide screen": a box that opens is a window of its own and needs the same mark. */
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        if (has || !secure || android.os.Build.VERSION.SDK_INT < 29) return
+        try {
+            for (v in android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                val lp = v.layoutParams as? WindowManager.LayoutParams ?: continue
+                if (lp.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) continue
+                lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_SECURE
+                windowManager.updateViewLayout(v, lp)
+            }
+        } catch (e: Exception) { }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)

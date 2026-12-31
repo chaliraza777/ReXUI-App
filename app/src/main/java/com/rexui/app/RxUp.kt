@@ -20,15 +20,17 @@ object RxUp {
     /** The newer version a panel offers, or "". */
     fun offered(st: JSONObject): String = st.optJSONObject("rxup")?.let { if (it.optBoolean("new")) it.optString("latest") else "" } ?: ""
 
-    /** Services that do not run. */
+    /** Services that do not run (stopped with an error, or not running / port not open). */
     fun failed(st: JSONObject): Set<String> {
         val a = st.optJSONArray("svc") ?: return setOf()
-        return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("st") == "FAILED" }.map { it.optString("name") }.toSet()
+        return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { it.optString("st") == "FAILED" || it.optString("st") == "IDLE" }.map { it.optString("name") }.toSet()
     }
 
     /** Update one server and wait until it is done (not on the main thread). null = it runs [v] or newer now, else what went wrong. */
     fun update(c: Context, s: Server, v: String, phase: (Float, Float, String?) -> Unit): String? {
-        try { Api.json(s, "api/rx-update", JSONObject()) } catch (e: Exception) {
+        // the panel downloads the new file and makes a backup before it answers: a slow server needs some minutes for that
+        var doubt = false
+        try { Api.json(s, "api/rx-update", JSONObject(), 240_000) } catch (e: java.net.SocketTimeoutException) { doubt = true } catch (e: java.net.SocketException) { if (e is java.net.ConnectException) return c.loadErr(e); doubt = true } catch (e: Exception) {
             // already updated from somewhere else: nothing is wrong
             val cur = try { Api.json(s, "api/state").optJSONObject("rxup")?.optString("cur") ?: "" } catch (x: Exception) { "" }
             return if (atLeast(cur, v)) null else c.loadErr(e)
@@ -39,6 +41,11 @@ object RxUp {
         while (android.os.SystemClock.elapsedRealtime() - t0 < 8 * 60_000L) {
             try { Thread.sleep(2500) } catch (e: InterruptedException) { break }
             val st = try { Api.json(s, "api/rx-upd-status", JSONObject()) } catch (e: Exception) { null }   // fails while the panel restarts
+            if (st == null && doubt && android.os.SystemClock.elapsedRealtime() - t0 > 90_000L) return c.getString(R.string.offline)
+            if (st != null && doubt) {   // no answer came: did it begin? What the panel tells before that is about an older update
+                if (st.optBoolean("run") || atLeast(st.optString("cur"), v) || atLeast(st.optString("to"), v)) doubt = false
+                else { if (android.os.SystemClock.elapsedRealtime() - t0 > 90_000L) return c.getString(R.string.upd_slow); continue }
+            }
             if (st != null) {
                 val step = st.optJSONArray("step")
                 if (step != null && step.length() >= 3) {

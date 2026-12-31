@@ -86,7 +86,7 @@ object Chat {
         busy = true; since = System.currentTimeMillis(); for (x in log) x.old = true; changed?.invoke()
         pool.execute {
             val r = try { f() } catch (e: Throwable) { val c = act.get(); listOf(Bit.Text(if (c != null) c.loadErr(e) else "", 4)) }
-            main.post { busy = false; ans(r) }
+            main.post { busy = false; if (r.all { it == null }) changed?.invoke() else ans(r) }   // an empty answer is no answer
         }
     }
     private fun btn(id: Int, style: Int = 0, go: () -> Unit) = say(id).let { t -> Btn(t, style) { me(t); go() } }
@@ -105,16 +105,18 @@ object Chat {
     /** An open question: the next words are its answer. */
     private var flow: ((String) -> Boolean)? = null
 
-    fun clear() { if (busy) return; loaded = true; log.clear(); pend = null; flow = null; last = null; hello() }
+    fun clear() { if (busy) return; loaded = true; log.clear(); pend = null; flow = null; last = null; und = null; hello() }
     /** The window opens: what was said before is there again, with the first buttons below it. */
     fun hello() {
         if (busy) return
         act.get()?.let { recall(it) }
         if (log.isNotEmpty() && !log.last().old) return
+        // he greeted last time and nothing was said after it: one greeting is enough
+        while (log.lastOrNull()?.let { !it.me && (it.bits.firstOrNull() as? Bit.Text)?.t.let { t -> t == say(R.string.gc_hi) || t == "Ji Ali janu 😘 Hukam karo." } } == true) log.removeAt(log.size - 1)
         ans(Bit.Text(if (ali()) "Ji Ali janu 😘 Hukam karo." else say(R.string.gc_hi)), starters())
     }
     fun starters() = btns(btn(R.string.gc_c_status) { status(setOf()) }, btn(R.string.gc_c_exp) { ending(setOf()) }, btn(R.string.gc_c_on) { online(setOf()) }, btn(R.string.gc_c_make) { make(Mind.Want("")) }, btn(R.string.gc_c_trial) { trial("", setOf()) },
-        btn(R.string.gc_c_load) { load(setOf()) }, btn(R.string.gc_c_today) { today(setOf()) }, btn(R.string.gc_c_up) { update() }, btn(R.string.gc_c_can) { can() })
+        btn(R.string.gc_c_load) { load(setOf()) }, btn(R.string.gc_c_today) { today(setOf()) }, btn(R.string.gc_c_up) { update(setOf()) }, btn(R.string.gc_c_can) { can() })
 
     // ---- the servers ----
     class Sv(val s: Server, val st: JSONObject?, val err: String) {
@@ -229,7 +231,10 @@ object Chat {
             "today" -> today(w.servers)
             "multi" -> shared(w.servers)
             "bt" -> torrents(w.servers)
-            "up" -> update()
+            "up" -> update(w.servers)
+            "xup" -> pickServer(w.servers, false) { x -> x.firstOrNull()?.let { s -> ans(Bit.Text(say(R.string.gc_xup))); server(s) } }
+            "reboot" -> ans(Bit.Text(say(R.string.gc_noreboot)))
+            "cleantrial" -> clean(w.servers, true)
             "bk" -> backup(w.servers)
             "re" -> restart(w.text, w.servers)
             "clean" -> clean(w.servers)
@@ -239,10 +244,11 @@ object Chat {
             "speed" -> open(SpeedActivity::class.java)
             "dark", "light" -> theme(w.what == "light")
             "near" -> { val n = l.flatMap { it.users }.first { it.name.lowercase() == w.near }.name
-                ans(Bit.Text(say(R.string.gc_mean, n)), btns(Btn(n, 1) { me(n); if (w.act.isEmpty()) who(n, w.servers) { user(it.first()) } else who(n, w.servers, true, w.act != "del") { doIt(w.act, w.num, it) } }, btn(R.string.cancel) { nothing() })) }
+                ans(Bit.Text(say(R.string.gc_mean, n)), btns(Btn(n, 1) { me(n); if (w.act.isEmpty()) who(n, w.servers) { user(it.first()) } else who(n, w.servers, true, w.act != "del") { doAll(w, it) } }, btn(R.string.cancel) { nothing() })) }
+            "back" -> takeBack(w)
             "user" -> who(w.user, w.servers) { user(it.first()) }
             "share" -> if (w.user.isEmpty()) pickUser(w) else who(w.user, w.servers) { share(it.first()) }
-            "act" -> if (w.user.isEmpty()) pickUser(w) else who(w.user, w.servers, true, w.act != "del") { doIt(w.act, w.num, it) }
+            "act" -> if (w.user.isEmpty()) pickUser(w) else if (w.more.isNotEmpty()) several(w) else who(w.user, w.servers, true, w.act != "del") { doAll(w, it) }
             else -> ans(Bit.Text(say(R.string.gc_unknown)), Bit.Text(say(R.string.gc_noai), 2), starters())
         }
     }
@@ -279,8 +285,8 @@ object Chat {
         if (w.called.isNotEmpty()) ans(Bit.Text(say(R.string.gc_nouser, w.called)))
         val l = snap.filter { w.servers.isEmpty() || it.s.id in w.servers }.flatMap { it.users }.sortedByDescending { it.seen }
         if (l.isEmpty()) return
-        val f = { n: String, only: Set<String> -> if (w.what == "share") who(n, only) { share(it.first()) } else who(n, only, true, w.act != "del") { doIt(w.act, w.num, it) } }
-        ans(listOf(Bit.Text(say(R.string.gc_user))) + l.take(6).map { u -> row(u) { me(u.name); if (w.what == "share") share(u) else doIt(w.act, w.num, listOf(u)) } })
+        val f = { n: String, only: Set<String> -> if (w.what == "share") who(n, only) { share(it.first()) } else who(n, only, true, w.act != "del") { doAll(w, it) } }
+        ans(listOf(Bit.Text(say(R.string.gc_user))) + l.take(6).map { u -> row(u) { me(u.name); if (w.what == "share") share(u) else doAll(w, listOf(u)) } })
         flow = { t -> val n = t.trim().lowercase(); if (snap.any { s -> s.users.any { it.name.lowercase() == n } }) { f(n, w.servers); true } else false }
     }
     private fun pickServer(only: Set<String>, all: Boolean, go: (List<Server>) -> Unit) {
@@ -306,7 +312,7 @@ object Chat {
             RxUp.offered(st).let { if (it.isNotEmpty()) out.add(Bit.Text(say(R.string.golu_up, it), 2)) }
         }
         val up = l.any { it.st != null && RxUp.offered(it.st).isNotEmpty() }
-        listOf(Bit.Text(if (n > 0) say(R.string.gc_look) else if (l.size < 2) say(R.string.golu_fine) else say(R.string.gc_fine, l.size), 1)) + out + listOf(if (up) btns(btn(R.string.gc_c_up, 1) { update() }) else null)
+        listOf(Bit.Text(if (n > 0) say(R.string.gc_look) else if (l.size < 2) say(R.string.golu_fine) else say(R.string.gc_fine, l.size), 1)) + out + listOf(if (up) btns(btn(R.string.gc_c_up, 1) { update(only) }) else null)
     }
     /** opened from the menu of one server */
     fun about(s: Server) { if (!busy) { me(s.name); status(setOf(s.id)) } }
@@ -323,7 +329,7 @@ object Chat {
     private fun ending(only: Set<String>) = think {
         val l = look(only, 5000); val u = l.flatMap { it.users }.filter { !it.disabled && !it.trial && (it.expiring || it.st == "limit" || it.lowData) }.sortedBy { it.days ?: 0 }
         if (u.isEmpty()) return@think listOf(Bit.Check(0, say(R.string.gc_exp0)), silent(l))
-        val r = u.filter { it.days != null }
+        val r = u.filter { it.days != null && it.expiring }   // only who runs out of days gets days
         listOf<Bit?>(Bit.Text(say(R.string.gc_exp), 1)) + cut(u, 10) { x -> row(x, if (x.lowData && x.st != "limit" && !x.expiring) data(x) else ends(x)) } + silent(l) +
             (if (r.size > 1) btns(say(R.string.gc_renew, 30).let { t -> Btn(t, 1) { me(t); doIt("days", 30.0, r) } }) else null)
     }
@@ -374,6 +380,7 @@ object Chat {
         val panel = x.place != "app"
         ans(Bit.Text(x.title, 1), Bit.Text(x.text(lang, isRoman())), btns(
             if (x.place == "page:sp") Btn(say(R.string.speed_test), 1) { me(say(R.string.speed_test)); open(SpeedActivity::class.java) }
+            else if (x.place == "page:gp") PayText.t(act.get() ?: return, "How to set up payloads").let { t -> Btn(t, 1) { me(t); open(PayloadActivity::class.java) } }
             else if (x.place == "app") Btn(say(R.string.tab_settings), 1) { me(say(R.string.tab_settings)); open(SettingsActivity::class.java) }
             else if (x.place.endsWith(":ib")) Btn(say(R.string.inbounds), 1) { me(say(R.string.inbounds)); pickServer(setOf(), false) { s -> open(InboundsActivity::class.java) { it.putExtra("server", s.first().id) } } } else null,
             if (panel) btn(R.string.open_panel) { pickServer(setOf(), false) { s -> open(PanelActivity::class.java) { it.putExtra("id", s.first().id) } } } else null,
@@ -492,6 +499,51 @@ object Chat {
     }
 
     // ---- changes ----
+    /** "ali aur hamza ko 5 din do": only when every name is one single account, else one by one. */
+    private fun several(w: Mind.Want) {
+        val l = (listOf(w.user) + w.more).map { n -> snap.filter { w.servers.isEmpty() || it.s.id in w.servers }.flatMap { it.users }.filter { it.name.lowercase() == n } }
+        if (l.all { it.size == 1 }) doAll(w, l.flatten()) else ans(Bit.Text(say(R.string.gc_onebyone)), silent(snap))
+    }
+    private fun doAll(w: Mind.Want, l: List<PUser>) { if (w.act2.isEmpty()) doIt(w.act, w.num, l) else both(w, l) }
+    /** What was added to or taken from the last users (30 minutes): "remove what I added" takes exactly that back. */
+    private class Und(val l: List<PUser>) { var d = 0.0; var g = 0.0; var t = 0L }
+    private var und: Und? = null
+    private fun note(l: List<PUser>, a: String, n: Double) {
+        if (l.isEmpty() || a !in setOf("days", "dless", "data", "gless")) return
+        fun key(x: List<PUser>) = x.map { it.s.id + " " + it.name }.toSet()
+        val u = und?.takeIf { System.currentTimeMillis() - it.t < 1_800_000 && key(it.l) == key(l) } ?: Und(l)
+        when (a) { "days" -> u.d += n; "dless" -> u.d -= n; "data" -> u.g += n; else -> u.g -= n }
+        u.g = Math.round(u.g * 1000) / 1000.0; u.t = System.currentTimeMillis(); und = u
+    }
+    private fun takeBack(w: Mind.Want) {
+        val u = und?.takeIf { x -> System.currentTimeMillis() - x.t < 1_800_000 && (w.user.isEmpty() || x.l.all { it.name.lowercase() == w.user || it.name.lowercase() in w.more }) && (w.servers.isEmpty() || x.l.all { it.s.id in w.servers }) }
+        val d = if (w.act != "g") u?.d ?: 0.0 else 0.0; val g = if (w.act != "d") u?.g ?: 0.0 else 0.0
+        // the users as they are now, not as they were before the change
+        val l = u?.l?.mapNotNull { x -> snap.firstOrNull { it.s.id == x.s.id }?.users?.firstOrNull { it.name == x.name } } ?: listOf()
+        if (l.isEmpty() || l.size != u?.l?.size || d == 0.0 && g == 0.0) return ans(Bit.Text(say(R.string.gc_back)))
+        val b = Mind.Want(w.text); val da = if (d > 0) "dless" else "days"; val ga = if (g > 0) "gless" else "data"
+        if (g != 0.0) { b.act = ga; b.num = Math.abs(g); if (d != 0.0) { b.act2 = da; b.num2 = Math.abs(d) } } else { b.act = da; b.num = Math.abs(d) }
+        doAll(b, l)
+    }
+    /** Days and data in one sentence: one question, both are done. */
+    private fun both(w: Mind.Want, l: List<PUser>) {
+        val g = w.num; val d = Math.round(w.num2).toDouble()
+        if (g !in 0.1..100000.0 || d !in 1.0..3650.0 || w.act == "gless" && l.any { it.lim - g <= 0 } || w.act2 == "dless" && l.any { (it.days ?: 0) - d < 1 }) return ans(Bit.Text(say(R.string.gc_num), 4))
+        fun ga(u: PUser) = if (w.act == "data" && u.lim <= 0) "lim" else w.act
+        fun da(u: PUser) = if (w.act2 == "days" && u.days == null && u.fdays <= 0) "dset" else w.act2
+        val name = if (l.size == 1) l[0].name else say(R.string.gc_all_n, l.size)
+        fun q(a: String) = when (a) { "days" -> R.string.gc_q_days; "data" -> R.string.gc_q_data; "gless" -> R.string.gc_q_gless; "dless" -> R.string.gc_q_dless; "dset" -> R.string.gc_q_dset; else -> R.string.gc_q_lim }
+        if (l.size == 1) last = l[0]
+        confirm(say(q(da(l[0])), num(d), name) + "\n" + say(q(ga(l[0])), num(g), name), l.take(8).joinToString("\n") { u -> (Net.flag(u.s.cc) + " " + u.s.name).trim() + " · " + u.name + " · " + data(u) + " · " + ends(u) }) {
+            val out = l.map { u -> u to try { change(da(u), d, u); change(ga(u), g, u); null } catch (e: Throwable) { AppErr.of(e) } }
+            val now = look()
+            val good = out.filter { it.second == null }.map { it.first }
+            if (good.isNotEmpty() && good.all { da(it) == w.act2 }) note(good, w.act2, d)
+            if (good.isNotEmpty() && good.all { ga(it) == w.act }) note(good, w.act, g)
+            out.map { (u, e) -> val x = now.flatMap { it.users }.firstOrNull { it.s.id == u.s.id && it.name == u.name }
+                if (e != null) Bit.Check(2, say(R.string.gc_part, u.name, e)) else Bit.Check(0, say(R.string.gc_done) + " · " + u.name + (if (x == null) "" else " · " + ends(x) + " · " + data(x))) }
+        }
+    }
     private fun num(v: Double) = if (v == Math.floor(v)) v.toLong().toString() else v.toString()
     private fun doIt(act0: String, n0: Double, l0: List<PUser>) {
         var l = l0; var n = n0
@@ -519,6 +571,7 @@ object Chat {
         confirm(t, note, act0 == "del") {
             val out = together(l.groupBy { it.s.id }.values.toList()) { g -> g.map { u -> u to try { change(act0, n, u); null } catch (e: Throwable) { AppErr.of(e) } } }.flatten()
             val now = look()
+            note(out.filter { it.second == null }.map { it.first }, act0, n)
             out.take(12).map { (u, e) -> val x = now.flatMap { it.users }.firstOrNull { it.s.id == u.s.id && it.name == u.name }; val w = (if (many()) Net.flag(u.s.cc) + " " + u.s.name + " · " else "") + u.name
                 if (e != null) Bit.Check(2, say(R.string.gc_part, w, e)) else Bit.Check(0, say(R.string.gc_done) + " · " + w + (if (act0 == "del" || x == null) "" else " · " + (if (act0 in setOf("data", "gless", "lim", "reset")) data(x) else if (act0 == "dev") say(R.string.gc_devs) + " " + num(n) else if (act0 == "kick" || act0 == "on") "" else ends(x))).trimEnd(' ', '·')) } +
                 (if (out.size > 12) Bit.Text(say(R.string.gc_more, out.size - 12), 2) else null)
@@ -549,12 +602,13 @@ object Chat {
         silent(snap)?.let { ans(it) }
         confirm(say(R.string.gc_allq, n, sum), l.joinToString("\n") { it.first.tag + ": " + it.second.size }) { bulk(l.map { it.first.s to it.second.map { u -> u.name } }) { it.put("action", "days").put("days", n) } }
     }
-    private fun clean(only: Set<String>) {
-        val l = snap.filter { only.isEmpty() || it.s.id in only }.map { x -> x to x.users.filter { it.st == "expired" } }.filter { it.second.isNotEmpty() }
-        if (l.isEmpty()) return ans(Bit.Text(say(R.string.gc_clean0)), silent(snap))
-        confirm(say(R.string.gc_clean, l.sumOf { it.second.size }), l.joinToString("\n") { x -> x.first.tag + ": " + x.second.joinToString(", ") { it.name }.let { if (it.length > 200) it.take(200) + "…" else it } }, true) {
+    private fun clean(only: Set<String>, trials: Boolean = false) {
+        fun hit(u: PUser) = if (trials) u.trial else u.st == "expired"
+        val l = snap.filter { only.isEmpty() || it.s.id in only }.map { x -> x to x.users.filter { hit(it) } }.filter { it.second.isNotEmpty() }
+        if (l.isEmpty()) return ans(Bit.Text(if (trials) say(R.string.trial) + ": 0" else say(R.string.gc_clean0)), silent(snap))
+        confirm(if (trials) say(R.string.gc_q_del, say(R.string.trial) + " × " + l.sumOf { it.second.size }) else say(R.string.gc_clean, l.sumOf { it.second.size }), l.joinToString("\n") { x -> x.first.tag + ": " + x.second.joinToString(", ") { it.name }.let { if (it.length > 200) it.take(200) + "…" else it } }, true) {
             // looked at again: who was renewed in the meantime stays
-            val still = look().filter { it.st != null }.associate { x -> x.s.id to x.users.filter { it.st == "expired" }.map { it.name }.toSet() }
+            val still = look().filter { it.st != null }.associate { x -> x.s.id to x.users.filter { hit(it) }.map { it.name }.toSet() }
             bulk(l.map { x -> x.first.s to x.second.map { it.name }.filter { it in (still[x.first.s.id] ?: setOf()) } }.filter { it.second.isNotEmpty() }) { it.put("action", "delete") }
         }
     }
@@ -565,7 +619,7 @@ object Chat {
     }
 
     private fun restart(text: String, only: Set<String>) {
-        val rx = listOf("xray" to "xray|v2ray|vless", "ssh" to "\\bssh\\b(?!.*(ws|ssl))", "rexui-hy2" to "hysteria|hy2", "rexui-udpc" to "udp", "rexui-wg" to "wireguard|\\bwg\\b", "squid" to "squid|proxy", "rexui-ovpn@rx1194" to "openvpn|ovpn", "fail2ban" to "fail2ban")
+        val rx = listOf("haproxy" to "haproxy", "badudp" to "udpgw|badvpn", "ws-ssh" to "websocket|\\bws\\b", "stunnel4" to "stunnel|\\bssl\\b", "xray" to "xray|v2ray|vless", "ssh" to "\\bssh\\b", "rexui-hy2" to "hysteria|hy2", "rexui-udpc" to "udp", "rexui-wg" to "wireguard|\\bwg\\b", "squid" to "squid|proxy", "rexui-ovpn@rx1194" to "openvpn|ovpn", "fail2ban" to "fail2ban")
         val unit = rx.firstOrNull { Regex(it.second).containsMatchIn(text) }?.first ?: "xray"
         pickServer(only, true) { l ->
             fun svc(s: Server): String? { val a = snap.firstOrNull { it.s.id == s.id }?.st?.optJSONArray("svc") ?: return if (unit == "xray") "Xray" else null; return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("unit") == unit && it.optString("st") != "NOT INSTALLED" }?.optString("name") }
@@ -576,8 +630,8 @@ object Chat {
             }
         }
     }
-    private fun update() = think {
-        val l = look(age = 5000); val up = l.filter { it.st != null }.map { it.s to RxUp.offered(it.st!!) }.filter { it.second.isNotEmpty() }
+    private fun update(only: Set<String>) = think {
+        val l = look(only, 5000); val up = l.filter { it.st != null }.map { it.s to RxUp.offered(it.st!!) }.filter { it.second.isNotEmpty() }
         if (RxUp.running) listOf(Bit.Text(say(R.string.gc_upgo)), btns(btn(R.string.gc_see, 1) { open(GoluActivity::class.java) }))
         else if (up.isEmpty()) listOf(Bit.Check(0, say(R.string.gc_up0)), silent(l))
         else listOf(Bit.Text(say(R.string.golu_upall_q, up.joinToString("\n") { "•  " + it.first.name + "  →  v" + it.second })), silent(l), btns(btn(R.string.gc_yes, 1) {
@@ -664,13 +718,16 @@ object Chat {
     /** Every user name seen since the app started: a server that is silent now, or a user who is gone, stays hidden too. */
     private val known = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var fromDisk: Any? = null
+    private val PLAIN = setOf("server", "servers", "panel", "cloud", "host", "vps", "vpn", "main", "test", "online", "user", "users", "xray", "rexui")
     class Mask(names: List<String>, hosts: List<String>) {
-        private val n = names.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }; private val h = hosts.filter { '.' in it }.distinct()
+        private val n = names.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }; private val h = hosts.filter { it.isNotBlank() }.distinct()
         private val id = n.withIndex().associate { it.value.lowercase() to "Client" + (it.index + 1) }
+        /** the words of the server names ("Dubai 1" is also said as "dubai") */
+        private val hw = h.withIndex().flatMap { (i, x) -> (listOf(x) + Mind.words(x.replace(Regex("[-_./|·]"), " ")).filter { it.length > 3 && it.lowercase() !in PLAIN }).map { it.lowercase() to i } }.distinctBy { it.first }.sortedByDescending { it.first.length }
         private val rx = if (n.isEmpty()) null else Regex("(?<![\\w.-])(" + n.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")(?![\\w-])", RegexOption.IGNORE_CASE)
         fun user(x: String) = id[x.lowercase()] ?: "Client"
         fun host(x: String) = h.indexOf(x).let { if (it < 0) x else "Host" + (it + 1) }
-        fun out(t: String): String { var r = IPS.replace(t) { m -> if (isIp(m.value)) "(address)" else m.value }; for ((i, x) in h.withIndex()) r = r.replace(x, "Host" + (i + 1), true); return rx?.replace(r) { id[it.value.lowercase()] ?: "Client" } ?: r }
+        fun out(t: String): String { var r = IPS.replace(t) { m -> if (isIp(m.value)) "(address)" else m.value }; for ((x, i) in hw) r = Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(x) + "(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).replace(r, "Host" + (i + 1)); return rx?.replace(r) { id[it.value.lowercase()] ?: "Client" } ?: r }
         fun back(t: String) = t.replace(Regex("\\b[Cc]lient ?(\\d{1,5})\\b")) { n.getOrNull(it.groupValues[1].toInt() - 1) ?: it.value }.replace(Regex("\\bHost ?(\\d{1,3})\\b")) { h.getOrNull(it.groupValues[1].toInt() - 1) ?: it.value }
     }
     fun facts(l: List<Sv>, m: Mask, q: String = "", total: Int = l.size): String {
@@ -686,6 +743,9 @@ object Chat {
             b.append(listOf(m.user(u.name), m.host(u.s.name), PUser.kindName(u.kind), u.st, u.on.toString(), size(u.used) + " / " + (if (u.lim > 0) num(u.lim) + " GB" else "no limit"), size(u.today), if (u.days == null) "never" else if (u.days < 0) "ended ${-u.days} days ago" else "in ${u.days} days").joinToString(" | ")).append('\n')
         return b.toString().take(23000)
     }
+    /** A name the app has never seen ("delete zahid99", "zahid ko 5 din do") stays on the phone too. */
+    private fun stranger(q: String): String = q.replace(Regex("(?<![\\w.-])(?=[A-Za-z0-9_.-]*[A-Za-z])(?=[A-Za-z0-9_.-]*[0-9_])[A-Za-z0-9_.-]{3,32}(?![\\w-])")) { x -> if (Regex("(?i)(client|host)\\d*|v2ray\\w*|ipv?[46]|hy2|hysteria2|tls1.*|\\d+(gb|mb|days?|din|d|h)|http2|x25519|port\\d*|443.*|h2|ss2022|2fa|mp[34]").matches(x.value)) x.value else "Client" }
+        .replace(Regex("(?i)\\b(user|client|named?|naam)\\s+(?!(ko|ka|ki|ke|is|are|can|has|not|who|online|list|data|connect|limit|add|banao|bana)\\b)([a-z][a-z0-9_.-]{2,31})\\b")) { x -> if (x.groupValues[3].startsWith("Client")) x.value else x.groupValues[1] + " Client" }
     private fun askAi(q: String, only: Set<String> = setOf()) {
         // the first time: what an AI may do with a question is said before one goes out
         val c0 = act.get()
@@ -694,7 +754,7 @@ object Chat {
         val talk = past(); think {
         val l = look(age = 20_000); val able = l.filter { (it.st?.optInt("ai") ?: 0) > 0 }
         if (able.isEmpty()) return@think listOf(Bit.Text(say(R.string.gc_unknown)), Bit.Text(say(R.string.gc_noai), 2), starters())
-        val m = Mask(l.flatMap { it.users }.map { it.name } + known, l.map { it.s.name } + l.map { it.s.url.substringAfter("//").substringBefore('/').substringBefore(':') }); val mq = m.out(q)
+        val m = Mask(l.flatMap { it.users }.map { it.name } + known, l.map { it.s.name } + l.map { it.s.url.substringAfter("//").substringBefore('/').substringBefore(':') }); val mq = stranger(m.out(q))
         // the last things said, so "what do you mean" has a meaning: names are replaced here too
         val h = JSONArray(); for ((a, b) in talk) h.put(JSONArray().put(m.out(a).take(600)).put(m.out(b).take(1500)))
         // a panel whose AIs are all busy: the next panel with an AI is asked

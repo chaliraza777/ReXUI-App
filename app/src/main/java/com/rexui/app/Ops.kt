@@ -147,11 +147,14 @@ fun makeTrial(s: Server, kind: String, ids: List<String>?): String {
 
 /** Ask for a trial. When the connection broke, look first if the panel made it already, so there are never two. */
 private fun trialAsk(s: Server, kind: String, ids: List<String>?): String {
-    fun trials() = States.get(s).optJSONArray("users").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.filter { it.optBoolean("trial") && it.optString("kind") == kind }.map { it.optString("name") } }
-    fun ask() = Api.json(s, "api/trial", org.json.JSONObject().put("kind", kind).also { if (ids != null) it.put("ibs", org.json.JSONArray(ids)) }).optString("name")
+    var knows = false
+    fun trials() = States.get(s).also { knows = it.optInt("trid") > 0 }.optJSONArray("users").let { a -> (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }.filter { it.optBoolean("trial") && it.optString("kind") == kind }.map { it.optString("name") } }
+    val rid = java.util.UUID.randomUUID().toString()   // the panel gives the same user for the same number (from 2.1.27 on)
+    fun ask() = Api.json(s, "api/trial", org.json.JSONObject().put("kind", kind).put("rid", rid).also { if (ids != null) it.put("ibs", org.json.JSONArray(ids)) }).optString("name")
     val had = steady { trials() }.toSet()
     return try { ask() } catch (e: Net.PinError) { throw e } catch (e: java.io.IOException) {
         Thread.sleep(1500)
+        if (knows) return steady { ask() }   // asked again with the same number: ours, never the trial of another admin
         // more than one is new: somebody else made one too, and nobody can say which is ours
         val new = steady { trials() }.filter { it !in had }
         if (new.size > 1) throw e

@@ -65,6 +65,21 @@ object PhoneBackup {
         null
     } catch (e: Exception) { e.message ?: "error" }
 
+    /** The day of the oldest "last backup" of all servers, 0 = one of them has none. */
+    fun lastAll(c: Context): Long = Store.load(c).minOfOrNull { Store.getLong(c, "pb_last_" + it.id) } ?: 0L
+
+    /** A weekly backup that did not work is said, not kept quiet. */
+    fun tell(c: Context, names: List<String>) {
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        if (names.isEmpty()) { nm.cancel(779); return }
+        if (!Alerts.allowed(c)) return
+        nm.createNotificationChannel(android.app.NotificationChannel("backup", c.getString(R.string.pb_weekly), android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = android.app.PendingIntent.getActivity(c, 779, android.content.Intent(c, SettingsActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val t = c.getString(R.string.pb_some_failed, names.joinToString(", "))
+        nm.notify(779, android.app.Notification.Builder(c, "backup").setSmallIcon(R.drawable.ic_stat).setContentTitle(c.getString(R.string.pb_weekly)).setContentText(t)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(t)).setColor(C.amber).setContentIntent(pi).setAutoCancel(true).build())
+    }
+
     fun hasAny(c: Context) = folder(c).listFiles { x -> x.name.endsWith(".enc") }?.isNotEmpty() == true
 
     /** Newest saved backup of one server. */
@@ -100,8 +115,12 @@ class PhoneBackupWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, pa
         val c = applicationContext
         cleanShared(c)
         if (!PhoneBackup.on(c)) return Result.success()
-        val servers = Store.load(c)
-        val bad = servers.count { PhoneBackup.take(c, it) != null }
-        return if (servers.isNotEmpty() && bad == servers.size && runAttemptCount < 3) Result.retry() else Result.success()
+        // only who has none of the last days: a try again, or the first run after "backup now", makes no second one
+        val need = Store.load(c).filter { System.currentTimeMillis() - Store.getLong(c, "pb_last_" + it.id) > 5 * 86_400_000L }
+        val bad = need.filter { PhoneBackup.take(c, it) != null }
+        if (bad.isEmpty()) { PhoneBackup.tell(c, listOf()); return Result.success() }
+        if (runAttemptCount < 4) return Result.retry()
+        PhoneBackup.tell(c, bad.map { it.name })
+        return Result.success()
     }
 }

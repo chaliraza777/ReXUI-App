@@ -23,7 +23,8 @@ class PUser(val s: Server, val o: JSONObject) {
 
     /** Days left, null = no end date. */
     val days: Int? = if (exp == "never" || fdays > 0) null else try {
-        ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(exp)).toInt()
+        // the server decides when a day is over (its clock may be hours behind this phone)
+        ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(exp)).toInt().let { if (it < 0 && st != "expired") 0 else it }
     } catch (e: Exception) { null }
 
     /** end as unix seconds (trial: exact time, else end of the exp day), null = never. */

@@ -22,10 +22,10 @@ object Report {
     private fun p(c: Context) = c.getSharedPreferences("rexui", Context.MODE_PRIVATE)
     fun on(c: Context) = p(c).getBoolean("report", true)
     fun setOn(c: Context, v: Boolean) = p(c).edit().putBoolean("report", v).apply()
-    /** minutes after midnight; default 23:55 ("12 at night", before the server's day ends) */
-    fun time(c: Context) = p(c).getInt("rtime", 23 * 60 + 55)
+    /** minutes after midnight; default 0 = 12 at night: the report of the day that has just ended (older versions sent it at 23:55) */
+    fun time(c: Context) = p(c).getInt("rtime", 0).let { if (it == 23 * 60 + 55) 0 else it }
     fun setTime(c: Context, m: Int) = p(c).edit().putInt("rtime", m).remove("rdone").apply()
-    fun timeText(m: Int) = if (m == 23 * 60 + 55) "12:00 AM" else String.format(java.util.Locale.US, "%d:%02d %s", ((m / 60) + 11) % 12 + 1, m % 60, if (m / 60 < 12) "AM" else "PM")
+    fun timeText(m: Int) = String.format(java.util.Locale.US, "%d:%02d %s", ((m / 60) + 11) % 12 + 1, m % 60, if (m / 60 < 12) "AM" else "PM")
 
     private fun intent(c: Context) = PendingIntent.getBroadcast(c, 4, Intent(c, DayReceiver::class.java).setAction("report"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
@@ -98,7 +98,8 @@ object Report {
 
     /** The day a report belongs to: the phone may run it hours late (asleep), then it is about the day before. */
     fun dayOf(now: java.time.LocalDateTime, minute: Int): java.time.LocalDate =
-        if (now.hour * 60 + now.minute >= minute - 20) now.toLocalDate() else now.toLocalDate().minusDays(1)
+        if (minute == 0) now.toLocalDate().minusDays(1)
+        else if (now.hour * 60 + now.minute >= minute - 20) now.toLocalDate() else now.toLocalDate().minusDays(1)
 
     /**
      * Ask every server and build the report of today, or of [want] when that day is already over
@@ -134,7 +135,8 @@ object Report {
                     if (!u.disabled && !u.trial && u.days == 1) tomorrow++
                     if (!u.disabled && u.lowData) low++
                     kept.put(u.name, u.used)
-                    val b = if (was != null) since(u.used, if (was.has(u.name)) was.optDouble(u.name, 0.0) else null) else if (old) oldDay(s, u, rep) else u.today
+                    val b = if (was != null && was.has(u.name)) since(u.used, was.optDouble(u.name, 0.0)) else if (was != null) (if (o.optString("created") >= rep) u.used else u.today)   // not known by this name before: new, or renamed / restored, then only what the panel counts for today
+                        else if (old) oldDay(s, u, rep) else u.today
                     if (b <= 0) continue
                     sd += b; sc++
                     val k = PUser.kindName(u.kind)
@@ -159,7 +161,7 @@ object Report {
         val r = JSONObject().put("t", System.currentTimeMillis() / 1000).put("total", total).put("conn", conn).put("all", all)
             .put("new", fresh).put("tomorrow", tomorrow).put("low", low).put("types", tj).put("ibs", ij)
             .put("top", top).put("topb", topB).put("srv", srv).put("off", off)
-        if (past && want != null) r.put("day", want)
+        if (want != null && (past || want != java.time.LocalDate.now().toString())) r.put("day", want)
         if (save) keep(c, r)
         return r
     }

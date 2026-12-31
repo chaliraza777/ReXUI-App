@@ -142,7 +142,7 @@ class SpeedActivity : Base() {
                         runOnUiThread { if (res != null) take(r, res) else { r.err = er.ifEmpty { getString(R.string.offline) }; r.meter.goal = 0.0 } }
                         break
                     }
-                } catch (e: Net.Msg) { runOnUiThread { r.err = e.message ?: "" } } catch (e: Throwable) { runOnUiThread { if (!isFinishing && !isDestroyed) r.err = getString(R.string.offline) } }
+                } catch (e: Throwable) { runOnUiThread { if (!isFinishing && !isDestroyed) r.err = loadErr(e) } }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     r.testing = false

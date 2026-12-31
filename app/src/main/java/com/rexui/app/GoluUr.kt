@@ -3,6 +3,9 @@ package com.rexui.app
 /** Roman Urdu for the assistant: the phone has no such language, so whoever writes to it like that gets these texts. */
 val ROMAN: Map<Int, String> = mapOf(
     R.string.golu_fine to "Sab theek hai",
+    R.string.gc_xup to "Xray ka update server ke page par hai. Khol raha hun.",
+    R.string.gc_noreboot to "Main service restart kar sakta hun, poora server nahi. Us ke liye panel: Settings, Server tools, Scheduled reboot, ya apni VPS company.",
+    R.string.gc_onebyone to "In me se har naam ka ek hi account nahi hai. Ek ek karke bolo.",
     R.string.cancel to "Rehne do",
     R.string.share to "Share",
     R.string.enable to "Chalu karo",
@@ -73,6 +76,7 @@ val ROMAN: Map<Int, String> = mapOf(
     R.string.gc_noexp to "%1${'$'}s ki koi expiry nahi hai.",
     R.string.gc_nolim to "%1${'$'}s ka data pehle hi unlimited hai.",
     R.string.gc_end_in to "%1${'$'}s din baad khatam",
+    R.string.gc_back to "Kuch delete nahi hua. Likho kitna kam karna hai, jaise \"ali ke 5 din kam karo\" ya \"ali ka 10 gb kam karo\". User ko hi delete karna ho to likho \"delete ali\".",
     R.string.gc_num to "Ye number nahi ho sakta.",
     R.string.gc_rq to "%2${'$'}s par %1${'$'}s restart kar dun?",
     R.string.gc_rnote to "Users kuch second ke liye kat jayenge.",

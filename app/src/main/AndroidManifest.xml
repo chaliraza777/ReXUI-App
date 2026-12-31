@@ -20,6 +20,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/Theme.RX.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -32,23 +33,24 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
-        <activity android:name=".UsersActivity" android:exported="false" android:windowSoftInputMode="stateAlwaysHidden|adjustPan" />
-        <activity android:name=".ServerActivity" android:exported="false" />
+        <activity android:name=".UsersActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:windowSoftInputMode="stateAlwaysHidden|adjustPan" />
+        <activity android:name=".ServerActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <activity android:name=".AlertsActivity" android:exported="false" />
         <activity android:name=".GoluActivity" android:exported="false" android:launchMode="singleTop" />
         <activity android:name=".OnlineActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
-        <activity android:name=".AddUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AddUserActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PayloadActivity" android:exported="false" />
         <activity android:name=".ShareActivity" android:exported="false" />
         <activity android:name=".UserActivity" android:exported="false" />
-        <activity android:name=".SpeedActivity" android:exported="false" />
+        <activity android:name=".SpeedActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <activity android:name=".InboundsActivity" android:exported="false" />
         <activity
             android:name=".InboundEditActivity"
             android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
-        <activity android:name=".EditUserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".EditUserActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" android:windowSoftInputMode="adjustResize" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.rexui.app.files"

@@ -559,6 +559,7 @@
     <string name="gc_noexp">%1$s 没有到期日。</string>
     <string name="gc_nolim">%1$s 本来就没有流量限制。</string>
     <string name="gc_end_in">%1$s 天后到期</string>
+    <string name="gc_back">没有删除任何内容。请写明要减少多少，例如“ali 5 days less”或“ali 10 GB less”。要删除用户本身，请写“delete ali”。</string>
     <string name="gc_num">这个数字不可行。</string>
     <string name="gc_rq">重启 %2$s 上的 %1$s？</string>
     <string name="gc_rnote">用户会断开几秒钟。</string>
@@ -650,4 +651,11 @@
     <string name="trial_left">试用用户 %1$s 已创建，但无法设置其入站。请在列表中检查或删除。</string>
     <string name="ib_moved">此入站在此期间已被更改。请重新打开后再修改。</string>
     <string name="gc_there">%2$s 上没有 %1$s。您是指这个吗？</string>
+    <string name="pb_last">所有服务器的最近备份：%1$s</string>
+    <string name="cert_alert">面板有响应，但证书不同。请打开应用并点击该服务器进行确认。</string>
+    <string name="notif_off">手机上已关闭本应用的通知，因此不会收到任何提醒。请在手机设置中开启。</string>
+    <string name="open_settings">打开设置</string>
+    <string name="gc_xup">Xray 更新在服务器页面中，正在打开。</string>
+    <string name="gc_noreboot">我可以重启某个服务，但不能重启整台服务器。请在面板的 设置 → 服务器工具 → 定时重启 中操作，或联系 VPS 商家。</string>
+    <string name="gc_onebyone">这些名字并非每个都恰好对应一个账号，请逐个说明。</string>
 </resources>

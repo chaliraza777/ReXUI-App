@@ -1,24 +1,32 @@
-## ReXUI App 1.1.50
+## ReXUI App 1.1.51
 
 **New**
 
-- Settings has buttons for the ReXUI Panel, ReX VPN and the support group on Telegram
-- The assistant is alive: it thinks and falls asleep when nobody needs it, is afraid while a server is offline, is glad when a user is made, and has more faces to find. Do not shake it. After about ten seconds it flies to its bed on the top card and goes on sleeping on every tab. Who wakes it up gets a quarrel
-- The assistant understands loose Roman Urdu spelling, numbers as words, and the beginning of a user name
-
-**Safer**
-
-- A new server with its own certificate is asked about before the password is sent, and the yes counts only for the certificate that was shown
-- A backup file asks before it changes the login of a server you have already
-- The assistant hides more from the AI: addresses, and names of users who are gone. The first time it asks before a question goes to the AI, and only the servers you name are described
-- Bulk actions show the names first when some of the chosen users are not on the screen
+- "How to set up payloads" in Settings: ready payloads to copy for V2Ray, SSH and OpenVPN and what to write in the app, in all languages
+- The daily report comes at 12 at night and is about the day that has just ended
+- The assistant does days and data in one sentence, and several users at once. It knows more: payloads, the device limit, what Disable does
+- Settings shows the day of the last weekly backup
 
 **Fixes**
 
-- Edit user and edit inbound no longer put old values back when something was changed in the panel meanwhile
-- Turning an inbound on or off always does what the button says, also on an old list
-- When the panel of a server has another link now, the card says so. Before, it said Online
-- After a server was edited, the users of the old address are not shown any more, also not after the app was closed
-- A new user or a trial without a chosen inbound gets none, not all of them
-- The assistant offers a user of another server only as a question, checks old questions again before it changes anything, and opens a user as he is now
-- Notes and offline alerts that could not be shown come again when notifications are on
+- A backup saved from the server screen can not become an empty file when the phone is turned
+- A server that was added with its IP no longer shows Offline when the panel gets the certificate of a domain
+- A weekly backup that failed is tried again for that server, and said when it still fails
+- An update on a slow server is waited for, it does not show Offline any more
+- The assistant and "Update all" also see services that are stopped, not only crashed ones
+- "Update Dubai" updates only that server
+- The daily report is right on a day when a user was renamed or a backup was restored
+- The assistant understands "do not", does not take a complaint for an order, and restarts the right service
+- A changed certificate is not reported as "server offline"
+- The expiry reminder names servers that did not answer, and tries again first
+- The Alerts tab shows each server as soon as it answers
+- Turning the phone keeps the forms, and an update that is running stays in view
+- A new user who was made although the connection broke is not reported as failed
+- Bulk actions name every user that did not work
+- With the app lock, open boxes are hidden too. With "Hide screen" they are kept out of screenshots
+- When notifications are blocked by the phone, the app says so and opens the right settings
+- Opening an inbound does not change what is set there, and the clone of a switched-off inbound is off
+- More names stay hidden from the AI, also names of servers
+- The assistant: "remove the days / data" takes them away again, it never asks to delete the user
+- The assistant says hello once, not every time its window opens
+- A trial is never mixed up with the trial of another admin when the connection breaks (panel 2.1.27)

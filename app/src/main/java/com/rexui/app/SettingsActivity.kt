@@ -105,7 +105,7 @@ class SettingsActivity : Base() {
             draw()
         }
         if (Report.on(this)) item(c1, "🕛", getString(R.string.rep_time), Report.timeText(Report.time(this)), null) {
-            val opts = listOf(21 * 60, 22 * 60, 23 * 60, 23 * 60 + 55)
+            val opts = listOf(21 * 60, 22 * 60, 23 * 60, 0)
             sheet("🕛 " + getString(R.string.rep_time), "", opts.map { m -> SheetItem(if (m == Report.time(this)) "●" else "○", Report.timeText(m), if (m == Report.time(this)) C.accent else C.text) {
                 Report.setTime(this, m); Report.schedule(this, true); draw()
             } })
@@ -180,7 +180,7 @@ class SettingsActivity : Base() {
             } })
         }
         val c3 = card(pane, getString(R.string.servers_backup))
-        item(c3, "🔄", getString(R.string.pb_weekly), getString(R.string.pb_sub, PhoneBackup.where(this)), PhoneBackup.on(this)) {
+        item(c3, "🔄", getString(R.string.pb_weekly), getString(R.string.pb_sub, PhoneBackup.where(this)) + PhoneBackup.lastAll(this).let { t -> if (!PhoneBackup.on(this) || t <= 0) "" else "\n" + getString(R.string.pb_last, java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm"))) }, PhoneBackup.on(this)) {
             val on = !PhoneBackup.on(this)
             PhoneBackup.setOn(this, on)
             if (on) backupNow()
@@ -201,11 +201,16 @@ class SettingsActivity : Base() {
             if (on) checkUpdate(true)
         }
         item(c4, "✨", getString(R.string.whats_new), "v$v", null) { showWhatsNew() }
+        item(c4, "📄", PayText.t(this, "How to set up payloads"), "V2Ray · SSH · OpenVPN", null) { startActivity(Intent(this, PayloadActivity::class.java)) }
         item(c4, "★", "GitHub", "© 2026 Ali (chaliraza777) · GPL-3.0\ngithub.com/chaliraza777/ReXUI-App", null) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/chaliraza777/ReXUI-App"))) } catch (e: Exception) { }
         }
         for ((e, n, u) in listOf(Triple("🖥", "ReXUI Panel", "github.com/chaliraza777/ReXUI"), Triple("🛡", "ReX VPN", "github.com/chaliraza777/ReXVPN/releases/latest"), Triple("💬", "Telegram", "t.me/ReXUI_Support")))
             item(c4, e, n, u.removeSuffix("/releases/latest"), null) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://$u"))) } catch (x: Exception) { } }
+        // the credit line of the owner, like in the panel
+        val by = android.text.SpannableStringBuilder(PayText.t(this, "Made by") + " Ali 🤝 Claude")
+        for (n in listOf("Ali", "Claude")) { val at = by.indexOf(n); by.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), at, at + n.length, 0); by.setSpan(android.text.style.ForegroundColorSpan(C.accent), at, at + n.length, 0) }
+        pane.addView(label(by, 13f, C.muted).also { it.gravity = Gravity.CENTER; it.setPadding(0, dp(14), 0, dp(6)) })
     }
 
     private fun awake() = getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) != false
@@ -259,7 +264,22 @@ class SettingsActivity : Base() {
     }
 
     private fun askPerm() {
-        if (Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9)
+        if (Alerts.allowed(this)) return
+        val p = Manifest.permission.POST_NOTIFICATIONS
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(p), 9) else notOn()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 9 && !Alerts.allowed(this)) notOn()
+    }
+
+    /** The switch is on, but the phone lets nothing through: say it and show the way. */
+    private fun notOn() {
+        AlertDialog.Builder(this).setTitle("🔔 " + getString(R.string.notifications)).setMessage(R.string.notif_off)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                try { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } catch (e: Exception) { appPage() } }
+            .setNegativeButton(R.string.cancel, null).show()
     }
 
     private fun form(): LinearLayout {

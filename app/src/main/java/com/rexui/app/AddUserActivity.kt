@@ -252,7 +252,11 @@ class AddUserActivity : Base() {
         make.isEnabled = false
         make.setText(R.string.working)
         pool.execute {
-            val err = try { Api.json(s, "api/user/add", b); null } catch (e: Exception) { loadErr(e) }
+            val err = try { Api.json(s, "api/user/add", b); null } catch (e: Net.PinError) { loadErr(e) } catch (e: java.io.IOException) {
+                // the connection broke: was he made all the same?
+                val there = try { Thread.sleep(1500); val a = steady { Api.json(s, "api/state") }.optJSONArray("users"); (0 until (a?.length() ?: 0)).any { a?.optJSONObject(it)?.optString("name") == n } } catch (x: Exception) { false }
+                if (there) null else loadErr(e)
+            } catch (e: Exception) { loadErr(e) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 make.isEnabled = true

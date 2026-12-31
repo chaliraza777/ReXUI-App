@@ -4,7 +4,7 @@ package com.rexui.app
 object Mind {
     private fun x(s: String) = Regex(s, RegexOption.IGNORE_CASE)
     val K: Map<String, Regex> = mapOf(
-        "yes" to x("^(yes|yep|ok|okay|sure|confirm|haa?n?|ji|theek|kar ?do|bana ?do|bna ?do|да|ага)\\b|^(ок|好|是|确定|بله|آره|نعم|ايوه|تمام)"),
+        "yes" to x("^(yes|yep|yup|ok|okay|okey|oky|okk+|sure|confirm|haa?n?|ji|jee|theek|acha|sahi|kar ?do|bana ?do|bna ?do|да|ага)\\b|^(ок|好|是|确定|بله|آره|نعم|ايوه|تمام)"),
         "no" to x("^(no|nope|cancel|stop|nahi|nai|rehne ?do|chh?oro?|нет|отмена|不|取消|نه|لغو|لا|إلغاء|الغاء)( |$)"),
         "mk" to x("\\b(make|create|new|add|bana\\w*|bna\\w*|naya|nya)\\b|созда|добав|нов|创建|新建|添加|新用户|بساز|ساخت|جدید|أنشئ|انشئ|إنشاء|جديد|أضف|اضف"),
         "us" to x("\\b(user|users|account|client|customer)\\b|v2ray|vless|\\bssh\\b|ovpn|openvpn|wireguard|польз|аккаунт|用户|账号|کاربر|حساب|مستخدم"),
@@ -72,6 +72,15 @@ object Mind {
         "bye" to x("^(bye|good ?bye|good ?night|khuda hafiz|allah hafiz|shab\\w*|so ?ja\\w*)\\b|^пока$|再见|خداحافظ|مع السلامة"),
         "food" to x("\\bpara?t?ha\\b|\\bparath\\w*|\\bcoach\\b|\\bnashta\\b"),
     )
+    private val NEG = x("\\b(mat|matt)\\b|\\bna (kar\\w*|kr\\w*|de|do|hata\\w*|delete|band|kaat\\w*)\\b|\\b(do not|don.?t|never) \\w+|\\bне (удал|отключ|выключ|включ|сбрас|добав|перезап)|(?:别|不要)|(حذف|قطع|غیرفعال|خاموش) نکن|لا ت(حذف|وقف|قطع)")
+    private val DOWN = x("\\b(band|off)( ho (gaya|gai|raha|rahi|jata|jati))? ?(hai|he|h)?$|\\b(net|internet|vpn|config|link)\\b.{0,20}\\b(band|off)\\b")
+    // "remove the days / data": taken away or taken back, never the user himself
+    private val THD = x("\\b(days?|din|dino|time|date|expiry|validity|muddat)\\b|дн[яеий]|срок|天|时间|روز|زمان|يوم|أيام|ايام|مدة")
+    private val THG = x("\\b(data|gb)\\b|дан+ы|трафик|流量|حجم|دیتا|ترافیک|بيانات|باقة")
+    private val THX = x("\\b(limits?|password|note)\\b|лимит|парол|限制|密码|محدودیت|رمز|كلمة")
+    private val BACK = x("\\b(undo|revert|take back|wap[ai]s (lo|le|kar|kr|ho)\\w*)\\b|отмени|верни|撤销|撤回|برگردان|تراجع")
+    private val ENDIT = x("\\b(time|expire|expired?|muddat|date)\\b.{0,12}\\b(khatam|expire|end) ?(kar|kr)?\\b|\\bexpire (kar|kr|now)|\\bkhatam (kar|kr) ?(do|den|dein)?$")
+    private val REBOOT = x("\\b(server|vps|system|machine)\\b.{0,12}\\b(reboot|restart)|\\breboot\\b.{0,12}\\b(server|vps|system)|\\breboot\\b")
     private val COMMON = "user users data day days add gb test trial all on off set new the to for my me a is of and online server servers admin make give ko ka ki ke do kar karo din check limit speed device devices xray ssh v2ray cpu ram why can not how link share delete remove restart backup today help sab band chalu cloud host vps vpn wale wala wali par".split(" ").toSet()
     private val ROM = x("\\b(kab|hua|hoa|tha|thi|kahan|kidhar|abhi|konsi|tera|bhi|kis|kisi|naye|wo|ye|mujhe|sunao|pagal|hai|hain|hy|hota|hone|kon|kaun|konsa|kya|kia|kro|karo|krdo|krna|karna|dedo|dena|bna|bana|bnao|banao|kitna|kitne|kitni|nahi|nai|kyun|kyu|batao|btao|bta|raha|rha|rahi|janu|shona|barha|barhao|bhai|yaar|zyada|masla|theek|kaise|kaisy|mera|meri|mere|tum|aap|apko|wala|wali|wale|chalu|dikhao|khatam|yaad|likho|chahiye|baqi|bhejo|bhejun|nikal|dekho|dobara|kaise|hafte|gaya|mulk|acha|lelo|lagaun|lagao|badlun?|rehne|bhool|mahine|mahina|aaj|kal|sab|salam|shukriya|kaam|bolo|kholo)\\b")
     private val ROM2 = x("\\b(ka|ki|ko|ke|ky|do|din|band|aur|se|mein|me|kar|kr)\\b")
@@ -116,7 +125,7 @@ object Mind {
         bana=bna,bnaa banao=bnao,bnado,bnaao batao=btao,btado,bta,btao,batado barha=brha,bdha,badha barhao=brhao,badhao,bdhao naya=nya naye=nay,nae,nye naam=nam nahi=nai,nahin,nhi,ni,nahe par=pe,pr,py aap=ap mujhe=mjhe,muje,mujy,mujhy,mujay
         bhool=bhol,bhul ek=aik,1k laga=lga lagaun=lagaon,lgaun,lgaon lagao=lgao jaun=jaon hafte=hafty,haftay mahine=mahiny,mahinay,maheeny,maheene,mhine mahina=maheena,mhina,mahena din=dinn,dn band=bnd,bandh chalu=chlu,chaalu
         chhoro=choro,chorro theek=thek,thik,teek,theak,thk haal=hal,haall gaya=gya gaye=gye,gay,gaey konsa=konsaa konsi=konsii kaun=kon,kn,koun dikhao=dikhado,dkhao,dikhaao hata=hta milegi=mily dalun=dalu,daloon wala=wla wale=waly,walay,wly
-        abhi=abi,abhe bhi=bhe,bi kuch=kuchh,kch acha=achha,accha,axha aur=or,orr sunao=snao,sunaao khule=khuly,khulay lun=loon,loo tha=thaa chala=chla user=usr,yuser users=usrs,yusers server=servr,sarver,srver servers=servrs,sarvers
+        abhi=abi,abhe bhi=bhe,bi kuch=kuchh,kch acha=achha,accha,axha,asha,ashaa,achaa,acho,aacha aur=or,orr sunao=snao,sunaao khule=khuly,khulay lun=loon,loo tha=thaa chala=chla user=usr,yuser users=usrs,yusers server=servr,sarver,srver servers=servrs,sarvers
     """.trim().split(Regex("\\s+")).flatMap { x -> val (to, l) = x.split("="); l.split(",").map { it to to } }.toMap()
     private val GLUED = Regex("\\b(kar|kr|de|dy|bana|bna|barha|brha|hata|hta|mita|nikal|khol|bhej|chala|uda|laga|lga)(do|dy|den|dein|dijiye)\\b")
     private val TENS = mapOf("ek" to 1, "teen" to 3, "tin" to 3, "char" to 4, "chaar" to 4, "panch" to 5, "paanch" to 5, "chay" to 6, "chhe" to 6, "saat" to 7, "sat" to 7, "aath" to 8, "ath" to 8, "nau" to 9, "das" to 10, "dus" to 10, "bara" to 12, "pandra" to 15, "pandrah" to 15, "bees" to 20, "bis" to 20, "pachees" to 25, "tees" to 30, "chalees" to 40, "pachas" to 50, "sau" to 100, "so" to 100)
@@ -161,6 +170,11 @@ object Mind {
         /** for "act": days, data, lim, gless, dless, dset, dev, off, on, kick, reset, del */
         var act = ""
         var num = 0.0
+        /** "30 din aur 20 gb": the days that go with the data */
+        var act2 = ""
+        var num2 = 0.0
+        /** more users named in the same sentence */
+        var more = listOf<String>()
         var user = ""      // lower case, "" = none
         var near = ""      // a name that is almost the same
         var called = ""    // a name that nobody has
@@ -195,6 +209,7 @@ object Mind {
         // ---- which user ----
         val hit = ws.filter { it in all }
         w.user = hit.firstOrNull { it !in COMMON } ?: (if (ws.size == 1 || hit.size > 1) hit.firstOrNull() else null) ?: hit.firstOrNull { Regex("[\"'“«]" + Regex.escape(it) + "[\"'”»]").containsMatchIn(low) } ?: ""
+        if (w.user.isNotEmpty()) w.more = hit.filter { it != w.user && it !in COMMON }.distinct()
         // ---- which servers ----
         w.servers = servers.filter { s ->
             val n = s.name.lowercase()
@@ -204,6 +219,7 @@ object Mind {
         }.map { it.id }.toSet()
         var l = " $low "
         if (w.user.isNotEmpty()) l = l.replaceFirst(w.user, " ")
+        for (x in w.more) l = l.replaceFirst(x, " ")
         for (s in servers) if (s.id in w.servers) l = l.replace(s.name.lowercase(), " ")
         l = l.replace(Regex("\\s+"), " ").trim()
         fun has(k: String) = K[k]!!.containsMatchIn(l)
@@ -215,7 +231,7 @@ object Mind {
         val u = w.user.isNotEmpty(); val short = l.length < 48
         // ---- small talk ----
         if (!u && has("no") && l.length < 16 || !u && w.words < 6 && Regex("\\b(cancel|never ?mind|leave it|rehne ?do|chh?or ?do|forget it)\\b|отмена|取消|算了|لغو|بیخیال|إلغاء").containsMatchIn(l)) { w.what = "no"; return w }
-        if (!u && has("yes") && l.length < 16) { w.what = "yes"; return w }
+        if (!u && has("yes") && l.length < 16 && !Regex("\\b(nahi|nai|nhi|mat|matt|na|ruko|ruk|abhi|baad|baat|pehle|wait|not|no)\\b").containsMatchIn(l)) { w.what = "yes"; return w }
         val srv = Regex("\\bservers?\\b|\\bvps\\b").containsMatchIn(l)
         if (!u && short) for (k in listOf("mad", "love", "thx", "iam", "who", "how", "joke", "bye", "news")) if (has(k) && !(srv && k in setOf("how", "news", "love", "mad"))) { w.what = k; return w }
         if (!u && has("food") && !Regex("cpu|ram|online|user").containsMatchIn(l)) { w.what = "food"; return w }
@@ -246,7 +262,13 @@ object Mind {
             if (z.isNotEmpty()) { w.what = z; return w }
         }
         // ---- work ----
+        // "delete mat karo", "do not delete": nothing at all is done
+        if (NEG.containsMatchIn(l) && (has("del") || has("kick") || has("reset") || has("off") || has("onn") || gb != null || dy != null || has("re"))) { w.what = "no"; return w }
+        if (has("trial") && has("del") && !u) { w.what = "cleantrial"; return w }
         if (has("trial") && !u) { w.what = "trial"; return w }
+        if (!u && has("up") && Regex("\\bxray\\b").containsMatchIn(l)) { w.what = "xup"; return w }
+        if (!u && has("ib") && !has("us") && (has("del") || has("off") || has("onn") || has("mk"))) { w.what = "ib"; return w }
+        if (!u && REBOOT.containsMatchIn(l)) { w.what = "reboot"; return w }
         if (has("re") && !u) { w.what = "re"; return w }
         if (has("bk") && !u) { w.what = "bk"; return w }
         if (has("speed") && !u) { w.what = "speed"; return w }
@@ -254,7 +276,18 @@ object Mind {
         // almost the name of a user: asked back, never guessed
         val near = if (u) "" else ws.filter { it.length > 3 && it !in COMMON }.let { c -> c.firstNotNullOfOrNull { t -> all.firstOrNull { it.length > 3 && lev(t, it) == 1 } } ?: c.firstNotNullOfOrNull { t -> all.filter { it.startsWith(t) }.singleOrNull() } } ?: ""
         val one = u || near.isNotEmpty()
+        val th = THD.containsMatchIn(l) || THG.containsMatchIn(l)
+        val un = (u || !has("us")) && !has("exp") && !has("trial") && (has("del") && (th || gb != null || dy != null || THX.containsMatchIn(l)) || !has("del") && BACK.containsMatchIn(l) && (th || gb != null || dy != null || w.words < 6))
+        if (gb == null && dy == null && (un || th && has("less") && n == null && has("plus") && (u || !has("us")))) {
+            w.what = "back"; val d = THD.containsMatchIn(l); val g = THG.containsMatchIn(l); w.act = if (d && !g) "d" else if (g && !d) "g" else ""; return w
+        }
         val a = when {
+            // "his net is down" is a complaint, not an order
+            u && has("off") && !has("fix") && DOWN.containsMatchIn(l) -> ""
+            // "ali ka time khatam kar do", "ali ko expire kar do": he is switched off, that can be taken back
+            u && ENDIT.containsMatchIn(l) -> "off"
+            un -> if (gb != null) "gless" else "dless"
+            has("del") && u && has("dev") && !has("us") -> "kick"
             has("del") -> "del"
             has("kick") -> "kick"
             has("reset") -> "reset"
@@ -266,6 +299,7 @@ object Mind {
             else -> ""
         }
         w.num = when (a) { "gless", "lim", "data" -> gb ?: 0.0; "dless", "dset", "days" -> dy ?: 0.0; "dev" -> n ?: 0.0; else -> 0.0 }
+        if (gb != null && dy != null && a in setOf("gless", "lim", "data")) { w.act2 = if (has("less") || un) "dless" else if (has("set") || has("fix") && !has("plus") || a == "lim") "dset" else "days"; w.num2 = dy }
         if (u) {
             w.act = a
             w.what = if (a.isNotEmpty()) "act" else if (has("share")) "share" else if (has("exp") && has("more")) { w.act = "days"; w.num = 30.0; "act" } else "user"

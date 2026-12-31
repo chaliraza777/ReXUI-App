@@ -124,10 +124,12 @@ class AlertsActivity : Base() {
             } catch (e: Exception) {
                 got.add(A(s, now, getString(R.string.server_offline), C.red, "problem"))
             }
-            if (left.decrementAndGet() == 0) runOnUiThread {
+            val done = left.decrementAndGet() == 0
+            // the servers that answered are shown at once, a silent one keeps nobody waiting
+            if (done || !quiet) runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                all = got.toList()
-                swipe.isRefreshing = false
+                all = synchronized(got) { got.toList() }
+                if (done) swipe.isRefreshing = false
                 draw()
             }
         }

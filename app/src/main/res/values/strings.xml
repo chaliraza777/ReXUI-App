@@ -560,6 +560,7 @@
     <string name="gc_noexp">%1$s has no end date.</string>
     <string name="gc_nolim">%1$s has no data limit already.</string>
     <string name="gc_end_in">End in %1$s days</string>
+    <string name="gc_back">Nothing is deleted. Write how much to take away, for example “ali 5 days less” or “ali 10 GB less”. To delete the user himself, write “delete ali”.</string>
     <string name="gc_num">This number is not possible.</string>
     <string name="gc_rq">Restart %1$s on %2$s?</string>
     <string name="gc_rnote">Users are disconnected for some seconds.</string>
@@ -651,4 +652,11 @@
     <string name="trial_left">The trial %1$s was made, but its inbounds could not be set. Look at it in the list or delete it.</string>
     <string name="ib_moved">This inbound was changed meanwhile. Open it again, then make your change.</string>
     <string name="gc_there">%1$s is not on %2$s. Did you mean this one?</string>
+    <string name="pb_last">Last backup of all servers: %1$s</string>
+    <string name="cert_alert">The panel answers, but with another certificate. Open the app and tap the server to check it.</string>
+    <string name="notif_off">Notifications of this app are off on your phone, so nothing would arrive. Turn them on in the phone settings.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="gc_xup">The Xray update is on the page of the server. I open it.</string>
+    <string name="gc_noreboot">I can restart a service, but not the whole server. For that use the panel: Settings, Server tools, Scheduled reboot, or your VPS provider.</string>
+    <string name="gc_onebyone">Not every one of these names is exactly one account. Please say them one by one.</string>
 </resources>

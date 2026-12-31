@@ -445,8 +445,9 @@ class UsersActivity : Base() {
         snack.show(text, onUndo = { }, onCommit = {
             // one queue per server; it goes on even when this screen is closed right after the tap
             for ((id, l) in us.groupBy { it.s.id }) Work.act(id) {
-                var err: String? = null
-                for (u in l) try { job(u) } catch (e: Exception) { err = u.name + ": " + loadErr(e) }
+                val bad = LinkedHashMap<String, MutableList<String>>()   // what went wrong -> who
+                for (u in l) try { job(u) } catch (e: Exception) { bad.getOrPut(loadErr(e)) { mutableListOf() }.add(u.name) }
+                val err: String? = if (bad.isEmpty()) null else bad.entries.joinToString("\n") { (k, v) -> v.take(5).joinToString(", ") + (if (v.size > 5) " +" + (v.size - 5) else "") + ": " + k }
                 runOnUiThread {
                     if (gone(err)) return@runOnUiThread
                     if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show() else buzz()

@@ -32,10 +32,10 @@ fun cpuParts(svc: List<Pair<String, Double>>, all: Double): Pair<List<Pair<Strin
 
 class ServerActivity : Base() {
     private val pool = newPool(1)
+    private val upPool = newPool(1)   // a long update: refresh, restart and backup do not wait for it
     private lateinit var s: Server
     private lateinit var pane: LinearLayout
     private lateinit var swipe: SwipeRefreshLayout
-    private var backup: ByteArray? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +62,7 @@ class ServerActivity : Base() {
     override fun onStop() { super.onStop(); Lock.onStop() }
     private var loaded = false
     override fun onResume() { super.onResume(); Store.get(this, s.id)?.let { s = it; title = it.name }; Lock.check(this) { load(loaded) } }   // the server may have been edited meanwhile
-    override fun onDestroy() { super.onDestroy(); pool.shutdownNow(); cpuPool.shutdownNow() }
+    override fun onDestroy() { super.onDestroy(); pool.shutdownNow(); upPool.shutdownNow(); cpuPool.shutdownNow() }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { finish(); return true }
         return super.onOptionsItemSelected(item)
@@ -597,7 +597,7 @@ class ServerActivity : Base() {
     /** Start the panel's own signed update, then follow it until it is done (the panel restarts meanwhile). */
     private fun runRx(v: String) {
         val box = UpdBox(this, "⬆  ReXUI v$v")
-        pool.execute {
+        upPool.execute {
             val err = RxUp.update(this, s, v) { f, t, x -> box.phase(f, t, x) }
             val ok = err == null
             val fin = {
@@ -636,7 +636,7 @@ class ServerActivity : Base() {
     private fun runXray(v: String) {
         val box = UpdBox(this, "⬆  Xray v$v")
         box.phase(2f, 10f, getString(R.string.upd_running))
-        pool.execute {
+        upPool.execute {
             var msg: String? = try { Api.json(s, "api/xupdate", JSONObject()); null } catch (e: Exception) { loadErr(e) }
             var ok = false
             if (msg == null) {
@@ -700,8 +700,17 @@ class ServerActivity : Base() {
         val uri = data?.data
         val b = backup
         backup = null
-        if (requestCode != 31 || resultCode != RESULT_OK || uri == null || b == null) return
+        if (requestCode != 31 || resultCode != RESULT_OK || uri == null) return
+        if (b == null) {   // Android closed the app while the place was picked: no empty file that looks like a backup
+            try { android.provider.DocumentsContract.deleteDocument(contentResolver, uri) } catch (e: Exception) { }
+            Toast.makeText(this, R.string.download_fail, Toast.LENGTH_LONG).show(); return
+        }
         val ok = try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(b) } != null } catch (e: Exception) { false }
         Toast.makeText(this, if (ok) getString(R.string.backup_saved, b.size / 1024) else getString(R.string.download_fail), Toast.LENGTH_LONG).show()
+    }
+
+    companion object {
+        /** the backup that waits for its place; it outlives a turned phone */
+        private var backup: ByteArray? = null
     }
 }

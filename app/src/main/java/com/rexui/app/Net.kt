@@ -125,6 +125,8 @@ object Net {
             if (!tofu && pin.isNotEmpty() && seen != pin) { bad = true; throw CertificateException("certificate changed") }
             try {
                 def.checkServerTrusted(chain, authType)
+                // exactly the certificate the user said yes to: right also when the link has the IP and the certificate the domain
+                if (pin.isNotEmpty() && seen == pin) pinned = true
             } catch (e: CertificateException) {
                 if (tofu || (pin.isNotEmpty() && seen == pin)) {
                     pinned = true

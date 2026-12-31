@@ -559,6 +559,7 @@
     <string name="gc_noexp">У %1$s нет срока.</string>
     <string name="gc_nolim">У %1$s и так нет лимита данных.</string>
     <string name="gc_end_in">Закончить через %1$s дн.</string>
+    <string name="gc_back">Ничего не удалено. Напишите, сколько убрать, например «ali 5 days less» или «ali 10 GB less». Чтобы удалить самого пользователя, напишите «delete ali».</string>
     <string name="gc_num">Такое число невозможно.</string>
     <string name="gc_rq">Перезапустить %1$s на %2$s?</string>
     <string name="gc_rnote">Пользователи отключатся на несколько секунд.</string>
@@ -650,4 +651,11 @@
     <string name="trial_left">Пробный пользователь %1$s создан, но его inbound не удалось задать. Проверьте его в списке или удалите.</string>
     <string name="ib_moved">Этот inbound тем временем изменили. Откройте его снова и внесите изменение.</string>
     <string name="gc_there">%1$s нет на %2$s. Вы имели в виду этого?</string>
+    <string name="pb_last">Последняя копия всех серверов: %1$s</string>
+    <string name="cert_alert">Панель отвечает, но с другим сертификатом. Откройте приложение и нажмите на сервер, чтобы проверить.</string>
+    <string name="notif_off">Уведомления этого приложения выключены на телефоне, поэтому ничего не придёт. Включите их в настройках телефона.</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="gc_xup">Обновление Xray находится на странице сервера. Открываю.</string>
+    <string name="gc_noreboot">Я могу перезапустить службу, но не весь сервер. Для этого: панель, Настройки, Инструменты сервера, Перезагрузка по расписанию, или ваш провайдер VPS.</string>
+    <string name="gc_onebyone">Не каждое из этих имён соответствует ровно одному аккаунту. Назовите их по одному.</string>
 </resources>

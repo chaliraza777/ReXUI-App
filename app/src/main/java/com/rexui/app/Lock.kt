@@ -16,7 +16,9 @@ object Lock {
     /** the screen that waits for the unlock (turning the phone makes a new one while the question is still open) */
     private var at = java.lang.ref.WeakReference<FragmentActivity>(null)
     private var go: () -> Unit = {}
-    private fun open() { at.get()?.let { if (!it.isDestroyed) { it.window.decorView.alpha = 1f; go() } }; go = {} }
+    private fun open() { roots(1f); at.get()?.let { if (!it.isDestroyed) { it.window.decorView.alpha = 1f; go() } }; go = {} }
+    /** Open boxes (Edit server ...) are windows of their own: they are hidden together with the screen. */
+    private fun roots(a: Float) { if (android.os.Build.VERSION.SDK_INT >= 29) try { for (v in android.view.inspector.WindowInspector.getGlobalWindowViews()) v.alpha = a } catch (e: Exception) { } }
     /** a question of a screen that is gone: its window went away with it, so it is asked again */
     private var asker = java.lang.ref.WeakReference<FragmentActivity>(null)
 
@@ -34,7 +36,7 @@ object Lock {
         if (!Store.lockOn(a)) { view.alpha = 1f; ok(); return }
         if (!can(a)) {
             // lock is on but the phone has no screen lock any more: do not silently unlock
-            view.alpha = 0f; at = java.lang.ref.WeakReference(a); go = ok
+            roots(0f); view.alpha = 0f; at = java.lang.ref.WeakReference(a); go = ok
             if (busy && asker.get()?.isDestroyed == false) return
             busy = true; asker = java.lang.ref.WeakReference(a)
             androidx.appcompat.app.AlertDialog.Builder(a)
@@ -50,7 +52,7 @@ object Lock {
             leftAt = 0; view.alpha = 1f; ok(); return
         }
         unlocked = false
-        view.alpha = 0f; at = java.lang.ref.WeakReference(a); go = ok
+        roots(0f); view.alpha = 0f; at = java.lang.ref.WeakReference(a); go = ok
         if (busy && asker.get()?.isDestroyed == false) return
         busy = true; asker = java.lang.ref.WeakReference(a)
         val p = BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() {

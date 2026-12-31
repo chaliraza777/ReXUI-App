@@ -21,15 +21,18 @@ object Golu {
     fun setOn(c: Context, v: Boolean) = p(c).edit().putBoolean("golu", v).apply()
 
     /** [key] stays the same while the problem lasts, so it is told once. [args] go into the text. */
-    class Note(val key: String, val res: Int, vararg val args: Any)
+    class Note(val key: String, val res: Int, vararg val args: Any) {
+        /** may only be a restart that is going on: a notification waits for the second look */
+        var soft = false
+    }
 
     /** What needs a look in the state of one panel. Older panels simply have fewer of these fields. */
     fun find(st: JSONObject): List<Note> {
         val out = mutableListOf<Note>()
         val sv = st.optJSONArray("svc") ?: JSONArray()
-        val names = LinkedHashSet<String>()
-        for (i in 0 until sv.length()) sv.optJSONObject(i)?.let { if (it.optString("st") == "FAILED") names.add(it.optString("name")) }
-        for (n in names) out.add(Note("svc:$n", R.string.golu_svc, n))
+        val names = LinkedHashMap<String, Boolean>()   // name -> it failed for sure
+        for (i in 0 until sv.length()) sv.optJSONObject(i)?.let { val x = it.optString("st"); if (x == "FAILED" || x == "IDLE") names[it.optString("name")] = x == "FAILED" || names[it.optString("name")] == true }
+        for ((n, hard) in names) out.add(Note("svc:$n", R.string.golu_svc, n).also { it.soft = !hard })
         fun part(k: String): Int { val a = st.optJSONArray(k) ?: return 0; val t = a.optDouble(1, 0.0); return if (t > 0) (a.optDouble(0, 0.0) / t * 100).toInt() else 0 }
         part("ram").let { if (it >= 93) out.add(Note("ram", R.string.golu_ram, it)) }
         part("disk").let { if (it >= 90) out.add(Note("disk", R.string.golu_disk, it)) }
@@ -70,7 +73,10 @@ object Golu {
 
     fun look(c: Context, s: Server, st: JSONObject) {
         if (!Alerts.allowed(c, "golu")) return   // nobody would see it: it is still news when notifications are on again
-        val l = find(st)
+        val all = find(st)
+        val before = p(c).getStringSet("golu_s_" + s.id, setOf()) ?: setOf()
+        p(c).edit().putStringSet("golu_s_" + s.id, all.filter { it.soft }.map { it.key }.toSet()).apply()
+        val l = all.filter { !it.soft || it.key in before }
         val (say, keep) = fresh(l.map { it.key }, told(c, s.id), System.currentTimeMillis() / 1000)
         val o = JSONObject()
         for ((k, v) in keep) o.put(k, v)
@@ -79,7 +85,7 @@ object Golu {
         if (n.isNotEmpty()) show(c, s, n)
     }
 
-    fun forget(c: Context, id: String) = p(c).edit().remove("golu_$id").apply()
+    fun forget(c: Context, id: String) = p(c).edit().remove("golu_$id").remove("golu_s_$id").apply()
 
     fun text(c: Context, n: Note): String = c.getString(n.res, *n.args)
 

@@ -559,6 +559,7 @@
     <string name="gc_noexp">%1$s تاریخ پایان ندارد.</string>
     <string name="gc_nolim">داده %1$s از قبل نامحدود است.</string>
     <string name="gc_end_in">پایان در %1$s روز</string>
+    <string name="gc_back">چیزی حذف نشد. بنویسید چقدر کم شود، مثلا «ali 5 days less» یا «ali 10 GB less». برای حذف خود کاربر بنویسید «delete ali».</string>
     <string name="gc_num">این عدد ممکن نیست.</string>
     <string name="gc_rq">%1$s روی %2$s راه‌اندازی مجدد شود؟</string>
     <string name="gc_rnote">کاربران چند ثانیه قطع می‌شوند.</string>
@@ -650,4 +651,11 @@
     <string name="trial_left">حساب آزمایشی %1$s ساخته شد، اما اینباندهای آن تنظیم نشد. آن را در فهرست بررسی یا حذف کنید.</string>
     <string name="ib_moved">این اینباند در این میان تغییر کرده است. دوباره بازش کنید و سپس تغییر دهید.</string>
     <string name="gc_there">%1$s روی %2$s نیست. منظورتان این است؟</string>
+    <string name="pb_last">آخرین پشتیبان همه سرورها: %1$s</string>
+    <string name="cert_alert">پنل پاسخ می‌دهد، اما با گواهی دیگری. برنامه را باز کنید و روی سرور بزنید تا بررسی شود.</string>
+    <string name="notif_off">اعلان‌های این برنامه در گوشی شما خاموش است، پس چیزی نمی‌رسد. آن‌ها را در تنظیمات گوشی روشن کنید.</string>
+    <string name="open_settings">باز کردن تنظیمات</string>
+    <string name="gc_xup">به‌روزرسانی Xray در صفحه سرور است. آن را باز می‌کنم.</string>
+    <string name="gc_noreboot">من می‌توانم یک سرویس را دوباره راه‌اندازی کنم، نه کل سرور را. برای آن از پنل استفاده کنید: تنظیمات، ابزار سرور، ری‌بوت زمان‌بندی‌شده، یا از ارائه‌دهنده VPS.</string>
+    <string name="gc_onebyone">هر کدام از این نام‌ها دقیقاً یک حساب نیست. لطفاً یکی‌یکی بگویید.</string>
 </resources>

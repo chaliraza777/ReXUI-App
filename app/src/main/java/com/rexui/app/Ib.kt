@@ -62,8 +62,8 @@ class Ib(private val st: JSONObject, val x: JSONObject?, val clone: Boolean = fa
 
     init {
         if (x == null) { auto = true; port = freePort() }
-        if (clone) { name = (name + " copy").take(40); on = true; auto = true; port = freePort() }
-        fix()
+        if (clone) { name = (name + " copy").take(40); auto = true; port = freePort() }
+        if (x == null) fix()   // what is there already stays as it is, until something is changed
     }
 
     // ---- what fits together ----

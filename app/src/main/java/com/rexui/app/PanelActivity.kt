@@ -36,7 +36,7 @@ class PanelActivity : Base() {
     private lateinit var s: Server
     private var tried = false
     private var allowInject = false
-    private var loginRetry = false
+    private var loginRetry = 0L   // when it logged in by itself last
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private val pend = mutableListOf<SslErrorHandler>()
     private var asking = false
@@ -124,9 +124,9 @@ class PanelActivity : Base() {
                 view.evaluateJavascript(CALM, null)
                 if (Store.flag(this@PanelActivity, "desktop")) view.evaluateJavascript(
                     "(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}m.content='width=1280'})()", null)
-                if (!allowInject && (url ?: "").startsWith(s.url.trimEnd('/') + "/"))
+                if (!allowInject && own(url))
                     view.evaluateJavascript("(function(){var f=document.getElementById('lf'),a=document.getElementById('app');if(f&&f.offsetParent!==null&&(!a||a.hidden))RxApp.loginNeeded()})()", null)
-                if (allowInject && (url ?: "").startsWith(s.url.trimEnd('/') + "/")) {
+                if (allowInject && own(url)) {
                     view.evaluateJavascript(
                         "rxLogin(" + JSONObject.quote(s.user) + "," + JSONObject.quote(s.pass) + "," + (!tried) + ")", null
                     )
@@ -341,18 +341,24 @@ class PanelActivity : Base() {
         startActivity(Intent.createChooser(i, null))
     }
 
+    /** The panel page itself. A panel right at "/" does not make every page of that address its own. */
+    private fun own(url: String?): Boolean {
+        val x = (url ?: "").substringBefore('#').substringBefore('?'); val b = s.url.trimEnd('/')
+        return if ((Uri.parse(s.url).path ?: "").trimEnd('/').isEmpty()) x.trimEnd('/') == b else x.startsWith("$b/")
+    }
+
     /** Called from the panel page (JavaScript). Only the panel's own pages are loaded in this WebView. */
     inner class Bridge {
         /** only the panel's own page may use these */
         private fun ok() = try {
             val u = Uri.parse(wv.url ?: ""); val b = Uri.parse(s.url)
-            same(u) && (u.path ?: "").startsWith((b.path ?: "").trimEnd('/') + "/")
+            same(u) && (u.path ?: "").startsWith((b.path ?: "").trimEnd('/') + "/") && own(wv.url)
         } catch (e: Exception) { false }
 
         @JavascriptInterface
         fun loginNeeded() = runOnUiThread {   // the page's address may only be read on the main thread
-            if (isFinishing || isDestroyed || !ok() || loginRetry) return@runOnUiThread
-            loginRetry = true
+            if (isFinishing || isDestroyed || !ok() || loginRetry > 0 && android.os.SystemClock.elapsedRealtime() - loginRetry < 60_000) return@runOnUiThread   // not in a circle, but again when the session ends hours later
+            loginRetry = android.os.SystemClock.elapsedRealtime()
             Thread {
                 try {
                     Api.login(s, try { CookieManager.getInstance().getCookie(s.url) } catch (e: Exception) { null })

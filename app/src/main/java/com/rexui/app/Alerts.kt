@@ -92,7 +92,7 @@ object Alerts {
         return a.filter { it.days != null && it.days in 0..3 && it.st != "expired" }.sortedBy { it.days } to a.filter { it.lowData && it.st != "expired" }.sortedByDescending { it.usedPart }
     }
 
-    fun expiry(c: Context, soon: List<PUser>, low: List<PUser>) {
+    fun expiry(c: Context, soon: List<PUser>, low: List<PUser>, off: List<String> = listOf()) {
         if (!allowed(c)) return
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel("expiry", c.getString(R.string.expiry_reminder), NotificationManager.IMPORTANCE_DEFAULT))
@@ -101,13 +101,14 @@ object Alerts {
         val b = some(low) { minOf(100, (it.usedPart * 100).toInt()).toString() + "%" }
         val lowT = c.getString(R.string.exp_body, low.size)
         val text = if (soon.isEmpty()) b else if (low.isEmpty()) a else a + "\n" + lowT + "\n" + b
+        val full = text + (if (off.isEmpty()) "" else "\n🔴 " + c.getString(R.string.rep_off, off.joinToString(", ")))
         val open = Intent(c, UsersActivity::class.java).putExtra("filter", if (soon.isNotEmpty()) "expiring" else "low")
         val pi = PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(c, "expiry")
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(if (soon.isNotEmpty()) c.getString(R.string.exp_title, soon.size) else lowT)
             .setContentText(text.substringBefore("\n"))
-            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setStyle(Notification.BigTextStyle().bigText(full))
             .setColor(C.amber)
             .setContentIntent(pi)
             .setAutoCancel(true)
@@ -120,6 +121,17 @@ object Alerts {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val nm = c.getSystemService(NotificationManager::class.java) ?: return false
         return nm.areNotificationsEnabled() && (ch.isEmpty() || nm.getNotificationChannel(ch)?.importance != NotificationManager.IMPORTANCE_NONE)
+    }
+
+    /** The panel answers with another certificate: that is not "offline". */
+    fun cert(c: Context, s: Server) {
+        if (!allowed(c)) return
+        val nm = c.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(NotificationChannel(CH, c.getString(R.string.alert_channel), NotificationManager.IMPORTANCE_HIGH))
+        val pi = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val t = c.getString(R.string.cert_alert)
+        nm.notify(s.id.hashCode(), Notification.Builder(c, CH).setSmallIcon(R.drawable.ic_stat).setContentTitle(Net.flag(s.cc) + " " + s.name + ": " + c.getString(R.string.cert_changed))
+            .setContentText(t).setStyle(Notification.BigTextStyle().bigText(t)).setColor(C.amber).setContentIntent(pi).setAutoCancel(true).build())
     }
 
     fun show(c: Context, s: Server, up: Boolean) {
@@ -141,6 +153,7 @@ object Alerts {
 }
 
 class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
+    private val newCert = java.util.Collections.synchronizedSet(HashSet<String>())
     override fun doWork(): Result {
         val c = applicationContext
         val al = Store.alertsOn(c) && Alerts.allowed(c, Alerts.CH); val sh = Sharing.on(c); val go = Golu.on(c)
@@ -153,11 +166,11 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         down.retainAll(list.map { it.id }.toSet())
         // all at once: a sleeping phone gives the app only a short moment of internet
         val up = list.zip(together(list) { alive(it) }).toMap().toMutableMap()
-        var bad = list.filter { up[it] != true && it.id !in down }
+        var bad = list.filter { up[it] != true && it.id !in down && it.id !in newCert }
         if (al && bad.isNotEmpty()) {
             Thread.sleep(15_000)
             for ((s, ok) in bad.zip(together(bad) { alive(it) })) if (ok) up[s] = true
-            bad = bad.filter { up[it] != true }
+            bad = bad.filter { up[it] != true && it.id !in newCert }
             // the internet of the phone (or its VPN) went away in between: this check says nothing
             if (bad.isNotEmpty() && !Alerts.internet()) return Result.success()
         }
@@ -167,7 +180,11 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         Alerts.setSuspects(c, wait)
         if (al) for (s in list) {
             if (s.id in say) { down.add(s.id); Alerts.show(c, s, false) }
-            else if (up[s] == true && s.id in down) { down.remove(s.id); Alerts.show(c, s, true) }
+            else if (up[s] == true && s.id in down) { down.remove(s.id); if (s.id in Store.down(c)) Alerts.show(c, s, true) }   // the app may have seen it first
+        }
+        if (al) for (s in list) {   // said once, until the certificate is right again
+            val k = "newcert_" + s.id
+            if (s.id in newCert) { if (!Store.flag(c, k)) { Store.setFlag(c, k); Alerts.cert(c, s) } } else if (up[s] == true && Store.flag(c, k)) Store.setFlagTo(c, k, false)
         }
         Store.setDown(c, down)
         // a server said to be offline is looked at again every 3 minutes (for about an hour), so "back online" comes soon
@@ -191,7 +208,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
     private fun alive(s: Server) = try {
         Net.alive(s.url, s.pin, timeout = 10000)
     } catch (e: Net.PinError) {
-        false   // certificate changed: not "up", the user must confirm in the app
+        newCert.add(s.id); false   // it answers, but with another certificate: the user must confirm that in the app
     } catch (e: Exception) {
         false
     }
@@ -201,15 +218,16 @@ class ExpiryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params)
     override fun doWork(): Result {
         val c = applicationContext
         if (!Store.expiryOn(c)) return Result.success()
-        val all = mutableListOf<PUser>()
+        val all = mutableListOf<PUser>(); val off = mutableListOf<String>()
         for (s in Store.load(c)) {
             try {
                 val a = steady { Api.json(s, "api/state") }.optJSONArray("users") ?: continue
                 for (i in 0 until a.length()) all.add(PUser(s, a.optJSONObject(i) ?: continue))
-            } catch (e: Exception) { }
+            } catch (e: Exception) { off.add(s.name) }
         }
+        if (off.isNotEmpty() && runAttemptCount < 3) return Result.retry()   // a phone that just woke up: a moment later it often works
         val (soon, low) = Alerts.due(all)
-        if (soon.size + low.size > 0) Alerts.expiry(c, soon, low)
+        if (soon.size + low.size > 0) Alerts.expiry(c, soon, low, off)
         if (Store.expiryOn(c)) Alerts.again(c, "expiry", ExpiryWorker::class.java, 9 * 60)
         return Result.success()
     }

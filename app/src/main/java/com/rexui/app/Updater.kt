@@ -44,12 +44,13 @@ object Updater {
     /** "Test updates" in Settings: also offer the test versions (GitHub pre-releases). */
     fun testOn(c: Context) = Store.flag(c, "test_upd")
 
-    private val TAG = Regex("v\\d+\\.\\d+\\.(\\d+)(?:-beta(\\d+))?")
+    private val TAG = Regex("v(\\d+)\\.(\\d+)\\.(\\d+)(?:-beta(\\d+))?")
     /** v1.1.48-beta2 -> 48002, v1.1.48 -> 48999 (the same rule as in app/build.gradle.kts), so a beta is older than its public version. */
     fun codeOf(tag: String): Long? = TAG.matchEntire(tag)?.let { m ->
-        val n = m.groupValues[1].toLongOrNull() ?: return null
-        val b = m.groupValues[2]
-        if (b.isEmpty()) n * 1000 + 999 else b.toLongOrNull()?.takeIf { it in 1..998 }?.let { n * 1000 + it }
+        val big = (m.groupValues[1].toLongOrNull() ?: return null) * 100 + (m.groupValues[2].toLongOrNull() ?: return null) - 101   // 1.1 -> 0, 1.2 -> 1
+        val n = (m.groupValues[3].toLongOrNull() ?: return null) + big * 1000
+        val b = m.groupValues[4]
+        if (big < 0) null else if (b.isEmpty()) n * 1000 + 999 else b.toLongOrNull()?.takeIf { it in 1..998 }?.let { n * 1000 + it }
     }
     private fun apkOf(tag: String) = DL + tag + "/ReXUI-App-" + tag.removePrefix("v") + ".apk"
 

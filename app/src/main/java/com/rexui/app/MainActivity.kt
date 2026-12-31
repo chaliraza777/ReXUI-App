@@ -468,7 +468,7 @@ class MainActivity : Base() {
                         if (changed) {
                             AlertDialog.Builder(this@MainActivity)
                                 .setTitle(if (fresh) R.string.cert_new_t else R.string.cert_title)
-                                .setMessage(if (fresh) getString(R.string.cert_new, h, pin.take(16).chunked(4).joinToString(" ").uppercase()) else getString(R.string.cert_msg)).setCancelable(false)
+                                .setMessage(if (fresh) getString(R.string.cert_new, h, pin.replace(":", "").take(16).chunked(4).joinToString(" ").uppercase()) else getString(R.string.cert_msg)).setCancelable(false)
                                 .setPositiveButton(R.string.yes_continue) { _, _ -> msg.setTextColor(C.muted); msg.setText(R.string.checking); ok.isEnabled = false; attempt(true, pin) }
                                 .setNegativeButton(R.string.no_cancel, null).show()
                             return@runOnUiThread
@@ -492,8 +492,14 @@ class MainActivity : Base() {
                 attempt(false)
             }
         }
+        d.setOnDismissListener { form = false; if (turned) { turned = false; if (!isFinishing && !isDestroyed) recreate() } }
+        form = true
         d.show()
     }
+    /** Add / Edit server is open: a turned phone must not close it. The screen behind it is made new afterwards. */
+    private var form = false
+    private var turned = false
+    override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (form) turned = true else recreate() }
 
     private fun askNotify() {
         if (Build.VERSION.SDK_INT >= 33 && (Store.alertsOn(this) || Golu.on(this) || Sharing.on(this)) && list.isNotEmpty() && !Alerts.allowed(this) && !Store.flag(this, "asked_notify")) {

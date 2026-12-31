@@ -262,7 +262,8 @@ class UserActivity : Base() {
         val hist = d.optJSONArray("hist") ?: JSONArray()
         val ups = DoubleArray(hist.length()) { i -> hist.optJSONArray(i)?.optDouble(1) ?: 0.0 }
         val vals = DoubleArray(hist.length()) { i -> ups[i] + (hist.optJSONArray(i)?.optDouble(2) ?: 0.0) }
-        setLive(h, (d.optJSONArray("ips")?.length() ?: 0) + (d.optJSONArray("sips")?.length() ?: 0) + d.optInt("ssh"), lastDown, lastUp, vals.lastOrNull() ?: 0.0, d.optDouble("used", 0.0))
+        // like the panel counts: the same phone is in the list of SSH and in the list of addresses
+        setLive(h, listOf(d.optInt("ssh"), d.optJSONArray("ips")?.length() ?: 0, d.optJSONArray("ov")?.length() ?: 0, d.optInt("hy"), if (d.optString("wg").let { it.isNotEmpty() && it != "null" && it != "false" }) 1 else 0).max(), lastDown, lastUp, vals.lastOrNull() ?: 0.0, d.optDouble("used", 0.0))
         actions(st)
         if (vals.isNotEmpty()) {
             val c1 = card()
